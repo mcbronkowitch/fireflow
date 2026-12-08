@@ -3,7 +3,8 @@
 
 No pytest in this environment -- plain asserts, exit code says it all,
 same shape as host/vcv/res/test_flow_panel.py.
-Run from tools/:  python test_count_panel_controls.py
+Run from anywhere:  python tools/test_count_panel_controls.py
+ctest runs it as panel_count_guard.
 """
 import os, sys
 
@@ -42,6 +43,7 @@ def test_parts_are_symmetric():
 #   2. copy what it printed into BASELINE below, and move BASELINE_ROUND on
 #   3. pull docs/hardware/io-budget.md sec. 1 along -- its two command dumps, the
 #      by-Bauform table and the physical-position count all quote these numbers
+#      -- and sec. 2 (the generated parameter table) and sec. 4 (the geometry)
 # Do NOT weaken or delete the check instead. It was left red through five
 # panel rounds (2.21.1 regrouping, 2.21.2 redistribution, 2.21.3 plate round
 # 2a, the MOD latch layer, PAN); io-budget.md drifted right back out of date
@@ -51,11 +53,15 @@ def test_parts_are_symmetric():
 # runtime / 23 part_a / 16 shared on 2026-08-07 (Phase-0 planning, remeasured
 # unchanged on 08-08). The hw-control-reduction round of 2026-08-09 took that
 # inventory down on purpose; the number it was guarding is a finished job.
-BASELINE_ROUND = "2026-08-30, after PAN (spec 2026-08-30-pan)"
+#
+# It then stood red again from 2026-10-19 (ROOT_A/ROOT_B and WOBL, 3f5df247)
+# until 2026-12-08, for the same reason as before: nothing ran it. Since
+# 2026-12-08 ctest does (panel_count_guard in CMakeLists.txt).
+BASELINE_ROUND = "2026-12-08, after ROOT and WOBL (spec 2026-10-18-root-and-wobl-knobs)"
 BASELINE = {
     "panel": 68,
-    "appended": 6,
-    "runtime": 74,
+    "appended": 9,
+    "runtime": 77,
     "part_a": 20,
     "shared": 10,
 }

@@ -906,6 +906,23 @@ add_test(NAME scan_budget_guard
                  ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_scan_budget.py
          WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
 
+# The panel inventory tripwire: gen_panel.py's control counts against a pinned
+# baseline, so a commit that adds or removes a control has to re-base it and
+# docs/hardware/io-budget.md with it. It had no runner and stood red twice
+# behind that gap (2026-08-07 to 08-30, 2026-10-19 to 12-08).
+add_test(NAME panel_count_guard
+         COMMAND ${Python3_EXECUTABLE}
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_count_panel_controls.py
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+
+# The block-rate analyser's scaling (tools/blockrate_fft.py): the 2026-08-08
+# finding is one dB figure, and a scaling slip in it looks like a measurement.
+# Needs numpy; the test file is the last tools/ guard that had no runner.
+add_test(NAME blockrate_fft_guard
+         COMMAND ${Python3_EXECUTABLE}
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_blockrate_fft.py
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+
 # The click detector the CPU headroom round judges board recordings with
 # (spec 2026-10-18-cpu-headroom-design.md section 2.6): a dropped block is a
 # click, a clean tone and a quiet passage are not.

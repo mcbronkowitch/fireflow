@@ -53,30 +53,30 @@
 > beschreiben.** Die 9-mm-Korrektur (Spec `2026-10-07-panel-nine-mm-raster-design.md`)
 > hat jedes Bedienelement neu gesetzt. Gemessen am 2026-10-09:
 > `python res/gen_hw_panel.py` druckt `params=75 inputs=12 outputs=6 lights=15
-> panel=60HP`. Die folgenden Stellen sind **nicht** nachgezogen; sie stehen auf
-> dem Stand 2026-08-30 und werden mit diesen Zahlen gelesen:
+> panel=60HP`. §1, §2 und §4 blieben damals auf dem Stand 2026-08-30 stehen und
+> wurden über eine Liste von Lesehilfen an dieser Stelle korrigiert; die Liste
+> ist mit dem Nachtrag 2026-12-08 entfallen. **Nicht** nachgezogen ist weiterhin:
 >
-> - **§1, Codeblock (`lights=19`):** heute `lights=15`. Die Bauformtabelle zählt
->   Parameter-Positionen nach `HW_PARAMS` (14 / 56 / 3); mit `HW_ONLY` sind es
->   **77 Positionen**: 14 grosse Potis, 59 kleine (darunter drei reservierte), 4
->   Taster. Das sind 73 Potis und 4 Taster.
-> - **§1, „1 Element … `HW_ONLY`“:** heute **4**: `SHIFTBTN` (Taster) und die
->   drei reservierten Potis `ROOT_A`, `ROOT_B`, `REV_MOD` (Beschriftung ROOT
->   und WOBL), die einen Mux-Kanal lesen, aber nichts schicken. Die Zahl der
->   Taster bleibt 4.
-> - **§1, Körperradien „6,0 / 4,4 / 4,0 mm“:** heute `BODY_R` = **6,0 / 3,85 /
->   3,0 mm** (gross / klein / Taster); `CLASS_R` ist unverändert 8,5 / 6,0 /
->   4,0 mm.
 > - **§3, 595-Zeile (19 LEDs, 5 Enables):** heute 15 LEDs, und die Kette ist
 >   40 Bit lang: Adresse Bit 0–2, Enables Bit 3–12 (zehn, eins je Mux), LEDs
 >   Bit 13–27 (`shell/generated_panel_map.h`). Die Mux-Zeile steht im Nachtrag
 >   2026-10-08 in §3.
-> - **§4, „neun Linien“, y = 114 mm, 19 LEDs, 1 reserviertes Pad:** heute
->   **fünf Reihen** bei y = 14,5 / 34,625 / 54,75 / 74,875 / 95,0 mm (Raster
->   20,125 mm), die Buchsenreihe bei **y = 112,75 mm** (`JACK_Y`), die
->   Bedienelemente von x = 11,0 bis x = 293,8 mm, **15 LEDs**, und
->   `SHIFTBTN` ist das eine reservierte Pad (daneben die drei reservierten
->   Potis). Plattenmaß 304,8 × 128,5 mm unverändert.
+>
+> **Nachtrag 2026-12-08. §1, §2 und §4 neu gemessen — zum dritten Mal stand der
+> Wächter rot, ohne dass es jemand sah.** Am 2026-10-19 (`3f5df247`, Spec
+> `2026-10-18-root-and-wobl-knobs-design.md`) sind die drei reservierten Potis
+> `ROOT_A`, `ROOT_B` und `REV_MOD` (WOBL) echte Parameter geworden. Die Platte
+> hat sich dabei **nicht** bewegt: es sind dieselben 77 Positionen wie seit dem
+> 9-mm-Raster, 73 Potis und 4 Taster. Geändert hat sich nur, was zählt: 75 →
+> **78** Parameter, `RUNTIME_PANEL_PARAMS` 74 → **77**, `gen_panel.PARAMS` 125 →
+> **128**, `HW_ONLY` 4 → **1** (nur noch `SHIFTBTN`).
+> `tools/test_count_panel_controls.py` stand seitdem sieben Wochen rot, aus
+> demselben Grund wie im August: nichts hat ihn ausgeführt. Er läuft seit
+> 2026-12-08 in ctest (`panel_count_guard`).
+>
+> Bei der Gelegenheit sind §1, §2 und §4 auf das 9-mm-Raster gebracht. Die
+> §2-Tabelle ist neu erzeugt: **alle** 75 alten Zeilen hatten eine andere
+> Position (sie beschrieb die Platte vor dem Raster), drei sind dazugekommen.
 
 ## 1. Die Ausgangslage
 
@@ -86,19 +86,19 @@ ist mit ihm reproduzierbar.
 
 ```
 python host/vcv/res/gen_hw_panel.py          # aus host/vcv/, idempotent
-params=75 inputs=12 outputs=6 lights=19  panel=60HP
+params=78 inputs=12 outputs=6 lights=15  panel=60HP
 
 python tools/count_panel_controls.py         # aus dem Repo-Wurzelverzeichnis
-panel 68 · appended 6 · runtime 74 · part_a 20 · part_b 20 · shared 10
+panel 68 · appended 9 · runtime 77 · part_a 20 · part_b 20 · shared 10
 ```
 
-Beide Zahlen sind gemessen 2026-08-30. **Sie sind nicht mehr dieselbe Zahl, und
-das ist kein Fehler:** die Platte trägt 75 Parameter, `RUNTIME_PANEL_PARAMS`
-hat 74. Der eine Unterschied ist `MODBTN`. Er ist trotzdem **kein**
+Beide Zahlen sind gemessen 2026-12-08. **Sie sind nicht mehr dieselbe Zahl, und
+das ist kein Fehler:** die Platte trägt 78 Parameter, `RUNTIME_PANEL_PARAMS`
+hat 77. Der eine Unterschied ist `MODBTN`. Er ist trotzdem **kein**
 hardware-only *Parameter* — er ist ein echter `ParamId`, er kommt nur aus einem
 anderen Block: `MOD_LAYER_PARAMS` (51 ids, Spec
 `2026-08-22-mod-latch-layer-design.md`), nicht aus der Panel-Liste. Zusammen
-sind das `gen_panel.PARAMS` = 74 + 51 = **125**, und *gegen die* ist die
+sind das `gen_panel.PARAMS` = 77 + 51 = **128**, und *gegen die* ist die
 Differenzmenge leer: kein Element der Hardwareplatte ist ein Parameter, den
 VCV nicht auch hat.
 
@@ -110,9 +110,9 @@ VCV nicht auch hat.
 Was auf der Hardware existiert und **gar keinen** Parameterwert hat, sind die
 LEDs und ein einziger Taster — siehe unten.
 
-**75 Parameter auf 73 physischen Positionen.** Die Differenz sind die beiden
+**78 Parameter auf 76 physischen Positionen.** Die Differenz sind die beiden
 bewussten Doppelbelegungen: `STAGES_A/B` (BEND) teilt sich den Knopf mit
-`ATTACK_A/B` (68,25 / 34,00 und 236,55 / 34,00), mit engine-abhängigem
+`ATTACK_A/B` (51,40 / 54,75 und 253,40 / 54,75), mit engine-abhängigem
 Moduswechsel. Das ist die einzige Mehrfachbelegung auf dem Panel.
 
 Nach Bauform **auf der Hardware** — nicht nach dem VCV-Glyph, der eine andere
@@ -121,15 +121,16 @@ Größenklasse haben darf und bei mehreren Controls auch hat:
 | Bauform | Radius | Anzahl | Positionen |
 |---|---:|---:|---:|
 | grosser Poti (`G`) | 8,5 mm | 14 | 14 |
-| kleiner Poti (`S`) | 6,0 mm | 58 | 56 |
+| kleiner Poti (`S`) | 6,0 mm | 61 | 59 |
 | Taster (`P`) | 4,0 mm | 3 | 3 |
-| **Summe** | | **75** | **73** |
+| **Summe** | | **78** | **76** |
 
 Die Radiusspalte ist `CLASS_R` — der Abstandsradius, mit dem das Layout rechnet,
-nicht der Körper. Die Körperradien (`BODY_R`) sind 6,0 / 4,4 / 4,0 mm.
+nicht der Körper. Die Körperradien (`BODY_R`) sind 6,0 / 3,85 / 3,0 mm.
 
 Dazu **1** Element, das gar keinen `ParamId` hat und deshalb in keiner der
-Zahlen oben steckt (`HW_ONLY` im Generator):
+Zahlen oben steckt (`HW_ONLY` im Generator) — macht **77 Positionen** auf der
+Platte, 73 Potis und 4 Taster:
 
 | Element | Art | Anmerkung |
 |---|---|---|
@@ -137,7 +138,10 @@ Zahlen oben steckt (`HW_ONLY` im Generator):
 
 Macht **4 Taster**: `REC_A/B`, `MODBTN` (seit der MOD-Latch-Runde ein echter
 Parameter, kein `HW_ONLY` mehr — deshalb steht er jetzt in der `P`-Zeile oben)
-und das reservierte `SHIFTBTN`.
+und das reservierte `SHIFTBTN`. Die drei Potis `ROOT_A`, `ROOT_B` und `REV_MOD`
+(WOBL) standen vom 9-mm-Raster bis zum 2026-10-19 ebenfalls in `HW_ONLY`, als
+reservierte Plätze ohne Wert; seitdem sind sie Parameter und zählen in der
+`S`-Zeile mit.
 
 **Die LEDs laufen seit der LED-Feedback-Runde (2026-08-16) nicht mehr über
 `HW_ONLY`.** Alle Lampen auf der Platte sind jetzt echte `LightId`s.
@@ -193,20 +197,24 @@ offene Mux-Breite (8:1 gegen 16:1; seit P6b-2 gilt das Raster des Blocktakt-Latc
 Freeze Attack, die Sampler-Untermenüs, Excitation-Flags), es trägt nur keinen
 Wert mehr, der nicht auch auf dem Panel sitzt.
 
-## 2. Die 75 Parameter
+## 2. Die 78 Parameter
 
 Die Einstufungsspalte dieses Abschnitts war bis 2026-08-09 leer und war die
 offene Frage des ganzen Dokuments. **Sie ist entschieden.** Was hier steht, ist
 nicht mehr eine Absicht, sondern das gebaute Panel, ausgelesen aus
 `host/vcv/res/gen_hw_panel.py` (`HW_PARAMS`, `hw_class()`, Positionen in mm vom
-linken oberen Panelrand). Die Prüfsumme der Zeilen ist **75**.
+linken oberen Panelrand). Die Prüfsumme der Zeilen ist **78**.
 
-**Die Tabelle ist generiert, nicht gepflegt** (Neustand 2026-08-30). Reihenfolge
+**Die Tabelle ist generiert, nicht gepflegt** (Neustand 2026-12-08, auf dem
+9-mm-Raster: fünf Reihen bei y = 14,5 / 34,625 / 54,75 / 74,875 / 95,0 mm, die
+Deckspalten im Abstand 20,2 mm, `MODBTN` in der Buchsenreihe). Reihenfolge
 und Nummerierung sind die von `HW_PARAMS`, die Bauform kommt aus `hw_class()`,
 die Gruppe aus `PART_A`/`PART_B`/`SHARED` — alles andere bekommt „—". Wer sie
 neu erzeugt, prüft die Herleitung daran, dass die unveränderten Zeilen Zeichen
 für Zeichen zurückkommen.
 
+> **Stand 2026-08-30, als Geschichte stehen gelassen — die Positionen in diesem
+> Kasten gibt es seit dem 9-mm-Raster nicht mehr.**
 > **Sie stand länger falsch da, als die sechs fehlenden Zeilen vermuten
 > lassen.** Beim Neuerzeugen kamen nicht nur die neuen Parameter dazu: **25 der
 > alten 69 Zeilen hatten sich bewegt** (gemessen, nicht geschätzt — die
@@ -223,83 +231,86 @@ für Zeichen zurückkommen.
 
 | # | Parameter | Bauform auf der Hardware | Gruppe | Position (mm) |
 |---:|---|---|---|---|
-| 1 | `RATE_A` | kleiner Poti | PART_A | 61,00 / 14,50 |
-| 2 | `SHAPE_A` | kleiner Poti | PART_A | 18,25 / 34,00 |
-| 3 | `DENSITY_A` | grosser Poti | PART_A | 40,75 / 53,00 |
-| 4 | `SMOOTH_A` | kleiner Poti | PART_A | 31,25 / 34,00 |
-| 5 | `RANGE_A` | kleiner Poti | PART_A | 44,25 / 34,00 |
-| 6 | `MELODY_A` | kleiner Poti | PART_A | 74,00 / 14,50 |
-| 7 | `MOD_A` | grosser Poti | PART_A | 21,75 / 53,00 |
-| 8 | `TUNE_A` | kleiner Poti | PART_A | 17,00 / 74,40 |
-| 9 | `ATTACK_A` | kleiner Poti | PART_A | 68,25 / 34,00 — geteilt mit `STAGES_A` |
-| 10 | `DECAY_A` | kleiner Poti | PART_A | 81,25 / 34,00 |
-| 11 | `RES_A` | kleiner Poti | PART_A | 94,25 / 34,00 |
-| 12 | `SUB_A` | kleiner Poti | PART_A | 107,25 / 34,00 |
-| 13 | `SOURCE_A` | kleiner Poti | PART_A | 72,88 / 50,22 |
-| 14 | `FLUX_A` | grosser Poti | PART_A | 67,00 / 79,00 |
-| 15 | `GRIT_A` | kleiner Poti | PART_A | 116,75 / 97,00 |
-| 16 | `COMP_A` | grosser Poti | PART_A | 106,50 / 79,00 |
-| 17 | `STEPS_A` | kleiner Poti | PART_A | 35,00 / 14,50 |
-| 18 | `ENGINE_A` | kleiner Poti | PART_A | 16,25 / 14,50 |
-| 19 | `DETUNE_A` | kleiner Poti | PART_A | 30,00 / 74,40 |
-| 20 | `SONG_A` | kleiner Poti | PART_A | 48,00 / 14,50 |
-| 21 | `RATE_B` | kleiner Poti | PART_B | 243,80 / 14,50 |
-| 22 | `SHAPE_B` | kleiner Poti | PART_B | 286,55 / 34,00 |
-| 23 | `DENSITY_B` | grosser Poti | PART_B | 264,05 / 53,00 |
-| 24 | `SMOOTH_B` | kleiner Poti | PART_B | 273,55 / 34,00 |
-| 25 | `RANGE_B` | kleiner Poti | PART_B | 260,55 / 34,00 |
-| 26 | `MELODY_B` | kleiner Poti | PART_B | 230,80 / 14,50 |
-| 27 | `MOD_B` | grosser Poti | PART_B | 283,05 / 53,00 |
-| 28 | `TUNE_B` | kleiner Poti | PART_B | 287,80 / 74,40 |
-| 29 | `ATTACK_B` | kleiner Poti | PART_B | 236,55 / 34,00 — geteilt mit `STAGES_B` |
-| 30 | `DECAY_B` | kleiner Poti | PART_B | 223,55 / 34,00 |
-| 31 | `RES_B` | kleiner Poti | PART_B | 210,55 / 34,00 |
-| 32 | `SUB_B` | kleiner Poti | PART_B | 197,55 / 34,00 |
-| 33 | `SOURCE_B` | kleiner Poti | PART_B | 231,93 / 50,22 |
-| 34 | `FLUX_B` | grosser Poti | PART_B | 237,80 / 79,00 |
-| 35 | `GRIT_B` | kleiner Poti | PART_B | 188,05 / 97,00 |
-| 36 | `COMP_B` | grosser Poti | PART_B | 198,30 / 79,00 |
-| 37 | `STEPS_B` | kleiner Poti | PART_B | 269,80 / 14,50 |
-| 38 | `ENGINE_B` | kleiner Poti | PART_B | 288,55 / 14,50 |
-| 39 | `DETUNE_B` | kleiner Poti | PART_B | 274,80 / 74,40 |
-| 40 | `SONG_B` | kleiner Poti | PART_B | 256,80 / 14,50 |
-| 41 | `MORPH` | grosser Poti | SHARED | 152,40 / 53,00 |
-| 42 | `TEMPO` | kleiner Poti | SHARED | 139,40 / 34,00 |
-| 43 | `COUPLE` | kleiner Poti | SHARED | 152,40 / 34,00 |
-| 44 | `SCALE` | kleiner Poti | SHARED | 132,90 / 14,50 |
-| 45 | `DRIFT` | kleiner Poti | SHARED | 145,90 / 14,50 |
-| 46 | `REV_SIZE` | kleiner Poti | SHARED | 136,40 / 74,40 |
-| 47 | `REV_DECAY` | grosser Poti | SHARED | 152,40 / 79,00 |
-| 48 | `REV_TONE` | kleiner Poti | SHARED | 152,40 / 97,00 |
-| 49 | `REV_DIFF` | kleiner Poti | SHARED | 168,40 / 74,40 |
-| 50 | `CHOKE` | kleiner Poti | SHARED | 158,90 / 14,50 |
-| 51 | `FILT_A` | grosser Poti | — | 88,88 / 53,00 |
-| 52 | `FILT_B` | grosser Poti | — | 215,93 / 53,00 |
-| 53 | `TIDE` | kleiner Poti | — | 136,40 / 50,22 |
-| 54 | `FLUXRATE_A` | kleiner Poti | — | 54,00 / 89,86 |
-| 55 | `FLUXRATE_B` | kleiner Poti | — | 250,80 / 89,86 |
-| 56 | `FLUXFB_A` | kleiner Poti | — | 67,00 / 97,00 |
-| 57 | `FLUXFB_B` | kleiner Poti | — | 237,80 / 97,00 |
-| 58 | `COLOR_A` | grosser Poti | — | 23,50 / 95,00 |
-| 59 | `COLOR_B` | grosser Poti | — | 281,30 / 95,00 |
-| 60 | `LINK_A` | kleiner Poti | — | 80,00 / 89,86 |
-| 61 | `LINK_B` | kleiner Poti | — | 224,80 / 89,86 |
-| 62 | `STAGES_A` | kleiner Poti | — | 68,25 / 34,00 — geteilt mit `ATTACK_A` |
-| 63 | `STAGES_B` | kleiner Poti | — | 236,55 / 34,00 — geteilt mit `ATTACK_B` |
-| 64 | `REC_A` | Taster | — | 101,00 / 14,50 |
-| 65 | `REC_B` | Taster | — | 203,80 / 14,50 |
-| 66 | `REV_MIX_A` | kleiner Poti | — | 129,75 / 97,00 |
-| 67 | `REV_MIX_B` | kleiner Poti | — | 175,05 / 97,00 |
-| 68 | `SHUFFLE` | kleiner Poti | — | 165,40 / 34,00 |
-| 69 | `PACE` | kleiner Poti | — | 168,40 / 50,22 |
-| 70 | `DEPTH_A` | kleiner Poti | — | 104,88 / 50,22 |
-| 71 | `DEPTH_B` | kleiner Poti | — | 199,93 / 50,22 |
-| 72 | `PULL` | kleiner Poti | — | 171,90 / 14,50 |
-| 73 | `PAN_A` | kleiner Poti | — | 103,75 / 97,00 |
-| 74 | `PAN_B` | kleiner Poti | — | 201,05 / 97,00 |
-| 75 | `MODBTN` | Taster | — | 290,80 / 114,00 |
+| 1 | `RATE_A` | kleiner Poti | PART_A | 71,60 / 14,50 |
+| 2 | `SHAPE_A` | kleiner Poti | PART_A | 31,20 / 34,625 |
+| 3 | `DENSITY_A` | grosser Poti | PART_A | 51,40 / 34,625 |
+| 4 | `SMOOTH_A` | kleiner Poti | PART_A | 11,00 / 54,75 |
+| 5 | `RANGE_A` | kleiner Poti | PART_A | 31,20 / 54,75 |
+| 6 | `MELODY_A` | kleiner Poti | PART_A | 91,80 / 14,50 |
+| 7 | `MOD_A` | grosser Poti | PART_A | 11,00 / 34,625 |
+| 8 | `TUNE_A` | kleiner Poti | PART_A | 31,20 / 74,875 |
+| 9 | `ATTACK_A` | kleiner Poti | PART_A | 51,40 / 54,75 — geteilt mit `STAGES_A` |
+| 10 | `DECAY_A` | kleiner Poti | PART_A | 71,60 / 54,75 |
+| 11 | `RES_A` | kleiner Poti | PART_A | 91,80 / 54,75 |
+| 12 | `SUB_A` | kleiner Poti | PART_A | 112,00 / 54,75 |
+| 13 | `SOURCE_A` | kleiner Poti | PART_A | 71,60 / 34,625 |
+| 14 | `FLUX_A` | grosser Poti | PART_A | 51,40 / 74,875 |
+| 15 | `GRIT_A` | kleiner Poti | PART_A | 91,80 / 95,00 |
+| 16 | `COMP_A` | grosser Poti | PART_A | 91,80 / 74,875 |
+| 17 | `STEPS_A` | kleiner Poti | PART_A | 31,20 / 14,50 |
+| 18 | `ENGINE_A` | kleiner Poti | PART_A | 11,00 / 14,50 |
+| 19 | `DETUNE_A` | kleiner Poti | PART_A | 31,20 / 95,00 |
+| 20 | `SONG_A` | kleiner Poti | PART_A | 51,40 / 14,50 |
+| 21 | `RATE_B` | kleiner Poti | PART_B | 233,20 / 14,50 |
+| 22 | `SHAPE_B` | kleiner Poti | PART_B | 273,60 / 34,625 |
+| 23 | `DENSITY_B` | grosser Poti | PART_B | 253,40 / 34,625 |
+| 24 | `SMOOTH_B` | kleiner Poti | PART_B | 293,80 / 54,75 |
+| 25 | `RANGE_B` | kleiner Poti | PART_B | 273,60 / 54,75 |
+| 26 | `MELODY_B` | kleiner Poti | PART_B | 213,00 / 14,50 |
+| 27 | `MOD_B` | grosser Poti | PART_B | 293,80 / 34,625 |
+| 28 | `TUNE_B` | kleiner Poti | PART_B | 273,60 / 74,875 |
+| 29 | `ATTACK_B` | kleiner Poti | PART_B | 253,40 / 54,75 — geteilt mit `STAGES_B` |
+| 30 | `DECAY_B` | kleiner Poti | PART_B | 233,20 / 54,75 |
+| 31 | `RES_B` | kleiner Poti | PART_B | 213,00 / 54,75 |
+| 32 | `SUB_B` | kleiner Poti | PART_B | 192,80 / 54,75 |
+| 33 | `SOURCE_B` | kleiner Poti | PART_B | 233,20 / 34,625 |
+| 34 | `FLUX_B` | grosser Poti | PART_B | 253,40 / 74,875 |
+| 35 | `GRIT_B` | kleiner Poti | PART_B | 213,00 / 95,00 |
+| 36 | `COMP_B` | grosser Poti | PART_B | 213,00 / 74,875 |
+| 37 | `STEPS_B` | kleiner Poti | PART_B | 273,60 / 14,50 |
+| 38 | `ENGINE_B` | kleiner Poti | PART_B | 293,80 / 14,50 |
+| 39 | `DETUNE_B` | kleiner Poti | PART_B | 273,60 / 95,00 |
+| 40 | `SONG_B` | kleiner Poti | PART_B | 253,40 / 14,50 |
+| 41 | `MORPH` | grosser Poti | SHARED | 152,40 / 34,625 |
+| 42 | `TEMPO` | kleiner Poti | SHARED | 129,40 / 54,75 |
+| 43 | `COUPLE` | kleiner Poti | SHARED | 129,40 / 74,875 |
+| 44 | `SCALE` | kleiner Poti | SHARED | 129,40 / 14,50 |
+| 45 | `DRIFT` | kleiner Poti | SHARED | 175,40 / 74,875 |
+| 46 | `REV_SIZE` | kleiner Poti | SHARED | 152,40 / 54,75 |
+| 47 | `REV_DECAY` | grosser Poti | SHARED | 152,40 / 74,875 |
+| 48 | `REV_TONE` | kleiner Poti | SHARED | 152,40 / 95,00 |
+| 49 | `REV_DIFF` | kleiner Poti | SHARED | 129,40 / 95,00 |
+| 50 | `CHOKE` | kleiner Poti | SHARED | 152,40 / 14,50 |
+| 51 | `FILT_A` | grosser Poti | — | 91,80 / 34,625 |
+| 52 | `FILT_B` | grosser Poti | — | 213,00 / 34,625 |
+| 53 | `TIDE` | kleiner Poti | — | 129,40 / 34,625 |
+| 54 | `FLUXRATE_A` | kleiner Poti | — | 71,60 / 74,875 |
+| 55 | `FLUXRATE_B` | kleiner Poti | — | 233,20 / 74,875 |
+| 56 | `FLUXFB_A` | kleiner Poti | — | 51,40 / 95,00 |
+| 57 | `FLUXFB_B` | kleiner Poti | — | 253,40 / 95,00 |
+| 58 | `COLOR_A` | grosser Poti | — | 11,00 / 74,875 |
+| 59 | `COLOR_B` | grosser Poti | — | 293,80 / 74,875 |
+| 60 | `LINK_A` | kleiner Poti | — | 71,60 / 95,00 |
+| 61 | `LINK_B` | kleiner Poti | — | 233,20 / 95,00 |
+| 62 | `STAGES_A` | kleiner Poti | — | 51,40 / 54,75 — geteilt mit `ATTACK_A` |
+| 63 | `STAGES_B` | kleiner Poti | — | 253,40 / 54,75 — geteilt mit `ATTACK_B` |
+| 64 | `REC_A` | Taster | — | 112,00 / 14,50 |
+| 65 | `REC_B` | Taster | — | 192,80 / 14,50 |
+| 66 | `REV_MIX_A` | kleiner Poti | — | 112,00 / 95,00 |
+| 67 | `REV_MIX_B` | kleiner Poti | — | 192,80 / 95,00 |
+| 68 | `SHUFFLE` | kleiner Poti | — | 175,40 / 54,75 |
+| 69 | `PACE` | kleiner Poti | — | 175,40 / 34,625 |
+| 70 | `DEPTH_A` | kleiner Poti | — | 112,00 / 34,625 |
+| 71 | `DEPTH_B` | kleiner Poti | — | 192,80 / 34,625 |
+| 72 | `PULL` | kleiner Poti | — | 175,40 / 14,50 |
+| 73 | `PAN_A` | kleiner Poti | — | 112,00 / 74,875 |
+| 74 | `PAN_B` | kleiner Poti | — | 192,80 / 74,875 |
+| 75 | `ROOT_A` | kleiner Poti | — | 11,00 / 95,00 |
+| 76 | `ROOT_B` | kleiner Poti | — | 293,80 / 95,00 |
+| 77 | `REV_MOD` | kleiner Poti | — | 175,40 / 95,00 |
+| 78 | `MODBTN` | Taster | — | 290,80 / 112,75 |
 
-**Zugegangen seit der Reduktion** — sechs Zeilen, und keine davon hat etwas
+**Zugegangen seit der Reduktion** — neun Zeilen, und keine davon hat etwas
 verdrängt. Das ist der eigentliche Beleg dafür, dass „one in, one out" tot ist:
 
 | Zeile | Parameter | Woher |
@@ -308,7 +319,9 @@ verdrängt. Das ist der eigentliche Beleg dafür, dass „one in, one out" tot i
 | 70–71 | `DEPTH_A/B` (DPTH) | die `LANE_MOTION`-Basis, aus FEED gewachsen — Spec 2026-08-18 feed §4, auf alle sechs Engines gezogen in 2026-08-19 voice-knobs-dpth-edge |
 | 72 | `PULL` | bipolare Akkord-Schwerkraft zwischen den Decks, Spec 2026-07-19 pull-chord-gravity |
 | 73–74 | `PAN_A/B` | Deck-Balance im Master-Mix, Spec 2026-08-30 pan — auf `LEVEL_SLOTS[0]`, den die Platte dafür freigehalten hatte |
-| 75 | `MODBTN` | **kein neues Bedienelement.** Das Pad gab es schon, es lief bis zur MOD-Latch-Runde (Spec 2026-08-22) als `HW_ONLY` ohne Parameterwert — jetzt ist es ein echter `ParamId` und zählt mit (§1) |
+| 75–76 | `ROOT_A/B` | Grundton je Deck, zwölf Rasten — Spec 2026-10-18 root-and-wobl-knobs. Die Plätze hatte das 9-mm-Raster reserviert und schon beschriftet |
+| 77 | `REV_MOD` (WOBL) | LFO-Tiefe der Hallfahne, dieselbe Spec. **Ein Rückkehrer:** `REV_MOD` war mit der Reduktion retiriert und steht jetzt wieder auf der Platte |
+| 78 | `MODBTN` | **kein neues Bedienelement.** Das Pad gab es schon, es lief bis zur MOD-Latch-Runde (Spec 2026-08-22) als `HW_ONLY` ohne Parameterwert — jetzt ist es ein echter `ParamId` und zählt mit (§1) |
 
 **Der Satz, der hier bis 2026-08-30 stand** — `PACE` sei „der einzige
 Parameter, den das Instrument seit der Reduktion dazubekommen hat" — wurde mit
@@ -319,8 +332,9 @@ hinweggelaufen.
 **Retiriert und nicht mehr Teil der Zählung** (Begründung in
 `2026-08-09-hw-control-reduction-design.md`): `GRITMODE_A/B`, `STEP_A/B`,
 `FORM_A/B`, `NEWPHRASE_A/B`; `SYNC`, `SPOT`, `MASTER_DRIVE`, `SETTLE`,
-`REV_SMEAR`, `REV_MOD`; `FLUXTIME_A/B` (in FLUX aufgegangen); `DRIVE_A/B`
-(ersatzlos, BBD-Drive kommt aus `bbd_engine.cpp`).
+`REV_SMEAR`; `FLUXTIME_A/B` (in FLUX aufgegangen); `DRIVE_A/B`
+(ersatzlos, BBD-Drive kommt aus `bbd_engine.cpp`). `REV_MOD` stand bis
+2026-12-08 in dieser Liste und ist seit 2026-10-19 als WOBL zurück (Zeile 77).
 
 **Dazugekommen und wieder weg, ohne je in dieser Tabelle gestanden zu haben:**
 `DAMP_A/B` (der EDGE-Knopf, ROW_V2 unter DPTH) kam am 2026-08-19 mit DPTH und
@@ -475,7 +489,9 @@ Kanal.
 > **Nachtrag 2026-10-08: die 9-mm-Korrektur hat den Bedarf auf 73 Positionen
 > gebracht.** Die Platte hat jetzt **73 Poti-Positionen** (drei reservierte
 > Potis `ROOT_A`, `ROOT_B`, `REV_MOD` zählen mit: sie schicken nichts, werden
-> aber über einen Mux-Kanal gelesen), statt der 70 des Addendums oben.
+> aber über einen Mux-Kanal gelesen — *Stand 2026-12-08: seit 2026-10-19 sind
+> alle drei echte Parameter, die Zahl 73 ändert das nicht*), statt der 70 des
+> Addendums oben.
 > `tools/scan_budget.py` druckt für 73: fünf 16:1-Chips mit 32 Schritten oder
 > **zehn** 8:1-Chips mit 24 Schritten (48 ms pro Sweep bei einem Schritt pro
 > Block). Rev A baut die zehn 8:1-Chips; zusammen mit den zwei
@@ -600,16 +616,18 @@ inzwischen gezeichnet, generiert und gegen seine eigenen Keep-outs geprüft:
 
 - Plattenmaß **304,8 × 128,5 mm** (60 HP, 3 HE) — `HP = 60`,
   `W = HP * MM_PER_HP`, `Hh = 128.5` in `gen_hw_panel.py`.
-- Bedienelemente laufen von **y = 14,5 mm** (obere Reihe) bis **y = 97 mm**, auf
-  neun Linien (14,5 / 34 / 50,22 / 53 / 74,4 / 79 / 89,86 / 95 / 97); waagerecht
-  von x = 16,25 bis x = 288,55, beide Ränder von `ENGINE_A/B`. Darunter die
-  Buchsenreihe bei **y = 114 mm**, in der auch das reservierte Pad, der SD-Slot
-  und — als einziger Parameter außerhalb der neun Linien — `MODBTN` bei
-  x = 290,8 sitzen.
-- Untergebracht sind **73 Poti-/Taster-Positionen** (72 auf den neun Linien,
-  dazu `MODBTN` in der Buchsenreihe), **1 reserviertes Pad, 19 LEDs,
-  18 Buchsen und der SD-Slot** — 19, nicht die 21 der LED-Spec, weil die
-  Hardwareplatte `FLOW_A_L`/`FLOW_B_L` nicht zeichnet (§3) — geprüft von
+- Bedienelemente laufen von **y = 14,5 mm** (obere Reihe) bis **y = 95 mm**, auf
+  fünf Reihen (14,5 / 34,625 / 54,75 / 74,875 / 95,0; Raster 20,125 mm,
+  `ROW_Y`); waagerecht von x = 11,0 bis x = 293,8, die äußere Spalte beider
+  Decks. Darunter die Buchsenreihe bei **y = 112,75 mm** (`JACK_Y`), in der
+  auch das reservierte Pad, der SD-Slot und — als einziger Parameter außerhalb
+  der fünf Reihen — `MODBTN` bei x = 290,8 sitzen. *(Gemessen 2026-12-08; bis
+  dahin standen hier die neun Linien und y = 114 mm der Platte vor dem
+  9-mm-Raster.)*
+- Untergebracht sind **76 Poti-/Taster-Positionen** (75 auf den fünf Reihen,
+  dazu `MODBTN` in der Buchsenreihe), **1 reserviertes Pad, 15 LEDs,
+  18 Buchsen und der SD-Slot** — 15, nicht die 17 `LightId`s, weil die
+  Hardwareplatte `FLOW_A_L`/`FLOW_B_L` nicht zeichnet (§1) — geprüft von
   `hw_panel_guard`: Schienen-Keepout,
   Überlappung nach echten Bauteilradien, ein Beschriftungsabstand für alle
   Klassen, Legenden gegen den 8,03-mm-Rack-Jack-Körper, SD-Ausschnitt frei,
