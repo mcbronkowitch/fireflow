@@ -1,5 +1,12 @@
 # AIR Tuned Breath and Vowel Engine Implementation Plan
 
+> **Withdrawn 2026-12-10 by ear — do not execute.** Tasks 1–8 were built on
+> `feat/air-engine`, which was never merged; the code is in the tag
+> `attic/air-2026-12-10`. Why:
+> [`2026-12-10-air-withdrawn.md`](2026-12-10-air-withdrawn.md). The file was
+> moved here from `docs/superpowers/plans/`; its paths are as written at the
+> time.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A seventh part engine, `ENGINE_AIR`, that plays notes like
@@ -2196,6 +2203,43 @@ compiled. The engine was never run inside a `Part`.
 **Known weak gates, on purpose.** A23 cannot go red on the cost it is
 named for and says so. A16 gates the glide's mechanics, not what a retune
 sounds like. A2 is red until Task 9 by design.
+
+**Execution record, 2026-12-09.** Tasks 0–8 and the desktop half of 11 ran
+on branch `feat/air-engine`, one implementer per task, the controller
+re-running build and `ctest` at each boundary. Tasks 9, 10 and 12 are open.
+The text above is the plan as written; where the build went another way:
+
+- *Task 2*: B11's reach clause was wrong as written (`air_cut_hz(0.5, −1)`
+  is clamped); the gate checks the clamped expectation. "−1.35 ct" is
+  −1.40 ct at 2^19 samples.
+- *Task 3*: the hot set went into ITCM here, not in Task 8, because eight
+  shell images no longer linked; `init` became cold, `_set_chord_tones` one
+  copy, and `Part`'s constructor moved out of line (its own commit). A deck
+  without lines never wakes (HISS made it audible). New gate A27 (silence()
+  empties the lines); A5 got a margin so it can go red.
+- *Task 4*: the FLOW swap-in is a resume plus the ordinary glide, no
+  `silence()`. A11 asserts a ring, not a loud one.
+- *Task 5*: the dry make-up is `kFocusMakeupDryDb * focus^2` (15.9 dB), not
+  a second cube. A2's K half is its own ctest entry, `air_k_decided_guard`,
+  so the suite shows one red entry instead of a red `spky_tests`.
+- *After Task 6*: HISS rode the make-up (up to 15.7 dB); fixed, gate A28.
+- *Task 7*: the plan's Python `round()` in the re-map formula rounds 100,
+  500 and 900 one slot low; the tool uses the firmware's own rounding. The
+  ENG zones are not seven equal ones. Stored gestures became staircases over
+  slot positions, so none visits AIR. The parameter layout hash changed.
+- *Task 8*: Steps 1–4 done on the desktop (memory links, play image built,
+  placement, two builds equal but for the link stamp). The "before" map of
+  `1a6418c8` was not built; the pre-AIR free bytes quoted in the spec are
+  derived from the overflow, not read from a map.
+
+The spec's §14 carries the measured results.
+
+*2026-12-10, after Bastian's first listening (not a plan task):* FILT became
+a DJ filter and left the loop; FOCUS carries the vowel; FLOOR is FLOW's alone
+so a STEP note ends. Gates A7, A24, A25, A26 and B11 were rewritten for it,
+A29 is new, A5 moved to the plain comb sum. Everything this plan says about
+FILT's three jobs (Task 3's code, gates A24–A26 and B11 as listed, the VOWL
+caption in Task 7) is history; spec §15 has what replaced it.
 
 **Type and name consistency.** `AirEngine::kCombs`, `air_cfg::kCombs` and
 `AirBank = AirBankT<air_cfg::kCombs>` are one number. `init_buffers(mem,
