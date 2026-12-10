@@ -1,8 +1,20 @@
 # AIR — tuned breath and vowel engine
 
+> **Withdrawn 2026-12-10 by ear.** This spec is kept for its reasoning and
+> its measurements, not as direction. Why it failed and how to recover the
+> code: [`2026-12-10-air-withdrawn.md`](2026-12-10-air-withdrawn.md). The
+> file was moved here from `docs/superpowers/specs/`; its relative links are
+> as written at the time.
+
 **Date:** 2026-12-09
-**Status:** direction and topology chosen by ear from an audition; implementation
-plan: [`../plans/2026-12-09-air-tuned-breath.md`](../plans/2026-12-09-air-tuned-breath.md)
+**Status (as of the withdrawal):** built on the desktop and in VCV on 2026-12-09 (branch
+`feat/air-engine`, plan Tasks 1–8); K and the click line wait for Rev A, the
+by-ear constants for a listening session. **§14 lists what the build changed
+against the text below, §15 what Bastian's first listening changed on
+2026-12-10** (FILT is a DJ filter, FOCUS carries the vowel, a STEP note
+ends) — where they disagree with the text, §15, then §14, and the code are
+right. §3.9 in particular is history.
+Plan: [`../plans/2026-12-09-air-tuned-breath.md`](../plans/2026-12-09-air-tuned-breath.md)
 **Working title:** AIR (captions finalized in the VCV round)
 
 ## 1. Motivation and gap
@@ -713,5 +725,167 @@ The vowel table is textbook formant data rounded to the values in §3.5.
   if the board says K < 8. (The other two weak spots found the same day,
   VOWL dead at VOCAL 0 and FOCUS's coupling of ring and darkness, are closed
   by §3.9.)
-- **VOCAL's law** — a level probe in the plan.
-- **Line placement on the board** — SDRAM or DTCM, measured.
+- **VOCAL's law** — a level probe in the plan. *Closed, §14.*
+- **Line placement on the board** — SDRAM or DTCM, measured. *Still open: the
+  lines sit in SDRAM until Rev A says otherwise.*
+
+## 14. What the build changed (2026-12-09)
+
+Plan Tasks 1–8 ran the day the spec was written. Every number here was
+printed by a gate or a probe on the finished engine; the full tables are in
+[`docs/engine-map.md`](../../engine-map.md) §11.
+
+**Closed open points.**
+
+- **The ENG slot** (§6): AIR at slot 4, BBD 5, Sampler 6 — Bastian's pick.
+  The ENG pot's zones are not equal: five of 1/6 of the travel, a half zone
+  at each stop, and the hysteresis band is 0.11 % of the travel.
+- **A FLOW swap-in** (§5): no `silence()`. Swapped away and back in FLOW the
+  frozen ring resumes at +0.7…+1.0 dB re steady, and a note changed while
+  away arrives by the ordinary 60 ms glide — indistinguishable from the same
+  note change on a playing deck (old-note energy −18.0 dB in the first 50 ms
+  against −16.6 dB without a swap). Clearing instead costs −4.7 dB over the
+  first 200 ms and leaves the deck silent until the next PITCH fire.
+- **VOCAL's law** (§3.6): the straight crossfade made VOCAL a volume knob
+  (6.9 dB from VOCAL 1 to 0 at FOCUS 0) and FOCUS one at VOCAL 0 (5.8 dB
+  over its travel). Two
+  measured laws fix it: a five-entry trim over VOCAL
+  (`kVocalTrim`), and a make-up whose dB blends over VOCAL between
+  `kFocusMakeupDb * focus^3` and `kFocusMakeupDryDb * focus^2` — the dry
+  comb sum falls as a **square**, not a cube (the plan expected a second
+  cube; it left 3.5 dB). After both, all 25 cells of VOCAL × FOCUS lie
+  within 1.8 dB.
+- **The deck trim** (§3.6): `kDeckGain` 0.235, parity with SYNTH within
+  0.05 dB on four tones in FLOW. At LEVEL 1 the chord never comes near the
+  ceiling; the loudest corner (HISS 1, GUST 1, FOCUS 1) spends 2.3 % of its
+  samples above 0.9 of it. Open beside it: the same rig reads FEED 6.6 dB
+  and WAVE about 4 dB above SYNTH, so AIR sits under both (by-ear list).
+
+**Defects the gates found in the planned code, fixed.**
+
+- **HISS rode the make-up.** It bypasses the combs, so it does not fall with
+  FOCUS, but it passed through the gain that compensates their fall: the
+  hiss alone rose 10.2 dB (VOCAL 1) and 15.7 dB (VOCAL 0) from FOCUS 0 to 1.
+  The hiss gain is divided by the make-up now (0.03 dB).
+- **"nullptr → silent" did not hold with HISS up** (§6): a deck without
+  lines was audible through the hiss path at −10.6 dB. A hit on a dead bank
+  is no hit now; the deck never wakes.
+
+**Numbers in the text above that the engine corrects.**
+
+- §3.9, tuning at the 2 kHz clamp: −1.40 ct at 880 Hz, not −1.35 (the
+  earlier capture was 2^18 samples and its tail was DC mode); at 3.15 kHz
+  −0.21 ct, not −0.25. `air_cut_hz(0.5, −1)` is clamped: one full turn of
+  FILT spans exactly the clamp window, so at any one FOCUS at most one
+  direction arrives unclamped.
+- §3.9, ring at 880 Hz and FOCUS 1 over FILT, through the engine: 0.11,
+  0.20, 1.46 s.
+- §3.6, level over FOCUS at VOCAL 1: a spread of 0.19 dB, not 0.16.
+- §3.2, the DC share without the high-pass is a speckle estimate: 16 s on
+  eight seeds read 6–22 % at 220 Hz and 64–87 % at 880 Hz; 300 s on one seed
+  15.4 % and 81.0 %. The spec's 12.8 % and 77 % sit inside that.
+- §3.7, the gust spread on one tone at FOCUS 0.5: 3.33, 3.57, 6.15, 10.27,
+  24.18 dB over GUST 0, 0.02, 0.25, 0.5, 1. The two middle values differ from
+  the table's 4.47 and 8.54; the earlier setup was not recorded.
+- §5, a STEP note at the tone end is quiet after the note: 311 Hz, FOCUS 1,
+  one short note reads −82 dB one second on against −44 dB in its first
+  50 ms. The bank does not fill in 0.2 s. The 9.7 s the deck stays awake is
+  the DC mode decaying, not something to hear.
+
+**Cost, counted** (§7). A steady held chord calls no libm at all in the
+control tick. One FOCUS move costs K + 4 `expf`, one FILT move 2, one VOCAL
+move 1; a retune costs K `expf` per tick for the 0.68 s the glide runs. A
+lane on FOCUS therefore pays 12 `expf` per tick at K = 8 — no bench row
+covers that yet, and it belongs in Task 9's workloads.
+
+**The firmware** (§8). AIR was 11.1 KB of code as planned and it did not
+fit: eight of the 32 shell images overflowed `SRAM_EXEC`, the worst by
+9504 B (it had 1556 B free before AIR). What
+made room: `process`, `_control_tick`, `set_chord` with its body and
+`set_targets` execute from ITCM (6.9 KB); `init` is compiled for size; and
+`Part`'s constructor, which was 9220 B of inline stores, is compiled once,
+for size (3776 B) — a gain in every image. Rev A play image, measured:
+`SRAM_EXEC` 225 840 of 262 880 B (37 040 free), ITCM 59 488 of 65 280 B.
+The two tightest images: `reva_play_takes_stress` 1152 B of `SRAM_EXEC`,
+`reva_remote_measure_dispatch` 1184 B of ITCM. The lines are 64 KB of SDRAM
+for both decks. Two builds of the same switches differ in the four bytes of
+the link stamp and nowhere else. **Flashing drops the persisted patch**:
+ENGINE's range changed the parameter layout hash.
+
+**Still open:** K and the lines' home (plan Task 9), the click line
+(Task 10), the listening session (Task 12), and the single-comb candidate of
+§13, which is needed only if the board says K < 8.
+
+## 15. What the first listening changed (2026-12-10)
+
+Bastian played the engine in Rack and reported three things. Each was
+measured before it was changed; the gates are A7, A24–A26 and A29.
+
+**1. "In STEP sometimes no note for a long time; the ATK lamp is on all the
+time."** The factory patch's deck B boots with ATK 1 and DEC 1 in STEP. FALL's
+top quarter is FLOOR (§4), and §5 held that floor in STEP as well as in FLOW.
+Probe, a `Part` with those knobs, 180 s: the envelope read 1.0000 in every
+100 ms window after the first rise. A hit "rises from the current level", so
+no hit could do anything; the deck was a drone, and what moved its level was
+GUST (deck B boots DPTH 0.5, the MOTION lane swings it, the breath rests at
+0.15 for half a second at a time: dips of 10–20 dB) and the LEVEL lane.
+**Change: FLOOR is FLOW's alone; in STEP the sustain is 0 and a note ends at
+every FALL.** After it, with the same knobs, the envelope moves between about
+0.6 and 1.0 — DEC 1 is still an eight-cycle fall. On the bare engine (gate
+A29, one-second cycle) at DEC 0.8 it is at 0.017 two seconds after a hit and
+the next hit takes it to 0.87; at DEC 1, 0.18 and 0.94. FEED has the same fold and still holds it in STEP; nobody
+reported on FEED and it was not touched.
+
+**2. "Too harsh overall; the classic filter you need to tame noise is
+missing" — FILT becomes a DJ filter.** §3.9 (the vowel trim, the loop cutoff
+and a tilt on one knob) is withdrawn, the day after it was picked from A/B
+pairs. FILT is now one trapezoidal state-variable filter per channel on the
+deck's sum — combs, hiss and vowel — in front of LEVEL and the ceiling:
+
+- left of centre a low-pass closing from 16 kHz to 160 Hz, right of centre a
+  high-pass opening from 40 Hz to 6 kHz, both 12 dB/octave with a mild edge
+  (`kDjK` 1.0);
+- a dead zone of ±0.05 around the centre in which the output is the
+  unfiltered deck **to the bit** (the read-out is `1·x + 0·band + 0·low`),
+  and a blend over the first tenth of the live travel, where the cutoff is
+  still at the far end of the band, so the zone's edge is not a step;
+- the knob is slewed at the tick (15 ms) and the coefficients follow it; the
+  filter runs always, so its state is right when the knob leaves the centre.
+
+Measured on a Dm7 chord with VOCAL 0.5 and HISS 0.3, against the centre:
+at the left stop the power above 2 kHz is 55.8 dB down and the power below
+200 Hz unchanged (0.1 dB); at half left 12.6 dB down. At the right stop the
+power below 200 Hz is 64.7 dB down and the power above 2 kHz 0.9 dB; at half
+right 17.7 dB. Stop to stop every 10 ms for 3 s and a random position every
+tick for 3 s: finite, peak 0.06 at LEVEL 0.25. All numbers of the filter are
+first tries and unheard; the topology is the decision.
+
+What went with §3.9: FILT no longer moves the loop cutoff, so the 2 kHz clamp
+is gone (FOCUS alone never goes below 3.15 kHz) and so is the top octave's
+long ring — 880 Hz at FOCUS 1 rings 0.2 s again, at every FILT.
+
+**3. "Rather the combo on TIMB" — FOCUS carries the vowel.** Asked where the
+vowel should live once FILT is a filter (with FOCUS, on VOCAL, or on the lane
+alone), he chose FOCUS: `vowel = SIZE lane + kVowelReach·(2·FOCUS − 1)`,
+`kVowelReach` 0.5 — with the lane at its base the SOURCE knob runs from wind
+on "u" to tone on "i". The SIZE lane still moves the vowel by itself.
+
+That made FOCUS a volume knob again, because the vowels are not equally loud:
+at VOCAL 1 the chord read −42.4, −41.3, −39.5, −41.5 and −37.7 dB over
+FOCUS (4.7 dB). A five-entry trim on the vowel path over FOCUS
+(`kFocusWetTrim`) brings it back: 0.42 dB over the five positions, 1.0 dB over
+the eighths, and all 25 cells of VOCAL × FOCUS within 1.8 dB as before. Two
+things it does not cover, both measured and bounded by a gate rather than
+fixed: the SIZE lane moving the vowel away from the knob's path moves the
+level (3.1 dB on 440 Hz, 3.5 dB on 880 Hz over the whole table, A8), and HISS
+through the vowel now varies 2.3 dB over FOCUS at VOCAL 1 (A28; 0.01 dB at
+VOCAL 0).
+
+**The firmware after it.** The tilt left `process` and the filter entered:
+`process` 2252 B, `_control_tick` 4502 B, the new `_dj_update` 408 B (cold,
+in `SRAM_EXEC`). All 32 images link. The two tightest have less than before:
+`reva_play_takes_stress` 624 B of `SRAM_EXEC` (was 1152),
+`reva_remote_measure_dispatch` 640 B of ITCM (was 1184).
+
+**Captions.** FILT reads FILT on an AIR deck again; VOWL is gone. The SOURCE
+knob still reads FOCUS.

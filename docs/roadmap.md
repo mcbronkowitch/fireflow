@@ -721,7 +721,7 @@ is actually built today, and what is still design-only.
 | **FEED** | Coupled feedback-FM drone engine — `ENGINE_FEED = 6`, a fixed ring of `feed_cfg::kPairs` two-operator FM pairs per deck, free-running. BOND morphs each modulator's phase-modulation input from its own feedback into its neighbour's output; the motion is a consequence of that coupling rather than an addition to it. Two stabilizers, no oversampling: the Plaits two-sample feedback average and the Braids pitch-dependent attenuation. One `Env` drives amplitude AND index. Seven knobs re-pointed (BOND/RISE/FALL/RATIO/SUB/BRITE/SPREAD), and DEPTH has no knob by decision | ✅ **engine + both hosts built** (spec `docs/superpowers/specs/2026-08-18-feed-coupled-feedback-fm-design.md`, plan `docs/superpowers/plans/2026-08-19-feed-coupled-feedback-fm.md`; branch `feat/feed-coupled-feedback-fm`). **THREE things are open and none is cosmetic:** (1) **P is DECIDED — 6 pairs, 18 655 cycles each** (2026-08-19). Three sweep points on the Patch Submodule at kPairs 2/4/8, confirmed by its own run at 6: `inst_feed_engine_worst` 92.51 % of block budget against the same image's `instrument_worst` at 102.76 %. `kPDecided` is true and **gate `feed G8` is GREEN — the whole desktop suite is green, 6 of 6.** P=6 also sounds 3 of the 4 chord tones COLOR reaches, against 2 at P=4. Derivation: `docs/bench/2026-08-19-3def5d5-feed-axi-o2-patch_sm-usb.md`. (2) **Hardware says FEED fits, and that silence is its worst case** — measured 2026-08-19 on the Patch Submodule at `-O2` (`-O3` still does not link: the `system` family ALREADY overflows SRAM_EXEC by 2844 B before FEED existed). `inst_feed_engine_worst` 75.99 % / 81.41 % of block budget against the same image's `instrument_worst` at 99.30 % / 104.18 %, so Task 11's gate passes. The desktop denormal probe found an idle FEED deck running **1.65× slower than a sounding one** — 92 % of a 20 s tail subnormal, because `FeedBank`'s amplitude glide converged geometrically and never arrived at zero. FIXED (`FeedBankT::kArriveEps` plus `SvfLp::FlushDenormals`, which the deck going exactly silent exposed underneath it): 0 subnormals, and FTZ on/off now makes no difference at all. The new `inst_feed_engine_idle` row prices that state on the board at 75.64 % / 76.77 %, BELOW the sounding row's 77.70 % / 83.32 %. See `docs/engine-map.md` §9. (3) **Seventeen by-ear constants are still first-try**, and two of the open questions now have a hand-testable surface: the VCV context menu carries a **FEED A/B — audition** submenu with DEPTH (the FM index, which has no knob and sat pinned at `kDepthBase`) and the in-loop DAMP cutoff in Hz (`kDampFixedHz` = 3200 was confirmed only against DARKER alternatives, never a brighter one). Both default to the shipped constants, are persisted per patch, and are guarded by `res/test_panel.py` against drifting off those defaults. See "FEED" under "Done") |
 | **MOD layer** | Hold MODBTN and every wreathed knob shows and edits its own modulation depth instead of its sound value — one global latch (`WK_LATCH`, like REC) over 50 depth params, six per deck engine-backed and the rest host-computed, with a printed dashed wreath marking exactly the set the live widget swaps. The depth knobs are **bipolar**: right of noon the lane's continuous output, left of noon the same lane **sampled and held** on its own slot boundaries (`ModLane::stepped_output()`), noon a standstill inside a dead zone. A left-hand setting is not an inverted right-hand one — the sign picks which reading of the lane the target follows, the magnitude scales it — and that rule lives twice, identically, in the engine's `_mod_term`/`fx_target_value` and in the host's `mod_layer.hpp` | ✅ **done** (engine + VCV `FireflowHW`; specs `docs/superpowers/specs/2026-08-22-mod-latch-layer-design.md` and `docs/superpowers/specs/2026-08-22-mod-sh-split-design.md`; released in 2.21.7 and 2.21.10. **Both halves were checked by hand in Rack** (2026-08-22 and 2026-08-29), because the widget code cannot be driven from `spky_tests` — Rack does not link there and screenshot mode renders and exits without clicking anything. **One item stays open and it is a hardware question:** `kDepthDead` = 0.04 against `kPullDead`'s 0.03 and `kGritDead`'s 0.06; a mouse hits an exact noon, the zone exists for the 9 mm pot. The first real one (Rev A #1, fault R4, 2026-10-24) read a GRIT pot at noon by eye as +0.044, which is why `kGritDead` went from 0.03 to 0.06. `MODBTN_L` double-pulses while the latch holds (2.21.10); SHIFT stays reserved and inert. Out of scope and not started: STPS reachable in FLOW on the VCV host, CV over depths through MOD1..4, `shell/` wiring) |
 | **Silent bug sweep** | Seven fixes for bugs the suite could not hear: BODY velocity applied once, a STEP swap-in starts silent, `Center::init` resets the grid servo, RENEW renews the phrase tail, GRIT Reduce keeps both channels at its old crush rate, two-slot lanes sample a quarter slot past the grid, the firmware ends excite-other-deck off BBD | ✅ **done** (engine + `shell/`; branch `silent-bug-sweep`, 2026-10-27, merged to `main` (`5c52a54a`), released in 2.23.5; board image checked by Bastian 2026-10-27; one open finding, the SAMPLER playhead on a STEP swap — see "Silent bug sweep" under "Done") |
-| **AIR** | Noise/formant texture engine (working title) — filtered noise through a resonant bank: wind, breath, vowel colours without sample material | ⬜ **specced and planned 2026-12-09, not built** (queued 2026-08-17, ordered before M5k; comb topology chosen by ear from an audition. Whether it fits Rev A is measured in the plan, not known) |
+| **AIR** | Noise/formant texture engine (working title) — filtered noise through a resonant bank: wind, breath, vowel colours without sample material | ✖ **withdrawn 2026-12-10 by ear** (queued 2026-08-17; built 2026-12-09 as noise-driven combs with a vowel stage on `feat/air-engine`, never merged; not playable — the noise wears on the ear, and without it the engine is BODY's Karplus string. [`docs/attic/2026-12-10-air-withdrawn.md`](attic/2026-12-10-air-withdrawn.md), tag `attic/air-2026-12-10`) |
 | **M5k** | ZAP — monophonic percussion part engine | ⬜ **planned** (spec ready; not implemented) |
 | **M5l** | PULL — chord gravity between the two decks: one deck's melody drawn onto the other's sounding chord by a bipolar centre knob under CHOKE | ✅ **done** (engine + both VCV panels; spec `docs/superpowers/specs/2026-07-19-pull-chord-gravity-design.md`, plan `docs/superpowers/plans/2026-08-22-pull-chord-gravity.md`; branch `feat/pull-chord-gravity` off `main` `224d2ac`, tip `8f412b9`, released in 2.21.8. **PULL has had no listening pass** — `kPullDead = 0.03` and the linear-after-dead-zone probability curve are both first-try values, see `docs/by-ear-decisions.md`. On the 60 HP plate PULL is the fourth knob of the GLOBAL centre row beside CHOKE, settled 2026-08-23 by re-pitching that row: same 13.0 mm pitch, the three existing knobs each 6.5 mm left so the four re-centre) |
 | **PAN** | A per-deck bipolar balance knob, `PAN_A`/`PAN_B`, placing each deck's dry signal in the stereo field — `gL = min(1, 1 − p)`, `gR = min(1, 1 + p)`, unity at centre — while the reverb send deliberately stays centred (folding PAN into `ga`/`gb` would have been the tidy-looking way to do it, and is exactly what the send-stays-still gate exists to catch). PAN fills two slots that were already being held open rather than claiming new ones: `FX_BOT[1]` on the big panel, free since MULT was retired, and `LEVEL_SLOTS[0]` on the hardware plate, kept empty by a guard written specifically for this knob. **No control moved and no row was re-pitched** | ✅ **done** (engine + both VCV panels; spec `docs/superpowers/specs/2026-08-30-pan-design.md`, plan `docs/superpowers/plans/2026-08-30-pan.md`; branch `feat/pan`; released in 2.22.0. **Amended the same day it shipped** (`3b9afd8`): `PAN_B`'s mod ring reads deck **A**'s `LANE_SIZE` through deck A's master, negated, because both decks reading their own lane measured r = +1.0000 at equal RATE — one drift, twice, walking the whole mix to one side instead of opening a stereo image. The price is that `MOD_B` no longer reaches `PAN_B`; deck B's pan is switched off at its own depth ring. The arithmetic is gated in `tests/test_mod_layer.cpp`; the wiring is not, and cannot be — Rack does not link into `spky_tests`. **PAN has had no listening pass at all** — the balance law itself (against equal-power and against mid/side rotation), the 30 ms smoothing time copied from LVL, and `LANE_SIZE` as the mod ring's lane are all first-try values, see `docs/by-ear-decisions.md`. **In Rack, only the drawing was checked**: both panels were rendered headlessly from the built plugin (`Rack.exe -u <throwaway> -t 2`), confirming PAN's placement — `LINK PAN GRIT LVL` on the big panel's FX row, `FB PAN GRIT SEND TONE` across the plate's bottom line — and that both knobs boot at centre. **Nobody has dragged the knob, exercised its MOD ring under the latch, or saved and reloaded a patch**, the three things a screenshot cannot show) |
@@ -742,10 +742,13 @@ on 2026-08-18 ([`docs/attic/2026-08-18-swarm-withdrawn.md`](attic/2026-08-18-swa
 which left FEED and AIR exactly where they were queued. FEED was then specced
 2026-08-18 and built 2026-08-19 and took the sixth engine id, so `ENGINE_FEED = 6`
 and `ENGINE_COUNT == 7`. PULL (M5l) shipped 2026-08-22, out of table order —
-before AIR and M5k, both still unbuilt — because it needed no new engine id and
+before AIR and M5k, both unbuilt at the time — because it needed no new engine id and
 no brainstorming round; the spec had been sitting ready since 2026-07-19. The
-engine-level milestones still completable without the target hardware are
-therefore AIR and M5k; M6 follows them as the hardware bring-up. What changed
+engine-level milestones still completable without the target hardware were
+therefore AIR and M5k. AIR was built 2026-12-09 and withdrawn by ear the next
+day ([`docs/attic/2026-12-10-air-withdrawn.md`](attic/2026-12-10-air-withdrawn.md)),
+so of the three ambient directions only FEED shipped, and M5k is what is left;
+M6 follows it as the hardware bring-up. What changed
 with the move
 to a standalone prototype is M6's content, not its position: it is still last,
 and it is now the milestone that has to define its own device rather than fit an
@@ -3330,10 +3333,10 @@ the same week — so it no longer sits ahead of anything; what it left behind is
 four by-ear constants that need real hardware rather than a round, and they are
 listed under "LED feedback" in "Done".
 
-Two engine directions sit ahead of M5k with no design at all: **FEED** and
-**AIR**, the two candidates of the 2026-08-17 ambient-engine brainstorming that
-were never built. Each needs its own brainstorming round before it can have a
-spec, which is why neither counts as a designed round above.
+No engine direction sits ahead of M5k any more. **FEED** and **AIR**, the two
+candidates left from the 2026-08-17 ambient-engine brainstorming, have both
+been built since: FEED shipped in 2.21.6, AIR was withdrawn by ear on
+2026-12-10 ([`docs/attic/2026-12-10-air-withdrawn.md`](attic/2026-12-10-air-withdrawn.md)).
 
 ### `test_panel.py`'s init snapshot guard does not assert its converse ⬜ (small, own task)
 
@@ -3553,7 +3556,17 @@ oversampling. If the by-ear pass reports aliasing, 2x is a rebuild and a
 separate round, decided on a measurement instead of a fear.
 
 
-### AIR — noise/formant texture engine ⬜ (working title)
+### AIR — noise/formant texture engine ✖ withdrawn 2026-12-10
+
+**Built 2026-12-09, withdrawn by ear 2026-12-10; a failed engine, not a
+parked one.** Bastian played it in Rack and found it not playable: the noise
+wears on the ear within moments, with or without a filter, and the variants
+that took the noise out sounded like the Karplus string BODY already has. It
+never reached `main`. The write-up, with what was measured and what outlives
+the engine, is
+[`docs/attic/2026-12-10-air-withdrawn.md`](attic/2026-12-10-air-withdrawn.md);
+the code is in the tag `attic/air-2026-12-10`. No AIR successor is queued.
+What follows is the section as it stood, kept as history.
 
 Queued 2026-08-17 from the same brainstorming, and restored here 2026-08-18 for
 the same reason as FEED. The air layer: filtered noise through a resonant bank —
@@ -3575,8 +3588,8 @@ filters with a formant stage, ten renders); Bastian chose the combs by ear.
 AIR is a melodic engine — tuned breath and vowel: K feedback combs on the
 chord tones, one knob from wind to tone (FOCUS), one for the vowel (VOWL),
 its own noise as the only excitation in round 1.
-Spec: [`2026-12-09-air-tuned-breath-design.md`](superpowers/specs/2026-12-09-air-tuned-breath-design.md).
-Plan: [`2026-12-09-air-tuned-breath.md`](superpowers/plans/2026-12-09-air-tuned-breath.md).
+Spec: [`2026-12-09-air-tuned-breath-design.md`](attic/2026-12-09-air-tuned-breath-design.md).
+Plan: [`2026-12-09-air-tuned-breath.md`](attic/2026-12-09-air-tuned-breath.md).
 
 The denormal question above is answered for this topology on the desktop: a
 sleep gate (envelope idle and comb sum under 1e-6) leaves 0 subnormal samples

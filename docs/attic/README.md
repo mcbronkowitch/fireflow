@@ -2,6 +2,15 @@
 
 This directory holds discontinued work from FireFlow development—specs, plans, audits, and tuning notes that remain in the repository for their reasoning and design rationale, rather than their code implementation. The documents here have been superseded or removed from the active roadmap and should be read for context only, not as current direction.
 
+## How to recover AIR
+
+**Tag:** `attic/air-2026-12-10`. The withdrawal is written up in
+[`2026-12-10-air-withdrawn.md`](2026-12-10-air-withdrawn.md): why the tuned
+breath and vowel engine failed by ear, what its measurements leave behind,
+and the recovery commands. The spec and the plan are kept here as documents;
+the engine, its tests, the seventh ENG slot and its sections of the engine
+map exist only in the tag. It was never merged into `main`.
+
 ## How to recover TAME
 
 **Tag:** `attic/tame-2026-08-29`. The withdrawal is written up in
