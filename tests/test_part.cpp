@@ -479,12 +479,18 @@ TEST_CASE("part: a BODY deck sounds, and holds one note however big the chord") 
     p.init(48000.f, 5u);
     p.set_engine(ENGINE_BODY);
     float l, r;
+    // The swap fade runs out before the energy is counted: in its first 4 ms
+    // the boot engine is still fading out, and that tail alone is energy > 0
+    // whatever the new engine does. RED (proven 2026-12-10): with the silent
+    // ENGINE_SAMPLER selected here instead, the energy reads 0; counted from
+    // the swap sample, as this case used to, the same silent deck read 0.0065.
+    for (int i = 0; i < 960; ++i) p.process(l, r);
+    REQUIRE(p.engine_id() == ENGINE_BODY);
     float energy = 0.f;
     for (int i = 0; i < 24000; ++i) {
         p.process(l, r);
         energy += l * l + r * r;
     }
-    REQUIRE(p.engine_id() == ENGINE_BODY);
     CHECK(energy > 0.f);                    // the deck is audible, not silent
     CHECK(p.active_voices() == 1);
     CHECK(p.max_voice_env() > 0.f);         // the meter reads the resonator
@@ -503,46 +509,101 @@ TEST_CASE("part: a BODY deck sounds, and holds one note however big the chord") 
 
 // The VOICE row is one panel row serving every engine ("no dead knobs"). On
 // BODY each knob means something resonator-side (part.h), so each has to
-// actually reach _body. Two of them land on state a test can read straight
-// out; the rest are proved the only way a resonator allows -- turning the
-// knob has to change the sound.
+// actually reach _body. Five of the six are judged by ear: the knob is moved
+// on one of two otherwise identical struck decks and the two renders are
+// compared -- how far apart they are, in dB below the untouched render. SUB is
+// the exception and is read out of the engine instead, for the reason given
+// at its check.
+//
+// The earlier form of this case could not go red (measured 2026-12-09: with
+// `_body.set_resonance(n);` taken out of Part::set_voice_resonance it passed
+// 7 of 7). It compared two renders with `!=`, and both began at the engine
+// swap: for the first 4 ms SYNTH is still fading out, SYNTH hears the same
+// six knobs, and one differing SYNTH sample is all `!=` needs.
+//
+// RED (proven 2026-12-10, one `_body.` forward taken out of part.h at a time):
+//   set_attack     ATTACK row    -600 dB (the floor: the same samples)
+//   set_decay      DECAY row     -600 dB
+//   set_resonance  RESONANCE row -600 dB
+//   set_sub        sub_level() reads 0.3, not 0.62
+//   set_detune     DETUNE row    -600 dB; detune_spread_ct() 18, not 74.55
+//   set_filt       FILT row      -600 dB
+// Each removal turned its own row red and left the other four where they
+// stand with every forward in place: +18.7, +3.2, +18.0, +4.0 and +11.9 dB.
 TEST_CASE("part: the VOICE row reaches a BODY deck") {
-    Part p;
-    p.init(48000.f, 5u);
-    p.set_engine(ENGINE_BODY);
-    p.set_voice_sub(0.62f);
-    p.set_voice_detune(0.71f);
-    CHECK(p.body().sub_level() == doctest::Approx(0.62f));
-    CHECK(p.body().detune_spread_ct()
-          == doctest::Approx(0.71f * BodyEngine::kDetuneCeilCt));
+    // SUB is the level of BODY's excitation bus (the deck's own FLUX tape).
+    // This file's Part has no echo buffers, so nothing is on that bus and SUB
+    // is silent here by design: both ends of the knob render the same samples
+    // (measured, -600 dB). What is claimed is therefore the stored value;
+    // that the value is HEARD is the FLUX case below, which goes red with
+    // this forward as well. DETUNE is read here too, for its scale -- its
+    // row below would pass on any spread that is merely different.
+    {
+        Part p;
+        p.init(48000.f, 5u);
+        p.set_engine(ENGINE_BODY);
+        p.set_voice_sub(0.62f);
+        p.set_voice_detune(0.71f);
+        CHECK(p.body().sub_level() == doctest::Approx(0.62f));
+        CHECK(p.body().detune_spread_ct()
+              == doctest::Approx(0.71f * BodyEngine::kDetuneCeilCt));
+    }
 
-    // ATTACK, DECAY, RESONANCE and FILT have no getter on the engine, so the
-    // claim is the one that matters anyway: a BODY deck rendered with the
-    // knob at one end must not be sample-identical to the same deck rendered
-    // with it at the other.
+    constexpr int kLen = 24000;
     auto render = [](void (Part::*knob)(float), float v) {
         Part q;
         q.init(48000.f, 5u);
+        // A STEP deck with nothing composed, so the one note in the capture
+        // is the manual strike below. STEP because ATTACK is the length of
+        // the strike: a FLOW deck bows, and a bow has no length to set.
+        q.set_step(true, 8);
+        q.mod().set_density(0.f);
         q.set_engine(ENGINE_BODY);
-        (q.*knob)(v);
-        std::vector<float> out;
-        out.reserve(24000);
+        // The swap fade runs out before anything is moved or captured. From
+        // here on BODY is the only engine that is processed, so a knob that
+        // moves the render moved it through _body and nothing else.
         float l, r;
-        for (int i = 0; i < 24000; ++i) { q.process(l, r); out.push_back(l); }
+        for (int i = 0; i < 960; ++i) q.process(l, r);
+        REQUIRE(q.engine_id() == ENGINE_BODY);
+        // The strike is the noise burst (RESO's middle zone). On the boot
+        // character, the click, the exciter is one impulse and ATTACK has
+        // next to nothing to lengthen (measured: -36.8 and -56.2 dB at the
+        // two ends of the knob). Set on the engine itself, not through Part:
+        // the baseline must not lean on a forward this case is judging.
+        q.body().set_resonance(0.5f);
+        if (knob) (q.*knob)(v);
+        for (int i = 0; i < 192; ++i) q.process(l, r);   // two control ticks
+        q.trigger_manual();
+        std::vector<float> out;
+        out.reserve(kLen);
+        for (int i = 0; i < kLen; ++i) { q.process(l, r); out.push_back(l); }
         return out;
     };
-    CHECK(render(&Part::set_voice_attack, 0.f)
-          != render(&Part::set_voice_attack, 1.f));
-    CHECK(render(&Part::set_voice_decay, 0.f)
-          != render(&Part::set_voice_decay, 1.f));
-    CHECK(render(&Part::set_voice_resonance, 0.f)
-          != render(&Part::set_voice_resonance, 1.f));
-    CHECK(render(&Part::set_voice_filt, -1.f)
-          != render(&Part::set_voice_filt, 1.f));
-    // ...and the same render twice is identical, so the inequalities above
-    // are the knob and not the engine drifting between runs.
-    CHECK(render(&Part::set_voice_decay, 1.f)
-          == render(&Part::set_voice_decay, 1.f));
+    const std::vector<float> plain = render(nullptr, 0.f);
+    REQUIRE(rms_of(plain) > 1e-3f);          // the deck sounds
+    // The same render twice is the same samples, so every difference below is
+    // the knob and not the engine drifting between runs.
+    REQUIRE(render(nullptr, 0.f) == plain);
+
+    // Each value is far from what the deck above stands on (ATTACK 2 % of the
+    // cycle, DECAY 1.5 cycles, the noise burst, DETUNE 18 ct, FILT neutral).
+    const struct { const char* name; void (Part::*knob)(float); float v; } rows[] = {
+        { "ATTACK",    &Part::set_voice_attack,    1.f },
+        { "DECAY",     &Part::set_voice_decay,     1.f },
+        { "RESONANCE", &Part::set_voice_resonance, 1.f },
+        { "DETUNE",    &Part::set_voice_detune,    1.f },
+        { "FILT",      &Part::set_voice_filt,      1.f },
+    };
+    for (const auto& row : rows) {
+        const doctest::String name(row.name);    // a bare char* prints as a pointer
+        CAPTURE(name);
+        const std::vector<float> moved = render(row.knob, row.v);
+        std::vector<float> diff(plain.size());
+        for (size_t i = 0; i < plain.size(); ++i) diff[i] = moved[i] - plain[i];
+        const float rel_db = 20.f * std::log10(rms_of(diff) / rms_of(plain) + 1e-30f);
+        MESSAGE("BODY ", name, ": the render moves by ", rel_db, " dB re the untouched one");
+        CHECK(rel_db > -40.f);
+    }
 }
 
 TEST_CASE("part: BODY's own FLUX tape reaches its excitation bus through Part::_control_tick") {
