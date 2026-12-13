@@ -54,7 +54,10 @@ void control_rearm_after_take();
 // measured_bpm is control::ClockOut::measured_bpm from this block's clock law
 // step (control/clock_law.hpp), 0 = the TEMPO knob sets the tempo; the coupon,
 // which reads no gate pin, passes 0.
-control::Events control_tick(const float* knobs, spky::Instrument& inst, float measured_bpm);
+// cv is the MOD jacks in the law's layout (control::Options::cv, built by
+// cv_in.h); the coupon, which has no jacks, passes zeroes.
+control::Events control_tick(const float* knobs, spky::Instrument& inst, float measured_bpm,
+                             const float cv[2][control::CV_COUNT]);
 
 // Once per block, after control_tick(): the LED law, NUM_LIGHTS duties of
 // 0..spkyled::kLedSteps-1 into duty_out. SHIFT is never latched. clock_lamp /

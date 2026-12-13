@@ -767,6 +767,18 @@ struct Fireflow : Module {
                            smp[p].testTone, smp[p].exciteTape,
                            smp[p].exciteOtherDeck, smp[p].exciteAudioIn};
         }
+        // The MOD jacks, hard-wired: MOD1..MOD4 = FILT, TIMB, DEC, LVL per
+        // deck (control::CvJack). Clamped to +-5 V because that is all the
+        // board's CV inputs take; no isConnected() test, for the reason CLOCK
+        // and RESET have none -- an open jack reads 0 V, and 0 is "no jack"
+        // to the law. Only FireflowHW draws them; on the 42 HP panel they
+        // stay at 0.
+        static const int kModJack[spky::PART_COUNT][control::CV_COUNT] = {
+            {MOD1_A, MOD2_A, MOD3_A, MOD4_A}, {MOD1_B, MOD2_B, MOD3_B, MOD4_B}};
+        for (int p = 0; p < spky::PART_COUNT; ++p)
+            for (int j = 0; j < control::CV_COUNT; ++j)
+                opt.cv[p][j] = clamp(inputs[kModJack[p][j]].getVoltage()
+                                     / control::kCvVoltsPerTravel, -1.f, 1.f);
         // 0 = no external clock, the TEMPO knob sets the tempo.
         opt.measured_bpm = lastClockOut.measured_bpm;
         VcvHooks hooks{this};

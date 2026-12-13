@@ -43,7 +43,7 @@ decides which get built before the boards arrive.
 |---|---|---|---|
 | 0.2.1 | **No wiring-check image for Rev A.** The coupon had `SHELL_COUPON_PROBE=1`: it walks every channel and judges it against a table derived from the netlist. Every probe image (settle, xtalk, tone, wait, pot round, scan check) needs `SHELL_COUPON_PROBE=1`. Rev A runs only the play image (`SHELL_PANEL_SCAN=1`) and the default image | the per-channel verdict of §5.1. The rail-tied spare inputs (§5.6) are not printed at all | `shell/Makefile` (switch blocks); `shell/README.md` probe table |
 | 0.2.2 | ~~**No reader for the play image.**~~ **Closed 2026-10-22:** `shell/read_play.py` records the lines, prints live which row moved, and judges §5.1-5.3, §5.9, §6.1 and §10.1 from a capture (`--rest`, `--stops`, `--seconds`); guard `test_read_play.py`, ctest `read_play_guard`. `CBP_*` lines are still read by hand (they need the probe-marks build) | — | `shell/README.md`, "Reading it" |
-| 0.2.3 | **No firmware for the CV ins (MOD 1-4 A/B), the CV outs (PITCH A/B) or the gate outs (GATE A/B)** | "every channel" (§7.3) on those jacks | `shell/README.md`, "Known divergences" |
+| 0.2.3 | **No firmware for the CV outs (PITCH A/B) or the gate outs (GATE A/B).** The CV ins (MOD 1-4 A/B) have firmware since 2026-12-12 (`shell/cv_in.h`: FILT, TIMB, DEC, LVL per deck), unread on a board so far | "every channel" (§7.3) on the output jacks | `shell/README.md`, "Known divergences" |
 | 0.2.4 | ~~**No SD firmware** (no SDMMC code in `shell/`)~~ **Closed 2026-10-31:** `SHELL_SD=1` (with `SHELL_REMOTE=1 SHELL_RAW_SPREAD=1`, `ef52d8b0`, `893498a4`) mounts the card, writes, reads back and verifies 8 MiB, times both, and streams the file in every other ten raw windows for §11.2; `shell/read_sd.py` reads a capture (guard `test_read_sd.py`, ctest `read_sd_guard`) | — | spec `2026-10-31-sd-bring-up-design.md`; `shell/README.md` |
 | 0.2.5 | **The crosstalk rig builds for coupon wiring only** | the LED-to-audio check of the two admitted pairs (§7.4) | 9 mm raster spec §5.3; `shell/Makefile` |
 
@@ -161,7 +161,7 @@ own row"); `--file capture.txt --stops` judges 5.2, `--file capture.txt
 | 7.6 | LED-to-audio coupling of the two admitted pairs IN_L/SHIFTBTN_L and MODBTN_L/OUT_R, with the coupon's crosstalk rig | no criterion stated; blocked by §0.2.5 | 9 mm raster spec §5.3 | |
 | 7.7 | Every audio channel: IN_L, IN_R (normalled to IN_L, as on patch.Init()), OUT_L, OUT_R | passes audio; no criterion stated | P3 spec | |
 | 7.8 | Noise margin (master plan: "noise"), including the open 500 Hz block-rate tone; tool `tools/blockrate_fft.py` | no criterion stated; recorded | `shell/README.md`; hardware roadmap Phase 2 | |
-| 7.9 | CV ins MOD 1-4 A/B, CV outs PITCH A/B (PITCH_A on C1 = datasheet CV_OUT_2, PITCH_B on C10 = CV_OUT_1; the firmware follows the pins), gate outs GATE A/B | blocked by §0.2.3 | `review.md`; `shell/README.md` | |
+| 7.9 | CV ins MOD 1-4 A/B, CV outs PITCH A/B (PITCH_A on C1 = datasheet CV_OUT_2, PITCH_B on C10 = CV_OUT_1; the firmware follows the pins), gate outs GATE A/B | outs blocked by §0.2.3. CV ins open since 2026-12-12, owed per jack: an open jack leaves the sound alone (inside `kCvDead`), +5 V and -5 V move the right knob of the right deck in the right direction (MOD1..4 = FILT, TIMB, DEC, LVL), and the law's cycles with a moving CV on all eight | `review.md`; `shell/README.md`; `shell/cv_in.h` | |
 
 ## 8. CLOCK and RESET (spec §8 item 8)
 

@@ -124,6 +124,7 @@ add_executable(spky_tests
     tests/test_sd_schedule.cpp
     shell/panel_step.cpp
     tests/test_panel_step.cpp
+    tests/test_cv_in.cpp
     shell/boot_take.cpp
     tests/test_boot_take.cpp
     shell/keys.cpp

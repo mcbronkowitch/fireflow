@@ -529,7 +529,7 @@ def test_hw_only_inventory():
     knob -- test_formerly_reserved_pots_stay_put pins where. MODBTN moved
     out of HW_ONLY 2026-08-22 -- it is a real latch param now, drawn from
     hw.HW_PARAMS instead. 15 lamps drawn on the plate (`FLOW_*` stay
-    LightIds, undrawn). The eight MOD jacks are real inputs (unwired), no
+    LightIds, undrawn). The eight MOD jacks are real inputs, no
     longer HW_ONLY placeholders."""
     kinds = {}
     for c in hw.HW_ONLY:
@@ -895,7 +895,8 @@ def test_jack_row_lamps():
 
 def test_mod_jacks_on_the_jack_row():
     """The eight green COLOR/FILT/TIMB/LVL placeholders are real Rack inputs
-    labelled MOD1–MOD4, mirrored, on the jack row. process() does not read them."""
+    labelled MOD1–MOD4, mirrored, on the jack row. Hard-wired since 2026-12-12:
+    FILT, TIMB, DEC, LVL in jack order (control::CvJack)."""
     mods = [c for c in hw.HW_INPUTS if c.enum.startswith("MOD")]
     check(len(mods) == 8, f"expected 8 MOD jacks, got {len(mods)}")
     check([c.enum for c in mods] == [c.enum for c in gp.HW_MOD_INPUTS],

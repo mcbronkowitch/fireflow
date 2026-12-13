@@ -21,6 +21,7 @@
 #include "control_tick.h"
 #include "controls.h"
 #include "coupon_expect.h"
+#include "cv_in.h"
 #include "cycles.h"
 #include "keys.h"
 #include "led_out.h"
@@ -110,6 +111,13 @@ constexpr int kChannels = mux_total(kActiveChain);
 MuxScan   g_scan;
 PotFilter g_filter[kChannels];
 KeyState  g_keys;
+
+// The MOD jacks as the law takes them (control::Options::cv). The coupon has
+// no jacks: its g_cv stays at the zeroes it starts with.
+float g_cv[2][control::CV_COUNT] = {};
+#if !SHELL_COUPON_PROBE
+CvIn  g_cv_in;
+#endif
 
 // Pot ownership (spec 2026-10-18-rev-a-p6b2 section 2), one per mux channel
 // like g_filter. All released at boot, so the init patch plays.
@@ -1205,8 +1213,22 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
 #if defined(SPKY_PROBE_LAW)
     spky::probe_law = {};
 #endif
+#if !SHELL_COUPON_PROBE
+    // The MOD jacks (cv_in.h): the eight CV channels' raw DMA words, the same
+    // read the mux scan uses for the sense pins -- never hw.GetAdcValue(),
+    // whose filter nothing in shell/ runs. Held over a card transfer like the
+    // pots are: g_cv keeps the last block's values.
+#if SHELL_POT_HOLD
+    if(!sd_drop)
+#endif
+    {
+        uint16_t cv_raw[kCvChannels];
+        for(int i = 0; i < kCvChannels; ++i) cv_raw[i] = hw.adc.Get(static_cast<uint8_t>(i));
+        g_cv_in.step(cv_raw, g_cv);
+    }
+#endif
     const uint32_t c0 = cycles_now();
-    const control::Events ev = control_tick(g_knobs, inst, measured_bpm);
+    const control::Events ev = control_tick(g_knobs, inst, measured_bpm, g_cv);
     const uint32_t dc = cycles_now() - c0;
     g_law_cycles_last = dc;
 #if SHELL_REMOTE_MEASURE

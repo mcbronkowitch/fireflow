@@ -498,3 +498,80 @@ TEST_CASE("law cache: an engine change sends that deck again, also when the swit
     CHECK(full(0)); CHECK(idle(1));
     CHECK(a.inst.last("set_engine", 0) == float(spky::ENGINE_TEST_TONE));
 }
+
+// ---- The MOD jacks (hard-wired 2026-12-12): FILT, TIMB, DEC, LVL ----------
+namespace {
+const std::string kSourceBase = "set_target_base/" + std::to_string(int(spky::LANE_SOURCE));
+}
+
+TEST_CASE("law cv: each MOD jack adds to its own knob, in knob travel") {
+    Rig r;
+    r.k[FILT_A] = -0.2f; r.k[SOURCE_A] = 0.3f; r.k[DECAY_A] = 0.4f; r.k[COMP_A] = 0.3f;
+    r.tick();
+    r.opt.cv[0][control::CV_FILT] = 0.25f;   // a quarter of FILT's -1..+1 travel
+    r.opt.cv[0][control::CV_TIMB] = 0.5f;
+    r.opt.cv[0][control::CV_DEC]  = -0.1f;
+    r.opt.cv[0][control::CV_LVL]  = 0.15f;
+    r.tick();
+    CHECK(r.inst.last("set_voice_filt", 0) == doctest::Approx(0.3f));
+    CHECK(r.inst.last(kSourceBase, 0) == doctest::Approx(0.8f));
+    CHECK(r.inst.last("set_voice_decay", 0) == doctest::Approx(0.3f));
+    // LVL is the whole face: 0.45 of the knob, below the compressor split
+    CHECK(r.inst.last("set_part_level", 0) == doctest::Approx(0.45f / 0.6f));
+    CHECK(r.inst.last("set_comp", 0) == 0.f);
+}
+
+TEST_CASE("law cv: the sum stops at the knob's own range") {
+    Rig r;
+    r.k[FILT_A] = 0.5f; r.k[SOURCE_A] = 0.9f; r.k[DECAY_A] = 0.2f; r.k[COMP_A] = 0.5f;
+    r.opt.cv[0][control::CV_FILT] = 1.f;
+    r.opt.cv[0][control::CV_TIMB] = 1.f;
+    r.opt.cv[0][control::CV_DEC]  = -1.f;
+    r.opt.cv[0][control::CV_LVL]  = 1.f;
+    r.tick();
+    CHECK(r.inst.last("set_voice_filt", 0) == 1.f);
+    CHECK(r.inst.last(kSourceBase, 0) == 1.f);
+    CHECK(r.inst.last("set_voice_decay", 0) == 0.f);
+    CHECK(r.inst.last("set_part_level", 0) == 1.f);
+    CHECK(r.inst.last("set_comp", 0) == doctest::Approx(0.7f));
+    r.opt.cv[0][control::CV_FILT] = -1.f; r.tick();
+    CHECK(r.inst.last("set_voice_filt", 0) == -1.f);
+}
+
+TEST_CASE("law cv: deck B's jacks move deck B and nothing else") {
+    Rig r;
+    r.k[FILT_B] = 0.f; r.k[SOURCE_A + PART_STRIDE] = 0.3f;
+    r.k[DECAY_A + PART_STRIDE] = 0.5f; r.k[COMP_A + PART_STRIDE] = 0.5f;
+    r.tick(); r.tick();
+    r.opt.cv[1][control::CV_FILT] = 0.1f;
+    r.opt.cv[1][control::CV_TIMB] = 0.1f;
+    r.opt.cv[1][control::CV_DEC]  = 0.1f;
+    r.opt.cv[1][control::CV_LVL]  = -0.1f;
+    r.tick();
+    // LVL stays below the compressor split, so set_comp keeps its 0.
+    std::vector<std::string> want = {"set_voice_filt@1", kSourceBase + "@1",
+                                     "set_voice_decay@1", "set_part_level@1"};
+    want.insert(want.end(), kUncachedTick.begin(), kUncachedTick.end());
+    std::vector<std::string> got = names(r.inst);
+    std::sort(want.begin(), want.end()); std::sort(got.begin(), got.end());
+    CHECK(got == want);
+    CHECK(r.inst.last("set_voice_filt", 1) == doctest::Approx(0.2f));
+    CHECK(r.inst.last(kSourceBase, 1) == doctest::Approx(0.4f));
+    CHECK(r.inst.last("set_voice_decay", 1) == doctest::Approx(0.6f));
+    CHECK(r.inst.last("set_part_level", 1) == doctest::Approx(0.4f / 0.6f));
+}
+
+TEST_CASE("law cv: jacks at 0 send what a law without jacks sends") {
+    // Rig b never has its cv touched; rig a carries 0 after a visit. Same
+    // calls, same bits -- an unpatched board is the board before the jacks.
+    Rig a; Rig b;
+    a.tick(); b.tick();
+    for (int j = 0; j < control::CV_COUNT; ++j) a.opt.cv[0][j] = a.opt.cv[1][j] = 0.3f;
+    a.tick(); b.tick();
+    CHECK(a.inst.calls != b.inst.calls);
+    for (int j = 0; j < control::CV_COUNT; ++j) a.opt.cv[0][j] = a.opt.cv[1][j] = 0.f;
+    a.tick(); b.tick();
+    a.law.on_restore(); b.law.on_restore();
+    a.tick(); b.tick();
+    CHECK(a.inst.calls == b.inst.calls);
+}

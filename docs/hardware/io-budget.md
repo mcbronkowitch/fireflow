@@ -642,7 +642,9 @@ gezeichnete Platte.
 
 **18 Buchsen: 12 Eingänge, 6 Ausgänge** (`gen_hw_panel.py`, gemessen
 2026-08-16). Die acht MOD-CV-Eingänge existieren nur auf dem Hardware-Panel
-(Spec 2026-08-10 §4); im VCV-Modul sind es vier Eingänge.
+(Spec 2026-08-10 §4); im VCV-Modul sind es vier Eingänge. Seit 2026-12-12
+sind sie fest verdrahtet: MOD1..4 = FILT, TIMB, DEC, LVL des Decks
+(`control::CvJack`, `shell/cv_in.h`).
 
 | Buchse | Art | liegt auf | Anmerkung |
 |---|---|---|---|

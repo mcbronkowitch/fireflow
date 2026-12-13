@@ -466,16 +466,18 @@ OUTPUTS = [jack_at(e) for e in ("OUT_L", "OUT_R", "PITCH_A", "GATE_A",
                                 "PITCH_B", "GATE_B")]
 
 # FireflowHW only. IDs live in the shared InputId enum so Rack can host the
-# ports; they are not drawn on the 42 HP panel and process() does not read them.
+# ports; they are not drawn on the 42 HP panel. Hard-wired since 2026-12-12:
+# MOD1..MOD4 add to FILT, TIMB, DEC and LVL of their deck (control::CvJack in
+# control/control_law.h -- the jack order here IS that enum's order).
 HW_MOD_INPUTS = [
-    Ctl("MOD1_A", IN, 0, 0, "MOD1", "Mod 1 (unwired)"),
-    Ctl("MOD2_A", IN, 0, 0, "MOD2", "Mod 2 (unwired)"),
-    Ctl("MOD3_A", IN, 0, 0, "MOD3", "Mod 3 (unwired)"),
-    Ctl("MOD4_A", IN, 0, 0, "MOD4", "Mod 4 (unwired)"),
-    Ctl("MOD1_B", IN, 0, 0, "MOD1", "Mod 1 (unwired)"),
-    Ctl("MOD2_B", IN, 0, 0, "MOD2", "Mod 2 (unwired)"),
-    Ctl("MOD3_B", IN, 0, 0, "MOD3", "Mod 3 (unwired)"),
-    Ctl("MOD4_B", IN, 0, 0, "MOD4", "Mod 4 (unwired)"),
+    Ctl("MOD1_A", IN, 0, 0, "MOD1", "Mod 1: FILT CV"),
+    Ctl("MOD2_A", IN, 0, 0, "MOD2", "Mod 2: TIMB CV"),
+    Ctl("MOD3_A", IN, 0, 0, "MOD3", "Mod 3: DEC CV"),
+    Ctl("MOD4_A", IN, 0, 0, "MOD4", "Mod 4: LVL CV"),
+    Ctl("MOD1_B", IN, 0, 0, "MOD1", "Mod 1: FILT CV"),
+    Ctl("MOD2_B", IN, 0, 0, "MOD2", "Mod 2: TIMB CV"),
+    Ctl("MOD3_B", IN, 0, 0, "MOD3", "Mod 3: DEC CV"),
+    Ctl("MOD4_B", IN, 0, 0, "MOD4", "Mod 4: LVL CV"),
 ]
 
 # The centre's outer background card is gone (spec 2026-07-18 §6) -- the four

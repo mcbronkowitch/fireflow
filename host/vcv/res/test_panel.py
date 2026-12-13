@@ -218,6 +218,16 @@ def test_hw_mod_inputs_are_appended_ids_not_42hp_widgets():
     here = os.path.dirname(os.path.abspath(__file__))
     cpp = host_source()
     check("kHwModInputCtls" in cpp, "Fireflow.cpp does not config the HW MOD inputs")
+    # Hard-wired since 2026-12-12: pushParams() hands the eight jacks to the
+    # law in jack order, deck A then deck B -- the order control::CvJack
+    # (FILT, TIMB, DEC, LVL) is indexed by. A swapped pair here is a swapped
+    # pair of destinations, and nothing else would notice.
+    flat = "".join(cpp.split())
+    check("{{MOD1_A,MOD2_A,MOD3_A,MOD4_A},{MOD1_B,MOD2_B,MOD3_B,MOD4_B}}" in flat,
+          "pushParams() does not list the MOD jacks in jack order per deck")
+    check("opt.cv[p][j]=clamp(inputs[kModJack[p][j]].getVoltage()"
+          "/control::kCvVoltsPerTravel,-1.f,1.f);" in flat,
+          "pushParams() does not hand the MOD jacks to the law as +-1 knob travel")
 
 
 def test_source_and_hidden_detune_partition():
@@ -2183,7 +2193,9 @@ def source_detune_wiring_issues(cpp):
             issues.append(label)
 
     push_n = compact_cpp(push)
-    source_base = "inst.set_target_base(p,spky::LANE_SOURCE,pp(SOURCE_A,p));"
+    # Through cvk() since 2026-12-12: MOD2 is TIMB's jack, on every engine.
+    source_base = ("inst.set_target_base(p,spky::LANE_SOURCE,"
+                   "cvk(pp(SOURCE_A,p),SOURCE_A,p,CV_TIMB));")
     # mvp(), not pp(), since the MOD latch layer (spec 2026-08-22 §3b): the
     # depth term lands in KNOB space, BEFORE the square, so the same depth is
     # worth the same fraction of the knob at every position.

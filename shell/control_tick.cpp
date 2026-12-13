@@ -94,11 +94,14 @@ void control_get_excite(bool excite_out[2])
 void control_rearm_after_take() { g_law.on_restore(); }
 #endif
 
-control::Events control_tick(const float* knobs, spky::Instrument& inst, float measured_bpm)
+control::Events control_tick(const float* knobs, spky::Instrument& inst, float measured_bpm,
+                             const float cv[2][control::CV_COUNT])
 {
     // The law takes it in 20..400 BPM and otherwise uses the TEMPO knob
     // (control_law.h); the clock law hands over 0 when the knob owns the tempo.
     g_opt.measured_bpm = measured_bpm;
+    for(int p = 0; p < 2; ++p)
+        for(int j = 0; j < control::CV_COUNT; ++j) g_opt.cv[p][j] = cv[p][j];
     const control::Events ev = g_law.tick(knobs, g_opt, inst);
     apply_excite_events(ev, g_opt);
 #if SHELL_EXCITE_SET

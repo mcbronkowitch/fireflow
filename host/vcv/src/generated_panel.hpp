@@ -369,14 +369,14 @@ static const PanelCtl kInputCtls[] = {
     {RESET, WK_IN, {112.430f, 118.400f}, "RST", {112.430f, 124.800f}, 0, 1.80f, 0x171713, "Reset"},
 };
 static const PanelCtl kHwModInputCtls[] = {
-    {MOD1_A, WK_IN, {0.000f, 0.000f}, "MOD1", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 1 (unwired)"},
-    {MOD2_A, WK_IN, {0.000f, 0.000f}, "MOD2", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 2 (unwired)"},
-    {MOD3_A, WK_IN, {0.000f, 0.000f}, "MOD3", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 3 (unwired)"},
-    {MOD4_A, WK_IN, {0.000f, 0.000f}, "MOD4", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 4 (unwired)"},
-    {MOD1_B, WK_IN, {0.000f, 0.000f}, "MOD1", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 1 (unwired)"},
-    {MOD2_B, WK_IN, {0.000f, 0.000f}, "MOD2", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 2 (unwired)"},
-    {MOD3_B, WK_IN, {0.000f, 0.000f}, "MOD3", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 3 (unwired)"},
-    {MOD4_B, WK_IN, {0.000f, 0.000f}, "MOD4", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 4 (unwired)"},
+    {MOD1_A, WK_IN, {0.000f, 0.000f}, "MOD1", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 1: FILT CV"},
+    {MOD2_A, WK_IN, {0.000f, 0.000f}, "MOD2", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 2: TIMB CV"},
+    {MOD3_A, WK_IN, {0.000f, 0.000f}, "MOD3", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 3: DEC CV"},
+    {MOD4_A, WK_IN, {0.000f, 0.000f}, "MOD4", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 4: LVL CV"},
+    {MOD1_B, WK_IN, {0.000f, 0.000f}, "MOD1", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 1: FILT CV"},
+    {MOD2_B, WK_IN, {0.000f, 0.000f}, "MOD2", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 2: TIMB CV"},
+    {MOD3_B, WK_IN, {0.000f, 0.000f}, "MOD3", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 3: DEC CV"},
+    {MOD4_B, WK_IN, {0.000f, 0.000f}, "MOD4", {0.000f, 6.400f}, 0, 1.90f, 0x171713, "Mod 4: LVL CV"},
 };
 static const PanelCtl kOutputCtls[] = {
     {OUT_L, WK_OUT, {146.610f, 118.400f}, "L", {146.610f, 124.800f}, 0, 1.80f, 0xFFFDF7, "OUT L"},

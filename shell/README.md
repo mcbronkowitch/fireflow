@@ -500,9 +500,16 @@ and took the tick from 15 800 to 11 800 cycles: 16 928 B free (2026-10-09).
 - A Sampler deck is silent until REC has recorded something: no factory
   sample. (Rev A's REC A/B keys toggle the record latch; the coupon has no
   REC key.)
-- No CV on the hardware. CLOCK and RESET are read in the Rev A play image
-  only, see "CLOCK and RESET (Gate In 1/2)" below; the coupon images read no
-  gate pin and their CLK/RST lamps stay dark. SHFT has no function.
+- No CV or gate outputs on the hardware (PITCH A/B, GATE A/B). The eight MOD
+  inputs are hard-wired since 2026-12-12, in the Rev A play image only:
+  MOD1..MOD4 add to FILT, TIMB, DEC and LVL of their deck, in the shared
+  control law, as in FireflowHW (`cv_in.h`, `control::CvJack`). Built and
+  host-tested, **not yet read on a board**: sign, open-jack offset and noise
+  are libDaisy's word, and the law's cost with a moving CV is unmeasured
+  (`docs/hardware/reva-bring-up.md` §7.9). CLOCK and RESET are read in the
+  Rev A play image only, see "CLOCK and RESET (Gate In 1/2)" below; the
+  coupon images read no gate or CV pin and their CLK/RST lamps stay dark.
+  SHFT has no function.
 - The ATTACK pot is two Rack knobs at one position: it writes STAGES
   ("BBD Bend") while its deck's ENGINE is on the BBD and ATTACK otherwise,
   as FireflowHW shows them. Turning ENGINE does not copy the pot's position

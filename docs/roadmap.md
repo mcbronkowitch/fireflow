@@ -4242,6 +4242,19 @@ spare channel to AGND and one to the rail (spec §8).
 *(Superseded: part 2 was built on the Rev A pin map, entries 2026-10-02
 onward, and the Rev A bring-up has run since 2026-10-24.)*
 
+**2026-12-12 — the MOD jacks are hard-wired: FILT, TIMB, DEC, LVL. Built for VCV and the firmware, not read on a board, not tuned by ear.**
+MOD1..MOD4 of each deck add to FILT, TIMB (the SOURCE knob's face), DEC and
+LVL, in the shared control law (`control/control_law.h`, `control::CvJack`,
+`cvk()`): in knob space on top of the knob and its MOD-layer term, clamped to
+the knob's range, 5 V = one whole travel (`kCvVoltsPerTravel`). A jack at 0
+sends exactly what the law sent before. VCV hands over the eight inputs
+clamped to ±5 V (FireflowHW draws them; the 42 HP panel has none). The
+firmware reads the eight CV channels' raw DMA words through `shell/cv_in.h`
+(one-pole, a 100 mV zone around 0 V, a 1/512 hand-on step), Rev A play image
+only. Open: the board reading of every jack (sign, open-jack offset, noise),
+the law's cycles with a moving CV, and whether 5 V per travel is right by ear
+(`docs/hardware/reva-bring-up.md` §7.9).
+
 **2026-11-07 — REC on the bar, and a SAMPLER deck records the other deck again ✅ built, checked on Rev A, not merged.**
 Spec `docs/superpowers/specs/2026-11-07-sampler-records-other-deck-on-the-bar-design.md`,
 plan of the same name; branch `feat/rec-snap`, cut from

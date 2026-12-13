@@ -420,9 +420,12 @@ stale WAV sitting in patch storage.
   becomes the initial `ORG` setting after the switch. SUB remains sub-level,
   and DETUNE stays its own independent physical knob; neither is repurposed
   by SOURCE. Fine for a staged transition on stage; not for a seamless one.
-- **There are no parameter CV inputs.** The jacks are IN L/R, CLOCK and
-  RESET; PIT and GAT are outputs. External modulation of these controls only
-  reaches VCV through third-party mapping modules.
+- **Four parameter CV inputs per deck, on FireflowHW only.** MOD1..MOD4 are
+  hard-wired to FILT, TIMB, DEC and LVL (2026-12-12): the voltage adds to the
+  knob, 5 V = the knob's whole travel, clamped to ±5 V like the board's
+  inputs and stopped at the knob's range. The 42 HP Fireflow has IN L/R,
+  CLOCK and RESET only; PIT and GAT are outputs. Every other control only
+  takes external modulation through third-party mapping modules.
 - **A sample-rate DROP silently truncates the recording's tail.** The record
   buffer is sized in frames (42 s × the engine's sample rate), so switching
   your audio device from 48 kHz down to 44.1 kHz shrinks that allocation and

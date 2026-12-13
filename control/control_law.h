@@ -56,8 +56,23 @@ struct DeckOptions {
     bool  excite_audio_in   = false;  // SamplerPartState::exciteAudioIn
 };
 
+// The four MOD jacks of a deck, hard-wired (2026-12-12): MOD1..MOD4 in jack
+// order. Each adds to its knob in KNOB space, the way the MOD layer's own
+// term does, and the sum is clamped to the knob's range.
+enum CvJack : int { CV_FILT, CV_TIMB, CV_DEC, CV_LVL, CV_COUNT };
+
+// Volts at a MOD jack for one whole knob travel. 5 V because the Patch
+// Submodule's CV inputs take +-5 V and no more: from any knob position the
+// jack can reach both stops. Not tuned by ear yet. Both hosts divide by this
+// and clamp to +-1 before the law sees the value.
+inline constexpr float kCvVoltsPerTravel = 5.0f;
+
 struct Options {
     DeckOptions deck[2];
+    // The MOD jacks in knob travel: +-1 = +- the knob's whole range
+    // (+-kCvVoltsPerTravel volts). 0 = nothing patched, and then the law
+    // sends exactly what it sends without the jacks.
+    float cv[2][CV_COUNT] = {};
     // The host's CLOCK measurement in BPM, 0 when it has none. Accepted in
     // 20..400 only; outside that (or 0) the TEMPO knob sets the tempo.
     float measured_bpm = 0.f;
@@ -141,6 +156,8 @@ public:
 
 private:
     const float* _k = nullptr;
+    // This tick's MOD jack values (Options::cv), read through cvk().
+    const float (*_cv)[CV_COUNT] = nullptr;
     // Edge-detects the ENG switch landing on BBD, so the FLUX-off and
     // excite-other-deck defaults below (spec 5.11/5.12) apply once on a
     // genuine player-driven transition and never fight a player who
@@ -449,10 +466,26 @@ private:
     // `part`: it needs it to build the strided soundId, same as pp() does.
     float mvp(int baseA, int part) const { return mv(baseA + part * ffctl::PART_STRIDE); }
 
+    // A MOD jack on top of a knob read: `v` is the face as the law already
+    // has it (the knob, or the knob plus its MOD-layer term). The jack adds
+    // its share of the knob's range and the sum stops at the range's ends.
+    // At 0 -- nothing patched -- `v` goes back untouched, bit for bit, so the
+    // sent-value cache sees no change.
+    // rangeIdA is the knob's PART A id and only names the range: a deck pair
+    // shares one, so no call site has to build deck B's id for it (the
+    // stride hazard pp()/mvp() carry -- res/test_panel.py guards it).
+    float cvk(float v, int rangeIdA, int part, CvJack jack) const {
+        const float cv = _cv[part][jack];
+        if (cv == 0.f) return v;
+        const auto& r = ffctl::kParamRange[rangeIdA];
+        return std::clamp(v + cv * (r.hi - r.lo), r.lo, r.hi);
+    }
+
     template <class H>
     Events _tick(const float* knobs, const Options& opt, Inst& target, H& hooks) {
         using namespace ffctl;
         _k = knobs;
+        _cv = opt.cv;
         Events ev;
         Out inst{*this, target};   // every call below goes through the cache
         // Sample the modulation frame once per control tick (spec 2026-08-22
@@ -494,11 +527,13 @@ private:
             inst.set_tune(p, mvp(TUNE_A, p));
 
             inst.set_voice_attack(p, mvp(ATTACK_A, p));
-            inst.set_voice_decay(p, mvp(DECAY_A, p));
+            // MOD3: DEC. On top of the MOD-layer read, like every jack.
+            inst.set_voice_decay(p, cvk(mvp(DECAY_A, p), DECAY_A, p, CV_DEC));
             inst.set_voice_resonance(p, mvp(RES_A, p));
             // FILT is engine-backed (its depth writes _tdepth[LANE_SIZE] in
             // step 6 below), so the knob stays the raw trim it always was.
-            inst.set_voice_filt(p, prm(p ? FILT_B : FILT_A));
+            // MOD1: FILT. The jack moves the trim itself, in the knob's travel.
+            inst.set_voice_filt(p, cvk(prm(p ? FILT_B : FILT_A), FILT_A, p, CV_FILT));
             inst.set_color(p, mv(p ? COLOR_B : COLOR_A));
             inst.set_voice_sub(p, mvp(SUB_A, p));
             // Quadratic taper: the first ~20 ct is where the fine beating
@@ -578,7 +613,9 @@ private:
             // One face, one read: the MOD-layer term is applied once here, so
             // the gain leg and the compressor leg stay two halves of the same
             // knob travel rather than drifting apart under modulation.
-            const float lvlKnob = mvp(COMP_A, p);
+            // MOD4: LVL, added before the split, so a jack rides the gain
+            // leg and the compressor leg as one travel too.
+            const float lvlKnob = cvk(mvp(COMP_A, p), COMP_A, p, CV_LVL);
             inst.set_part_level(p, std::min(1.f, lvlKnob / kLvlCompSplit));
             inst.set_comp(p, lvlKnob <= kLvlCompSplit ? 0.f
                              : kCompTop * std::pow(
@@ -675,7 +712,9 @@ private:
             // moving overlap, splitting one wreathed knob's face in two.
             const bool samplerPart = inst.engine_id(p) == spky::ENGINE_SAMPLER;
             inst.sampler_overlap(p, mvp(DENSITY_A, p));
-            inst.set_target_base(p, spky::LANE_SOURCE, pp(SOURCE_A, p));
+            // MOD2: TIMB, the face the SOURCE knob carries on this engine.
+            inst.set_target_base(p, spky::LANE_SOURCE,
+                                 cvk(pp(SOURCE_A, p), SOURCE_A, p, CV_TIMB));
 
             // Ledger of every lane base this function re-points per engine, so
             // the next addition has one place to check itself against rather
