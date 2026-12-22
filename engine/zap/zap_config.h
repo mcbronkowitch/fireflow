@@ -1,0 +1,70 @@
+#pragma once
+#include <cstddef>
+
+// Every ZAP constant (spec 2026-12-22 zap-rhythm-engine). Nothing else in
+// engine/zap/ may hold a tuning literal except the kit tables in zap_kit.h.
+// "BY EAR, first try" marks a value that is Bastian's to confirm; no gate may
+// assert such a literal, only an expectation derived from the constant.
+namespace spky { namespace zap_cfg {
+
+constexpr int kCtrlInterval = 96;
+constexpr int kFamilies = 4;                 // KICK SNARE HAT BLIP
+constexpr int kVariants = 3;
+constexpr int kSlots    = kFamilies * kVariants;
+constexpr int kBanks    = 8;                 // bank 0 = the hand-tuned kit
+
+// --- the slot law (zap_law.h). BY EAR, first try. ---
+constexpr float kOverrideAt  = 0.25f;        // |v| past which the phrase swaps the family
+constexpr float kVariantStep = 1.f / 6.f;    // |v| per variant
+
+// --- the voice (zap_voice.h) ---
+constexpr float kIncMax     = 0.45f;         // phase increment ceiling, cycles/sample
+constexpr float kDeclickS   = 0.0012f;       // time constant of the cut hit's residue
+constexpr float kShapeGain  = 4.f;           // drive into the soft square
+constexpr float kClickTauS  = 0.0001f;       // the click's decay time constant
+constexpr float kSilence    = 1e-4f;
+
+// --- the knobs (zap_engine.cpp). BY EAR, first try. ---
+constexpr float kNoteRefHz  = 311.127f;      // the note a BLIP's F0 is written at
+constexpr float kDecOct     = 2.5f;          // DEC: +-octaves around the stored length
+constexpr float kAttMaxS    = 0.040f;        // ATK full right adds this
+constexpr float kSweepMax   = 2.f;           // SWEEP full right: times the stored depth
+constexpr float kClangFmMax = 3.f;           // CLANG full right: times the stored FM ...
+constexpr float kClangFmAdd = 0.35f;         // ... plus this
+constexpr float kClangAmAdd = 0.6f;          // ... and this much ring modulation
+// NOISE full right, per family. Wider than the fence on purpose: the machine may
+// not make a noisy kick, the player may.
+constexpr float kNoiseMax[kFamilies] = { 0.30f, 0.95f, 0.90f, 0.35f };
+constexpr float kTuneSemis  = 24.f;          // TUNE's whole travel, on KICK SNARE HAT
+constexpr float kMorphMax   = 0.5f;          // COLOR full right: halfway to the partner
+constexpr float kAccentVel  = 0.7f;          // the weakest step loses this share of level
+constexpr float kAccentDec  = 0.5f;          // ... and this share of its length
+constexpr float kDeckGain   = 0.30f;         // first try; the plan's level task measures it
+constexpr float kLevelTauS  = 0.010f;
+constexpr float kBankHyst   = 0.012f;        // BANK zone hysteresis, knob travel
+
+// --- GLTCH (zap_glitch.h) and SQSH (zap_squash.h). BY EAR, first try. ---
+constexpr float kGlitchChance = 0.7f;        // chance per hit at full knob
+// Knob position from which each kind joins, indexed by ZapGlitch::Kind:
+// Off, Stutter, Skip, Reverse, Octave, Stop, Gate, Buzz.
+constexpr float kGlitchAt[8] = { 0.f, 0.f, 0.15f, 0.30f, 0.45f, 0.60f, 0.72f, 0.86f };
+constexpr size_t kGlitchCells = 65536;       // per deck, floats, power of two (1.37 s)
+constexpr float kSquashDb     = 24.f;        // threshold at full knob, dB below 1.0
+constexpr float kSquashGain   = 1.6f;        // out of the clip at full knob: about
+                                             // as loud as SYNTH at the top of LVL
+constexpr float kSquashDrive  = 1.5f;        // how far the levelled body sits into the clip
+constexpr float kSquashAttS   = 0.0004f;
+constexpr float kSquashRelS0  = 0.15f;
+constexpr float kSquashRelS1  = 0.05f;
+
+// --- FILT, the DJ filter, taken over from AIR (tag attic/air-2026-12-10) ---
+constexpr float kDjDead    = 0.05f;
+constexpr float kDjBlend   = 0.10f;
+constexpr float kDjLpTopHz = 16000.f;
+constexpr float kDjLpSpan  = 100.f;
+constexpr float kDjHpBotHz = 40.f;
+constexpr float kDjHpSpan  = 150.f;
+constexpr float kDjK       = 1.0f;
+constexpr float kDjSmoothS = 0.015f;
+
+} }  // namespace spky::zap_cfg

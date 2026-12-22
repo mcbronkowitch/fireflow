@@ -95,6 +95,9 @@ add_executable(spky_tests
     engine/feed/feed_engine.cpp
     tests/test_feed_pair.cpp
     tests/test_feed_engine.cpp
+    engine/zap/zap_banks.cpp
+    tests/test_zap_law.cpp
+    tests/test_zap_voice.cpp
     tests/test_deck_bus.cpp
     engine/instrument.cpp
     bench/audition/init_patch.cpp
@@ -388,6 +391,10 @@ add_executable(render
 )
 target_include_directories(render PRIVATE host engine third_party)
 target_link_libraries(render PRIVATE nlohmann_json daisysp_min)
+
+# --- zapkit: makes ZAP's banks (spec 2026-12-22 section 5). Desktop only. ---
+add_executable(zapkit host/zapkit/main.cpp)
+target_link_libraries(zapkit PRIVATE spky_engine)
 
 # --- the law-driven sweep (plan 2026-10-29-cpu-hunt-remote Task 4) ---
 # Rev A knob vectors through the firmware's own control path -- the panel
