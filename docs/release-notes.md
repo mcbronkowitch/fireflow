@@ -8,29 +8,43 @@
   Everything below the comment is public.
 -->
 
-## FireFlow 2.23.5
+## FireFlow 2.24.0
 
-**TUNE goes one octave lower.** On a deck that plays notes (SYNTH, WAVE, BODY,
-FEED), turning TUNE fully left now reaches one octave further down than before,
-to 55 Hz. Noon and the right half of the knob are unchanged; the left half is
-simply wider. A melody near the bottom is folded back at 55 Hz instead of at
-110 Hz. SAMPLER and BBD keep their old TUNE range.
+**New engine: ZAP.** A deck can now be a rhythm machine made of clicks, blips
+and a real low kick. Turn ENG to Zap (fifth position).
 
-The factory patch's deck B sits in TUNE's left half, so its knob value was
-adjusted to keep exactly the pitch it had.
+- Twelve sounds per bank in four families: kick, snare, hat, blip. The beat
+  proposes the family, the phrase may swap it, and RANGE sets how often. The
+  kick is always on the one; DENS turned down leaves almost only the kick.
+- Eight banks on the BANK knob, each with its own character: reference, dust,
+  rubber, chip, bell, laser, ratchet, wreck.
+- RAND lets every hit stray a little from its stored sound.
+- GLTCH (the LINK knob) cuts the deck into stutters, skips, reversed slices,
+  tape stops and buzzes.
+- SQSH (the LVL knob) is the level up to 60 % of its travel and a hard squash
+  compressor above that.
 
-**Seven quiet bugs fixed.**
+**ENG has a new order:** Synth, Wave, Body, Feed, Zap, BBD, Sampler. Saved
+patches may open with a different engine.
 
-- BODY applied a note's velocity twice, so a soft accent came out far too quiet
-  and a weak note after a strong one could sound louder.
-- A STEP deck switched back in starts silent instead of resuming an old note.
-- RENEW now also renews the last step of an odd-length phrase.
-- GRIT's Reduce mode no longer drops the left channel at some settings.
-- Texture lanes at STEPS 2 to 4 move with SHAPE sine again instead of standing
-  still.
-- The hardware firmware stops a deck exciting the other one once it leaves BBD.
-- A re-initialised instrument no longer drags a deck's clock from a stale
-  offset.
+**Timing.**
+
+- RATE plays one step per beat at noon. Slower and faster rates sit left and
+  right of it.
+- PACE moves in powers of two, from x1/32 to x4, so the echo stays on the notes'
+  grid.
+- TIDE reaches x1/8 at the left stop.
+
+**Sampler.** A new menu option, "REC snaps to bar", starts and stops a recording
+on the bar line. While a deck records the other deck, its monitor plays only the
+audio input, so the other deck is no longer heard twice.
+
+**FireflowHW.** MOD1 to MOD4 of each deck are CV inputs for FILT, TIMB, DEC and
+LVL; 5 V is the knob's whole travel.
+
+**Also.** "Clear MOD layer" in the context menu resets all modulation depths.
+With PULL up, a long note glides to a new chord instead of jumping. Several
+engines need less CPU.
 
 This is a development alpha. Saved patches may break between releases.
 

@@ -653,7 +653,10 @@ later banks are levelled to; do not retune bank 1 without a new pass.
 
 Three things he asked for, built the same day (commit `7d301506`) and accepted
 as they are. Asked which bank falls off or annoys, whether SQSH is enough now and
-whether the hard cut of the kick bothers him, he answered *"ne passt alles"*:
+whether the hard cut of the kick bothers him, he answered *"ne passt alles"*.
+**What that rests on:** a render of the eight banks, dry and without SQSH. Rack had
+not been started with the new build yet, so the stronger SQSH is approved but
+not heard; a later remark about it is a first listening, not a reversal.
 
 - **Banks with more variety** (*"die scheinen mir recht ähnlich"*). Banks 2–8 were
   random steps around bank 1; now each has one idea (spec section 5). Do not
