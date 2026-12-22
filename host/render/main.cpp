@@ -14,6 +14,8 @@ static float s_echo[spky::PART_COUNT][2][spky::Flux::kMaxSamples];
 // The BBD part engine's two lines per deck, same static idiom as the echo
 // buffer above: 32 KB per line, 128 KB in total.
 static float s_bbd[spky::PART_COUNT][2][spky::BbdEngine::kCells];
+// The ZAP part engine's GLTCH ring, one block per deck: 256 KB each.
+static float s_zap[spky::PART_COUNT][spky::zap_cfg::kGlitchCells];
 static spky::AmbientReverb s_reverb;
 
 // M5 texture deck: one 42 s stereo record buffer per part (spec 2026-07-18
@@ -48,7 +50,9 @@ int main(int argc, char** argv) {
         fx_mem.echo[p][1] = s_echo[p][1];
         fx_mem.bbd[p][0] = s_bbd[p][0];
         fx_mem.bbd[p][1] = s_bbd[p][1];
+        fx_mem.zap[p] = s_zap[p];
     }
+    fx_mem.zap_cells = zap_cfg::kGlitchCells;
     fx_mem.reverb = &s_reverb;
 
     const size_t sampler_frames =

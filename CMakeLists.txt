@@ -96,9 +96,12 @@ add_executable(spky_tests
     tests/test_feed_pair.cpp
     tests/test_feed_engine.cpp
     engine/zap/zap_banks.cpp
+    engine/zap/zap_engine.cpp
     tests/test_zap_law.cpp
     tests/test_zap_voice.cpp
     tests/test_zap_fx.cpp
+    tests/test_zap_engine.cpp
+    tests/test_zap_part.cpp
     tests/test_deck_bus.cpp
     engine/instrument.cpp
     bench/audition/init_patch.cpp
@@ -372,6 +375,8 @@ add_executable(render
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp
@@ -414,6 +419,8 @@ add_executable(sweep
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp
@@ -454,6 +461,8 @@ add_executable(spky_probe_tests
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp

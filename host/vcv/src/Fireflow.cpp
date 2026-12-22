@@ -337,6 +337,10 @@ struct Fireflow : Module {
     // The BBD part engine's two lines per deck, held by value like the echo
     // buffer above: 32 KB per line, 128 KB per module instance.
     float bbd[spky::PART_COUNT][2][spky::BbdEngine::kCells];
+    // The ZAP part engine's GLTCH ring, one block of 256 KB per deck.
+    // Heap-backed like the tape arena and sized once in the constructor, so
+    // nothing allocates on the audio thread.
+    std::vector<float> zapMem[spky::PART_COUNT];
     spky::AmbientReverb reverb;
 
     // The texture deck's record buffers. Unlike the echo/reverb memory above
@@ -413,7 +417,10 @@ struct Fireflow : Module {
         for (int p = 0; p < spky::PART_COUNT; ++p) {
             fxmem.bbd[p][0] = bbd[p][0];
             fxmem.bbd[p][1] = bbd[p][1];
+            zapMem[p].assign(spky::zap_cfg::kGlitchCells, 0.f);
+            fxmem.zap[p] = zapMem[p].data();
         }
+        fxmem.zap_cells = spky::zap_cfg::kGlitchCells;
         fxmem.reverb = &reverb;
         ctrlDiv.setDivision(16);
         ledDiv.setDivision(64);

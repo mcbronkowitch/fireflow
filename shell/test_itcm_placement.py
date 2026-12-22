@@ -95,5 +95,11 @@ check("a listed name missing from the image is refused",
 check("a listed name outside ITCM is refused",
       refusals(ld=LD + "    *(.text._Z6helperv)\n") != [])
 check("an empty fragment is refused", refusals(ld="") != [])
+# A function marked cold sits in .text.unlikely.<name>; its line is checked by
+# the same name.
+check("a cold function's line passes when it is in ITCM",
+      refusals(ld=LD.replace(".text._ZN4spky4Flux", ".text.unlikely._ZN4spky4Flux")) == [])
+check("a cold function's stale line is refused",
+      refusals(ld=LD + "    *(.text.unlikely._ZN4spky7Missing7processEv)\n") != [])
 
 sys.exit(1 if FAILS else 0)

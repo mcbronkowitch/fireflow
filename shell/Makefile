@@ -657,6 +657,7 @@ CPP_SOURCES = \
 	cb_profile.cpp \
 	itcm_load.cpp \
 	wt_bank_d2.cpp \
+	zap_banks_d2.cpp \
 	sdram_mem.cpp \
 	mux_plan.cpp \
 	coupon_expect.cpp \
@@ -698,6 +699,8 @@ CPP_SOURCES = \
 	../engine/parts/part.cpp \
 	../engine/parts/bbd_engine.cpp \
 	../engine/feed/feed_engine.cpp \
+	../engine/zap/zap_engine.cpp \
+	../engine/zap/zap_banks.cpp \
 	../engine/instrument.cpp \
 	../engine/center/center.cpp \
 	../engine/fx/grit.cpp \

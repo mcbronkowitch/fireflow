@@ -226,7 +226,7 @@ TEST_CASE("feed G1: the engine id is appended, never renumbered") {
     CHECK(ENGINE_BODY == 4);
     CHECK(ENGINE_BBD == 5);
     CHECK(ENGINE_FEED == 6);
-    CHECK(ENGINE_COUNT == 7);
+    CHECK(ENGINE_COUNT == 8);   // ZAP (7) was appended after it
 }
 
 TEST_CASE("feed G2: FeedEngine satisfies the universal part-engine contract") {

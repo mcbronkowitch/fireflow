@@ -2,8 +2,11 @@
 // Do not edit by hand: change host/zapkit/zap_gen.h and emit again.
 #include "zap/zap_kit.h"
 
+// On the board: QSPI, behind the cold code (shell/qspi_cold.ld), copied to RAM
+// at boot (shell/zap_banks_d2.cpp). Not .qspiflash_data: that region ends 512 B
+// behind the wavetable bank.
 #if defined(__ARM_EABI__)
-#define ZAP_BANK_QSPI __attribute__((section(".qspiflash_data")))
+#define ZAP_BANK_QSPI __attribute__((section(".qspi_rodata")))
 #else
 #define ZAP_BANK_QSPI
 #endif

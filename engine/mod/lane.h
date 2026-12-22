@@ -243,6 +243,11 @@ public:
     }
     float phase_eff() const;                  // audible phase = (_phase + EVOLVE offset), wrapped
     float target() const { return _target; }  // pre-smooth, pre-range held value
+    // The held phrase value times RANGE, BEFORE SMOOTH. ZAP picks its sound
+    // from it: at the fire the slew has not arrived yet, and the smoothed
+    // output names the wrong slot on 44-45 % of the hits (measured
+    // 2026-12-22 at SMOOTH 0.3, 0.6 and 0.97).
+    float ranged_target() const { return _ranged(_target); }
 
     void reset(float phase = 0.f);
 

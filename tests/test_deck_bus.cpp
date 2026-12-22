@@ -133,16 +133,16 @@ TEST_CASE("deck bus: the engine input is bounded") {
 
 // TWO engines override IPartEngine::consumes_input() to return true:
 // SamplerEngine (sampler_engine.h) and BbdEngine (bbd_engine.h). The other
-// five -- TEST_TONE, SYNTH, WAVE, BODY, FEED -- keep the base default of false
+// six -- TEST_TONE, SYNTH, WAVE, BODY, FEED, ZAP -- keep the base default of false
 // (engine_iface.h), so Part::process's `if (_engine_wants_in)` guard -- the
 // outer guard around the process_in() call site in part.h -- never even calls
 // process_in() for them. The `if (_src_deck)` check nested inside that guard
-// is therefore structurally unreachable for those five, not merely untested
+// is therefore structurally unreachable for those six, not merely untested
 // by them. (Line numbers deliberately not cited here: this comment already
 // went stale once, within this same branch, when the SPKY_DECK_BUS guard was
 // inserted above these two ifs and shifted them eight lines -- naming the
 // symbols instead of the lines is what keeps this comment from rotting the
-// same way again.) So for those five the bit-identity check below proves
+// same way again.) So for those six the bit-identity check below proves
 // something narrower but still real: no *unconditional* side effect was
 // introduced anywhere else in Part::process.
 //
@@ -177,10 +177,14 @@ TEST_CASE("deck bus: the engine input is bounded") {
 // given whatever memory it takes to be audible here, or it joins the list
 // vacuously). The consumes_input() census pinned directly below it is the
 // runtime half of the same guard.
-static_assert(ENGINE_COUNT == 7,
+//
+// ENGINE_ZAP (2026-12-22) answers the two questions like FEED: it overrides
+// neither process_in nor consumes_input, and it is audible here without any
+// memory -- its GLTCH ring is an effect behind a knob that stays at 0.
+static_assert(ENGINE_COUNT == 8,
               "a new EngineId was added -- extend the engine list in the "
               "test below, and re-check both claims above: 'structurally "
-              "unreachable for the other five' (does the new engine override "
+              "unreachable for the other six' (does the new engine override "
               "consumes_input()?) and 'proven directly for SAMPLER and BBD' "
               "(is the new engine actually audible in the sweep, or does it "
               "join it vacuously?)");
@@ -203,6 +207,8 @@ TEST_CASE("deck bus: exactly two engines consume their input, and it is "
     SamplerEngine  sampler;
     BbdEngine      bbd;
     FeedEngine     feed;
+    ZapEngine      zap;
+    CHECK_FALSE(zap.consumes_input());
     CHECK_FALSE(tone.consumes_input());
     CHECK_FALSE(synth.consumes_input());
     CHECK_FALSE(wave.consumes_input());
@@ -220,9 +226,10 @@ static float s_dbus_bbd[2][2][BbdEngine::kCells];
 TEST_CASE("deck bus: with the source off, a hostile tap changes nothing -- "
           "proven directly for SAMPLER and BBD, structurally for the rest") {
     for (EngineId e : {ENGINE_TEST_TONE, ENGINE_SYNTH, ENGINE_SAMPLER,
-                       ENGINE_WAVE, ENGINE_BODY, ENGINE_BBD, ENGINE_FEED}) {
-        // Seven engines share one loop body, so a bit-identity failure that did
-        // not name the engine would send the next reader through all seven.
+                       ENGINE_WAVE, ENGINE_BODY, ENGINE_BBD, ENGINE_FEED,
+                       ENGINE_ZAP}) {
+        // Eight engines share one loop body, so a bit-identity failure that did
+        // not name the engine would send the next reader through all eight.
         INFO("engine ", static_cast<int>(e));
         Part a, b;
         a.init(48000.f, 7, nullptr, nullptr, nullptr, 0, s_dbus_bbd[0][0], s_dbus_bbd[0][1]);

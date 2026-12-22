@@ -91,6 +91,7 @@ static EngineId parse_engine(const std::string& s) {
     if (s == "body")      return ENGINE_BODY;
     if (s == "bbd")       return ENGINE_BBD;
     if (s == "feed")      return ENGINE_FEED;
+    if (s == "zap")       return ENGINE_ZAP;
     return ENGINE_SYNTH;
 }
 

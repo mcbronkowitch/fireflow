@@ -447,7 +447,8 @@ double band_energy(const std::vector<float>& x, float sr, int lo_hz, int hi_hz) 
 } // namespace
 
 TEST_CASE("note floor: TUNE fully left reaches semitone -12 on every note engine") {
-    for (EngineId e : {ENGINE_SYNTH, ENGINE_WAVE, ENGINE_BODY, ENGINE_FEED}) {
+    // ZAP is a note deck too: its blips and tuned kicks read this pitch.
+    for (EngineId e : {ENGINE_SYNTH, ENGINE_WAVE, ENGINE_BODY, ENGINE_FEED, ENGINE_ZAP}) {
         CAPTURE(int(e));
         CHECK(std::fabs(pitch_semis(*floor_deck(e, 0.f)) + 12.f) < 1e-3f);
         CHECK(std::lround(pitch_semis(*floor_deck(e, 0.25f))) == 3);   // halfway: -15

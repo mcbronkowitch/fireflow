@@ -19,6 +19,9 @@ float DSY_SDRAM_BSS
 // storage above: 128 KB in total.
 float DSY_SDRAM_BSS
     g_bbd[spky::PART_COUNT][2][spky::BbdEngine::kCells];
+// The ZAP part engine's GLTCH ring, one block of 256 KB per deck.
+float DSY_SDRAM_BSS
+    g_zap[spky::PART_COUNT][spky::zap_cfg::kGlitchCells];
 
 alignas(alignof(spky::AmbientReverb))
     unsigned char DSY_SDRAM_BSS
@@ -29,7 +32,7 @@ bool g_memory_ready = false;
 
 constexpr std::size_t kSdramBytes
     = sizeof(g_factory_upload) + sizeof(g_sampler) + sizeof(g_echo)
-      + sizeof(g_bbd) + sizeof(g_reverb_storage);
+      + sizeof(g_bbd) + sizeof(g_zap) + sizeof(g_reverb_storage);
 static_assert(kSdramBytes < 64u * 1024u * 1024u,
               "audition memory must fit the Seed's 64 MiB SDRAM");
 
@@ -48,8 +51,10 @@ void init_memory()
         g_fx_memory.echo[part][1] = g_echo[part][1];
         g_fx_memory.bbd[part][0] = g_bbd[part][0];
         g_fx_memory.bbd[part][1] = g_bbd[part][1];
+        g_fx_memory.zap[part] = g_zap[part];
         g_fx_memory.sampler_buf[part] = g_sampler[part];
     }
+    g_fx_memory.zap_cells = spky::zap_cfg::kGlitchCells;
     g_fx_memory.reverb = reverb;
     g_fx_memory.sampler_frames = kFactoryFrames;
     g_memory_ready = true;

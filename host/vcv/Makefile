@@ -42,6 +42,8 @@ SOURCES += \
 	$(REPO)/engine/parts/part.cpp \
 	$(REPO)/engine/parts/bbd_engine.cpp \
 	$(REPO)/engine/feed/feed_engine.cpp \
+	$(REPO)/engine/zap/zap_engine.cpp \
+	$(REPO)/engine/zap/zap_banks.cpp \
 	$(REPO)/engine/instrument.cpp \
 	$(REPO)/engine/center/center.cpp \
 	$(REPO)/engine/fx/grit.cpp \

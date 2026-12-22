@@ -19,6 +19,8 @@ check("hot symbol in QSPI is refused",
       q.violations(hot_in_qspi) == ["spky::ModLane::follow(long, float, float)"])
 check("engine switch path is hot",
       q.violations("90100200 00000010 T spky::FeedEngine::init(float)\n") != [])
+check("ZAP is a part engine like the others: hot, init included",
+      q.violations("90100200 00000208 T spky::ZapEngine::init(float)\n") != [])
 check("the control law is hot",
       q.violations("90100300 00000010 T control::ControlLawT<spky::Instrument, control::NoHooks>::tick(float const*, control::Options const&, spky::Instrument&)\n") != [])
 # Boot code is not all cold: whatever runs before the board's own QSPI init

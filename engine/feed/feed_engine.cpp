@@ -28,6 +28,9 @@ inline float pitch_to_hz(float p) {
 
 }  // namespace
 
+// Cold: boot only (Part::init), so compiled for size -- 1464 -> 620 B of the
+// firmware's SRAM_EXEC (ARM GCC 10.2, 2026-12-22, when ZAP needed the room).
+__attribute__((cold))
 void FeedEngine::init(float sample_rate) {
     _sr = sample_rate > 1.f ? sample_rate : 48000.f;
     _inv_sqrt_pairs = 1.f / std::sqrt(static_cast<float>(feed_cfg::kPairs));

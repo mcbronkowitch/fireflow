@@ -141,6 +141,8 @@ public:
         return _lanes[LANE_PITCH].step_at_phase(phase);
     }
     float pitch_step_samples() const { return _lanes[LANE_PITCH].step_samples(); }
+    // The running step's phrase value times RANGE, before SMOOTH (ZAP's slot).
+    float pitch_phrase_value() const { return _lanes[LANE_PITCH].ranged_target(); }
 
     // Advance all lanes one sample. The parameters exist only in the callback
     // profile's build (util/probe_mark.h, fault R4): Part::process forwards

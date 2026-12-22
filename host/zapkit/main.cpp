@@ -78,7 +78,10 @@ static int emit(int argc, char** argv) {
     for (int i = 3; i < argc; ++i) std::fprintf(f, " %s", argv[i]);
     std::fprintf(f, "\n// Do not edit by hand: change host/zapkit/zap_gen.h and emit again.\n"
                 "#include \"zap/zap_kit.h\"\n\n"
-                "#if defined(__ARM_EABI__)\n#define ZAP_BANK_QSPI __attribute__((section(\".qspiflash_data\")))\n"
+                "// On the board: QSPI, behind the cold code (shell/qspi_cold.ld), copied to RAM\n"
+                "// at boot (shell/zap_banks_d2.cpp). Not .qspiflash_data: that region ends 512 B\n"
+                "// behind the wavetable bank.\n"
+                "#if defined(__ARM_EABI__)\n#define ZAP_BANK_QSPI __attribute__((section(\".qspi_rodata\")))\n"
                 "#else\n#define ZAP_BANK_QSPI\n#endif\n\nnamespace spky {\n\n"
                 "ZAP_BANK_QSPI const ZapSound kZapBanks[zap_cfg::kBanks][zap_cfg::kSlots] = {\n");
     for (int b = 0; b < zap_cfg::kBanks; ++b) {

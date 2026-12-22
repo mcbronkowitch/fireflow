@@ -127,8 +127,11 @@ category, the machine may not.
 small numbers, matches every slot's loudness to its hand-tuned archetype,
 refuses a kit whose kicks do not have most of their energy under 1 kHz (6 of
 the first 40 candidates fail), renders them for listening and prints
-`engine/zap/zap_banks.cpp`: 8 × 12 × 76 B = 7296 B, in QSPI on the board. The
-generator never reaches the firmware.
+`engine/zap/zap_banks.cpp`: 8 × 12 × 76 B = 7296 B. The generator never reaches
+the firmware. On the board the table ships in QSPI and is copied to D2 SRAM at
+boot, like the wavetable bank: a strike reads its sound in the audio interrupt,
+and saving the panel state takes the QSPI out of memory-mapped mode while the
+audio runs. (Corrected 2026-12-22; the first version read it from QSPI.)
 
 **RAND** redraws every parameter per hit around the stored value. It keeps no
 state: at RAND 0 the stored sound comes back to the bit.

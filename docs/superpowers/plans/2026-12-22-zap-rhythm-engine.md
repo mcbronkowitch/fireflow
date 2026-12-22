@@ -12,8 +12,8 @@ per hit, a glitch buffer and a squash compressor in front of the deck's echo.
 **Architecture:** a new directory `engine/zap/` with small header-only parts
 (law, kit, voice, glitch, squash) and one `ZapEngine` behind `IPartEngine`.
 `Part` pushes the step and the phrase value in front of every fire. The control
-law re-points two knobs on a ZAP deck. The banks are a generated table in QSPI;
-the generator is a desktop tool.
+law re-points two knobs on a ZAP deck. The banks are a generated table, copied
+from QSPI to RAM at boot; the generator is a desktop tool.
 
 **Tech stack:** C++17, doctest, clang + Ninja (desktop), ARM GCC (Daisy), the
 VCV toolchain behind `host/vcv/build-local.sh`, Python for the panel.
@@ -1602,7 +1602,9 @@ public:
     void set_hold(bool on) override;
     void set_width(float n) override { _color = clampf(n, 0.f, 1.f); }
     void set_accent(float a) override { _accent = clampf(a, 0.f, 1.f); }
-    void silence() override { _voice.kill(); _glitch.kill(); _auto_pending = false; }
+    // The filter's two states count as sound: a kick frozen in them would ring
+    // out when the deck comes back.
+    void silence() override { _voice.kill(); _glitch.kill(); _dj1 = _dj2 = 0.f; _auto_pending = false; }
 
     // Part pushes this in front of every fire: the running step and the phrase
     // value it holds (times RANGE, before SMOOTH).
@@ -2226,11 +2228,10 @@ In an ARM shell, never `source env.sh`.
 `SHELL_SD=1`.
 - [ ] From the map, before and after: `ZapEngine::process` (2180 B in the
 prototype build), `_strike` (1248 B), `ZapGlitch::hit` (924 B), free bytes in
-`SRAM_EXEC`, `ITCM_HOT` and AXI `.bss`. The banks must lie in QSPI and the two
-rings, 512 KB, in SDRAM.
-- [ ] `ZapEngine::process` into `shell/itcm_hot.ld` if it fits; commit
-`9e57a7d1` shows the entry and the matching line in
-`shell/test_qspi_placement.py`. `_strike` stays cold.
+`SRAM_EXEC`, `ITCM_HOT` and AXI `.bss`. The banks must lie in QSPI with their
+copy in D2 SRAM, and the two rings, 512 KB, in SDRAM.
+- [x] `ZapEngine::process` into `shell/itcm_hot.ld`: done in Task 3, see the
+execution record.
 - [ ] `cmp` against the previous image before anything is flashed (the
 stale-object trap).
 - [ ] Commit `feat(zap): firmware memory and placement`
@@ -2300,6 +2301,30 @@ something else on a ZAP deck.
 `host/vcv/README.md`.
 - [ ] Full build, full `ctest`, `host/vcv/build-local.sh install`.
 - [ ] Merge only on Bastian's go.
+
+---
+
+## Execution record
+
+Where the built code differs from the listings above, the code is right.
+
+- **Task 3, `silence()`.** The first version left the DJ filter's states alone.
+  A STEP deck switched away from ZAP and back rang out the frozen kick (0.000534
+  against the test's limit of 2.7e-05). The existing swap test in
+  `tests/test_part.cpp` found it.
+- **Task 3, the banks' memory.** The plan read them from QSPI in the audio
+  interrupt. Saving the panel state unmaps the QSPI while the audio runs, so a
+  hit during a save would have read an unmapped address. The engine now reads
+  through `zap_sound()`, and `shell/zap_banks_d2.cpp` copies the table to D2
+  SRAM at boot. The table itself lies in `.qspi_rodata`: `.qspiflash_data` ends
+  512 B behind the wavetable bank and the link failed.
+- **Task 3, room in the firmware.** 23 of the 32 images did not link; the worst,
+  `reva_play_takes_stress`, was 6440 B over. ZAP's hot set went into ITCM
+  (`process`, `_strike`, `ZapGlitch::hit`, `zap_fence`, `_dj_update`,
+  `set_targets`, `set_chord`; 5970 B), and `FeedEngine::init`,
+  `BbdEngine::init` and `init_buffers`, which run once at boot, are compiled for
+  size. Marking the constructors of `SynthEngineT` and `PartFx` cold saved 80 B
+  and was taken back.
 
 ---
 
