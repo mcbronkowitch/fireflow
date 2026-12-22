@@ -2194,12 +2194,13 @@ section 5).
 - [x] Eight kits, one idea each, in `host/zapkit/zap_gen.h`; `zapkit emit
 engine/zap/zap_banks.cpp`, V6 (no two banks alike) and V7 (table = kits, inside
 the fence) added and proven red.
-- [ ] **NEEDS BASTIAN.** He plays the eight banks. His notes go into the kits;
+- [x] He plays the eight banks: *"ne passt alles"*, 2026-12-22, no notes. For later
+changes:
 `build/zapkit audition <out.wav>` renders one loop per bank, `build/zapkit
 distance` prints how far they are apart.
-- [ ] Record the outcome in `docs/by-ear-decisions.md`. A change to the fence or
+- [x] Record the outcome in `docs/by-ear-decisions.md`. A change to the fence or
 to `kZapLaw` after that needs another look at every bank.
-- [ ] Commit `feat(zap): the banks as confirmed by ear`
+- [x] No sound changed, so only the documents are committed.
 
 ---
 
@@ -2265,6 +2266,8 @@ play image and check that his stored patch survived.
 ---
 
 ### Task 10 (optional): A second voice for the kick
+
+**Skipped, 2026-12-22.** The hard cut does not bother him.
 
 Built only if Task 9 leaves room **and** Bastian answered question 4 of Task 5
 with yes. Otherwise write one line into the roadmap and skip it.

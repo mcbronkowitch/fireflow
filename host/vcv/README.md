@@ -163,7 +163,7 @@ and ROOT_B side by side at y = 78, WOBL under the right one at y = 104.5); on
 
 ## Engine-dependent captions
 
-Ten controls change their caption with the deck's `ENG`. The words live in
+Eleven controls change their caption with the deck's `ENG`. The words live in
 `DYNAMIC_CAPTIONS` in `res/gen_panel.py` and reach both the SVG and Rack from
 there — the C++ holds no caption word at all.
 

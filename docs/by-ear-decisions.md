@@ -651,7 +651,9 @@ The stop gate of the ZAP plan (Task 5). Bastian played the build of commit
 mega"*. ZAP stays. That covers the voice, the slot law and **bank 1**, which the
 later banks are levelled to; do not retune bank 1 without a new pass.
 
-Three things he asked for, built the same day and **not yet heard by him**:
+Three things he asked for, built the same day (commit `7d301506`) and accepted
+as they are. Asked which bank falls off or annoys, whether SQSH is enough now and
+whether the hard cut of the kick bothers him, he answered *"ne passt alles"*:
 
 - **Banks with more variety** (*"die scheinen mir recht ähnlich"*). Banks 2–8 were
   random steps around bank 1; now each has one idea (spec section 5). Do not
@@ -661,5 +663,8 @@ Three things he asked for, built the same day and **not yet heard by him**:
 - **SQSH printed on LVL** on a ZAP deck. With LVL printed there he did not find
   the compressor.
 
-Not answered: whether the kick is strong enough and the hats too much, whether
-GLTCH sits right on LINK, and whether the hard cut of the kick bothers him.
+**The kick keeps its hard cut.** No second voice; Task 10 of the plan is off.
+
+Not asked one by one: the balance of kick and hats, GLTCH's place on LINK, and
+the single constants tagged "BY EAR, first try" in `engine/zap/zap_config.h`. He
+heard them as part of the whole and asked for no change.

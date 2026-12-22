@@ -336,7 +336,7 @@ Open questions for the listening sessions:
 
 1. GLTCH on LINK and SQSH on LVL's upper zone: right places?
 2. Does GLTCH stay fun for ten minutes, or does it need a slower dice?
-3. Hard cut, or a second voice for the kick?
+3. ~~Hard cut, or a second voice for the kick?~~ Hard cut (2026-12-22).
 4. How strong should RAND be at the factory setting (DPTH 0.5)?
 
 **The lesson from AIR:** thirty-second renders do not answer "can I stand this
