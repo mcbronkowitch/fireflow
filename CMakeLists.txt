@@ -979,3 +979,13 @@ add_test(NAME sweep_rows_guard
          COMMAND ${Python3_EXECUTABLE}
                  ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_sweep_rows.py $<TARGET_FILE:sweep>
          WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+
+# The six-to-seven ENG slot re-map of the stored board workloads (plan
+# 2026-12-22-zap-rhythm-engine Task 4): tools/remap_engine_slots.py on a
+# six-slot fixture, its refusal of a stamped file, the committed
+# shell/workloads.json read back on the seven-slot pot, and the tool's slot
+# order against the control law's own (`sweep --list-engines`).
+add_test(NAME remap_engine_slots_guard
+         COMMAND ${Python3_EXECUTABLE}
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_remap_engine_slots.py $<TARGET_FILE:sweep>
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)

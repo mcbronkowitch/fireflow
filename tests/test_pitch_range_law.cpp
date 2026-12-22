@@ -362,8 +362,8 @@ TEST_CASE("pitch range law: a deck that visited BBD comes back centred") {
     LawRig r;
     r.run_seconds(4.f);
     const int engine_a = r.inst->engine_id(0), engine_b = r.inst->engine_id(1);
-    r.k[ffctl::ENGINE_A] = 4.f;                 // BBD
-    r.k[ffctl::ENGINE_B] = 4.f;
+    r.k[ffctl::ENGINE_A] = 5.f;                 // BBD (slot 5 since 2026-12-22)
+    r.k[ffctl::ENGINE_B] = 5.f;
     r.run_seconds(4.f);
     REQUIRE(r.inst->engine_id(0) == ENGINE_BBD);
     REQUIRE(r.inst->engine_id(1) == ENGINE_BBD);

@@ -1604,7 +1604,7 @@ def test_dynamic_caption_table_is_well_formed():
     if table is None:
         return
     enums = {c.enum for c in g.RUNTIME_PANEL_PARAMS}
-    driver_states = {"ENGINE": 6}
+    driver_states = {"ENGINE": 7}   # one word per ENG slot (control_law.h)
     for target, driver, words in table:
         for suffix in ("_A", "_B"):
             check(target + suffix in enums,
@@ -1615,8 +1615,9 @@ def test_dynamic_caption_table_is_well_formed():
               f"{target}: driver {driver!r} has no known state count")
         check(len(words) == driver_states.get(driver, -1),
               f"{target}: {len(words)} words for a {driver} driver")
-        check(len(words) <= 6,
-              f"{target}: {len(words)} words exceeds the header's word[6]")
+        check(len(words) <= g.DYN_WORDS_MAX,
+              f"{target}: {len(words)} words exceeds the header's "
+              f"word[{g.DYN_WORDS_MAX}]")
         check(all(w and w.isupper() for w in words),
               f"{target}: captions must be non-empty upper case: {words}")
 
@@ -1649,15 +1650,20 @@ def test_header_carries_the_dynamic_caption_table():
     """Rack must read the words, never hold its own copy."""
     h = g.header()
     check("struct DynCaption { int id; int driverId; int count; "
-          "const char* words[6]; };" in h,
+          "const char* words[7]; };" in h,
           "generated header has no DynCaption struct")
     check("static const DynCaption kDynCaptions[]" in h,
           "generated header has no kDynCaptions table")
     rows = 2 * len(g.DYNAMIC_CAPTIONS)
-    check(h.count("{SUB_A, ENGINE_A, 6, {") == 1,
+    check(h.count("{SUB_A, ENGINE_A, 7, {") == 1,
           "SUB_A is not bound to its own deck's ENG")
-    check(h.count("{SUB_B, ENGINE_B, 6, {") == 1,
+    check(h.count("{SUB_B, ENGINE_B, 7, {") == 1,
           "SUB_B is not bound to its own deck's ENG")
+    # The word a slot shows is the word of the engine the law runs there:
+    # ZAP's column is index 4, the BBD's 5, the Sampler's 6 (control_law.h).
+    check('{SUB_A, ENGINE_A, 7, {"SUB", "SUB", "EXCIT", "SUB", "NOISE", '
+          '"INPUT", "LEN"}}' in h,
+          "SUB's words are not in ENG order Synth/Wave/Body/Feed/Zap/BBD/Sampler")
     body = h.split("static const DynCaption kDynCaptions[] = {")[1].split("};")[0]
     check(body.count("},") == rows,
           f"kDynCaptions has {body.count('},')} rows, want {rows}")
@@ -1890,6 +1896,7 @@ def engine_cycle_wiring_issues(cpp, makefile, led_law):
         "nvgRGBA(120,210,255,145)",    # Wave
         "nvgRGBA(160,255,150,140)",    # Body
         "nvgRGBA(230,140,110,140)",    # Feed
+        "nvgRGBA(255,240,110,140)",    # Zap
         "nvgRGBA(230,140,255,140)",    # BBD
         "nvgRGBA(255,174,92,105)",     # Sampler
     ]
@@ -1923,12 +1930,12 @@ struct EngineCycleLatch : FfPadLatch {
     engine_config = """
 else if (c.id == ENGINE_A || c.id == ENGINE_B) {
     configSwitch(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, "Engine",
-                 {"Synth", "Wave", "Body", "Feed", "BBD",
-                  "Sampler"});
+                 {"Synth", "Wave", "Body", "Feed", "Zap",
+                  "BBD", "Sampler"});
     getParamQuantity(c.id)->snapEnabled = true;
 }"""
     if compact_cpp(config).count(compact_cpp(engine_config)) != 1:
-        issues.append("ENG config must be one snapped Synth/Wave/Body/Feed/BBD/Sampler 0..5 branch")
+        issues.append("ENG config must be one snapped Synth/Wave/Body/Feed/Zap/BBD/Sampler 0..6 branch")
 
     engine_widget = """
 case WK_LATCH:
@@ -1966,15 +1973,16 @@ const spky::EngineId id =
     eng == 1 ? spky::ENGINE_WAVE :
     eng == 2 ? spky::ENGINE_BODY :
     eng == 3 ? spky::ENGINE_FEED :
-    eng == 4 ? spky::ENGINE_BBD :
+    eng == 4 ? spky::ENGINE_ZAP :
+    eng == 5 ? spky::ENGINE_BBD :
     opt.deck[p].test_tone ? spky::ENGINE_TEST_TONE : spky::ENGINE_SAMPLER;
 inst.set_engine(p, id);"""
     if push_n.count(compact_cpp(dispatch)) != 1:
-        issues.append("ENG dispatch must exactly preserve Synth/Wave/Body/Feed/BBD/Sampler/test-tone states")
+        issues.append("ENG dispatch must exactly preserve Synth/Wave/Body/Feed/Zap/BBD/Sampler/test-tone states")
     hooks_n = compact_cpp(hooks)
-    factory = "if(eng==5&&!m->smp[p].testTone&&inst.sampler_empty(p)&&!m->factoryTried[p]){"
+    factory = "if(eng==6&&!m->smp[p].testTone&&inst.sampler_empty(p)&&!m->factoryTried[p]){"
     if hooks_n.count(factory) != 1:
-        issues.append("factory autoload must be restricted to ENG state 5")
+        issues.append("factory autoload must be restricted to ENG state 6 (Sampler)")
     if push_n.count("hooks.after_engine(p,eng,inst);") != 1:
         issues.append("the control law must hand ENG to the host's factory hook exactly once")
 
@@ -2007,7 +2015,7 @@ if (_songRung[p].tick(songNorm, spky::kSongLadderCount)) {
         issues.append("removed TRIG behavior remains in pushParams")
     if any(bad in push_n + hooks_n
            for bad in ("eng>0", "eng!=0", "eng>=1", "eng>=5", "eng>4",
-                       "eng==1||eng==2")):
+                       "eng>=6", "eng>5", "eng==1||eng==2")):
         issues.append("pushParams has a boolean ENG alternative that can route Wave as Sampler")
 
     rec_fill_n = compact_cpp(rec_fill)
@@ -2076,8 +2084,14 @@ def test_engine_cycle_guard_rejects_representative_regressions():
          "state >= 0 && state <= kShadeCount", "latch"),
         ("nvgRGBA(230, 140, 255, 140),  // BBD: violet",
          "nvgRGBA(230, 140, 255, 141),  // BBD: violet", "shade values"),
-        ("if (eng == 5 && !m->smp[p].testTone",
+        ("if (eng == 6 && !m->smp[p].testTone",
          "if (eng > 0 && !m->smp[p].testTone", "factory"),
+        # The slot the autoload fires on is the Sampler's own: one slot down
+        # is the BBD, which must never load the factory drone.
+        ("if (eng == 6 && !m->smp[p].testTone",
+         "if (eng == 5 && !m->smp[p].testTone", "factory on the BBD slot"),
+        ("eng == 4 ? spky::ENGINE_ZAP :\n",
+         "", "ZAP slot dropped from the dispatch"),
         ("const bool samplerPart = inst.engine_id(p) == spky::ENGINE_SAMPLER;",
          "const bool samplerPart = eng > 0;", "sampler"),
         ("if (samplerPart) inst.sampler_punch(p);",
@@ -2167,7 +2181,11 @@ def source_detune_wiring_issues(cpp):
     else:
         expected_quantity = (
             "structDetuneQuantity:ParamQuantity{std::stringgetDisplayValueString()override{"
-            "constfloatv=getValue();returnstring::f(\"%.1fct\","
+            "constfloatv=getValue();"
+            # BANK on a ZAP deck: the zone number, before the cents.
+            "if(on_zap_deck(*this,DETUNE_B))returnstring::f(\"bank%d\","
+            "1+std::min(spky::zap_cfg::kBanks-1,(int)(v*spky::zap_cfg::kBanks)));"
+            "returnstring::f(\"%.1fct\","
             "v*v*spky::SynthEngine::kDetuneCeilCt);}}")
         if compact_cpp(detune_quantity) != expected_quantity:
             issues.append("DetuneQuantity must display the squared taper's cents")
@@ -2184,10 +2202,10 @@ def source_detune_wiring_issues(cpp):
             'auto* source = configParam(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, '
             'c.id == SOURCE_A ? "SOURCE A" : "SOURCE B");'
             'source->description = "Controls Synth TIMB, Wave FRAME, Body '
-            'MATL, Feed BOND, BBD DRIVE or Sampler ORG according to the '
+            'MATL, Feed BOND, Zap CLANG, BBD DRIVE or Sampler ORG according to the '
             'selected engine.";'),
          "SOURCE A/B need stable names and a "
-         "TIMB/FRAME/ORG/MATL/DRIVE/BOND description"),
+         "TIMB/FRAME/ORG/MATL/DRIVE/BOND/CLANG description"),
     ):
         if required not in config_n:
             issues.append(label)
@@ -2248,7 +2266,7 @@ def test_source_detune_guard_rejects_representative_regressions():
          "inst.set_voice_detune(p, mvp(DETUNE_A, p));", "linear detune taper"),
         ("c.id == DETUNE_A || c.id == DETUNE_B",
          "c.id == DETUNE_A", "Detune B configControls branch"),
-        ("Synth TIMB, Wave FRAME, Body MATL, Feed BOND, BBD DRIVE or Sampler ORG",
+        ("Synth TIMB, Wave FRAME, Body MATL, Feed BOND, Zap CLANG, BBD DRIVE or Sampler ORG",
          "Synth COLOR, Sampler POSITION, Wave START, or Body SHAPE",
          "SOURCE description"),
         ("string::f(\"%.1f ct\",\n            v * v * spky::SynthEngine::kDetuneCeilCt);",
@@ -2818,12 +2836,12 @@ static int roundedEngineState(Fireflow* module, int engineId) {
 }"""
     expected_selected = """
 static bool isBbdSelected(Fireflow* module, int engineId) {
-    return roundedEngineState(module, engineId) == 4;
+    return roundedEngineState(module, engineId) == 5;
 }"""
     if rounded is None or compact_cpp(rounded) != compact_cpp(expected_rounded):
         issues.append("roundedEngineState must round Rack ENG state and preview as Synth")
     if selected is None or compact_cpp(selected) != compact_cpp(expected_selected):
-        issues.append("isBbdSelected must recognize only rounded BBD state 4")
+        issues.append("isBbdSelected must recognize only rounded BBD state 5")
 
     # The ATTACK/STAGES exclusivity rule used to live on the widget itself
     # (engineId/bbdOnly); it now lives in ctlVisible, in the same place the
@@ -2918,7 +2936,10 @@ def test_attack_pitch_guard_rejects_representative_regressions():
         ("static_cast<int>(std::round(module->params[engineId].getValue()))\n"
          "        : 0;",
          "static_cast<int>(std::round(module->params[engineId].getValue()))\n"
-         "        : 4;", "preview fallback"),
+         "        : 5;", "preview fallback"),
+        ("return roundedEngineState(module, engineId) == 5;",
+         "return roundedEngineState(module, engineId) == 4;",
+         "BBD helper on ZAP's slot"),
         ("this->setVisible(ctlVisible(fireflow, ctlId));",
          "visible = true;", "direct overlap visibility"),
         ("getParamQuantity(ATTACK_B)",
@@ -3058,13 +3079,14 @@ def test_sampler_deck_predicate_is_single_source_of_truth():
     cpp = host_source()
     check(cpp.count("static bool samplerDeck(Fireflow* m, int engineId)") == 1,
           "samplerDeck must have exactly one definition")
-    matches = re.findall(r"roundedEngineState\([^)]*\)\s*==\s*5", cpp)
+    # Slot 6 since ZAP took slot 4 (2026-12-22); 5 is the BBD's now.
+    matches = re.findall(r"roundedEngineState\([^)]*\)\s*==\s*6", cpp)
     check(len(matches) == 1,
-          f"'roundedEngineState(...) == 5' must appear exactly once, found {len(matches)}")
+          f"'roundedEngineState(...) == 6' must appear exactly once, found {len(matches)}")
     scope = cpp_scope(cpp, "static bool samplerDeck(Fireflow* m, int engineId)")
     if matches and scope is not None:
         check(matches[0] in scope,
-              "the lone '== 5' Sampler comparison must live inside samplerDeck")
+              "the lone '== 6' Sampler comparison must live inside samplerDeck")
 
 
 def test_shuffle_host_wiring():
@@ -3314,6 +3336,9 @@ def test_sampler_preset_init_snapshot():
           "LINK is not configured as unipolar THIN")
     check('return v > 0.005f ? string::f("thin %.0f %%", 100.f * v) : "off";' in cpp,
           "LINK does not display only thin percentage or off")
+    check('if (on_zap_deck(*this, LINK_B))\n'
+          '            return v > 0.f ? string::f("glitch %.0f %%", 100.f * v) : "off";' in cpp,
+          "LINK does not read as GLTCH on a ZAP deck")
     check('"drag %.0f %%"' not in cpp,
           "LINK still displays the removed DRAG behavior")
     check('migrate_legacy_link(params[id].getValue())' not in cpp,

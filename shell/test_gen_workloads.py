@@ -108,6 +108,30 @@ def gest(inp, i=0):
     return inp["doc"]["gestures"][i]
 
 
+# The ENGINE rows are pot positions for a slot count: the JSON's must be the
+# firmware's (control/params.hpp), or every workload plays other engines.
+check("the firmware's ENGINE pot has seven slots and the JSON says so",
+      BASE["engine_slots"] == 7 and DOC.get("engine_slots") == 7)
+check("engine_slots_from reads hi + 1 off both ENGINE rows",
+      g.engine_slots_from("    {0.f, 5.f, true}, // ENGINE_A\n    {0.f, 5.f, true}, // ENGINE_B\n") == 6)
+
+
+def slots_refused(text):
+    try:
+        g.engine_slots_from(text)
+    except g.GenError:
+        return True
+    return False
+
+
+check("engine_slots_from refuses a table with one ENGINE row",
+      slots_refused("    {0.f, 6.f, true}, // ENGINE_A\n"))
+check("engine_slots_from refuses two decks that disagree",
+      slots_refused("    {0.f, 6.f, true}, // ENGINE_A\n    {0.f, 5.f, true}, // ENGINE_B\n"))
+sabotage("the JSON lost its stamp", lambda i: i["doc"].pop("engine_slots"), "engine_slots is None")
+sabotage("a six-slot JSON", lambda i: i["doc"].update(engine_slots=6), "engine_slots is 6")
+sabotage("the firmware grew an eighth slot", lambda i: i.update(engine_slots=8), "has 8 slots")
+
 sabotage("a vector one row short", lambda i: wl(i, 5)["rows_x1000"].pop(), "has 72 rows")
 sabotage("a vector one row long", lambda i: wl(i, 5)["rows_x1000"].append(500), "has 74 rows")
 sabotage("the table lost a row", lambda i: i["table_rows"].pop(), "table has 72 rows")

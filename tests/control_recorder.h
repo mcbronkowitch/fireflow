@@ -78,6 +78,7 @@ struct Rec {
     REC_P(set_voice_decay) REC_P(set_voice_resonance) REC_P(set_voice_filt)
     REC_P(set_color) REC_P(set_voice_sub) REC_P(set_voice_detune)
     REC_P(set_flux_mix) REC_P(set_flux_rate) REC_P(set_link) REC_P(set_part_level)
+    REC_P(set_zap_glitch) REC_P(set_zap_squash)
     REC_P(set_comp) REC_P(set_pan) REC_P(sampler_speed_mode) REC_P(sampler_reverse)
     REC_P(sampler_feedback) REC_P(sampler_overlap) REC_P(set_variation)
     REC_P(sampler_scan) REC_P(set_grit_mode) REC_P(set_grit_mix) REC_P(set_form)

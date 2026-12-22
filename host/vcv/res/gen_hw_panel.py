@@ -209,7 +209,7 @@ HW_SIZE = {
     "PAN": "S",
     "COMP": "G", "GRIT": "S",
     "STEPS": "S", "SONG": "S",
-    "ENGINE": "S", "REC": "P",                     # ENGINE is a 5-zone detent pot
+    "ENGINE": "S", "REC": "P",                     # ENGINE is a pot read as 7 zones
     "MORPH": "G", "TIDE": "S", "CHOKE": "S", "PACE": "S", "PULL": "S",
     "TEMPO": "S", "COUPLE": "S", "SHUFFLE": "S",
     "SCALE": "S", "DRIFT": "S",

@@ -36,6 +36,15 @@ STEP_BLOCKS = 4
 # Key pseudo-rows (no pot row exists for a key). Task 5 applies them through
 # apply_key_edges() with the KeyMap's MOD bit, SHIFT held for KEY_SHIFT_MOD.
 KEY_ROWS = {-1: "KEY_MOD", -2: "KEY_SHIFT_MOD"}
+# The ENGINE pot: seven slots since ZAP took slot 4 on 2026-12-22
+# (control/control_law.h: Synth, Wave, Body, Feed, Zap, BBD, Sampler), read as
+# round(v * (ENGINE_SLOTS - 1)). The BBD's own position is 833; it was 800 on
+# the six-slot pot. The file this script writes is stamped with the slot count
+# (tools/remap_engine_slots.py re-mapped the six-slot one and refuses a
+# stamped file; shell/gen_workloads.py refuses an unstamped one).
+ENGINE_SLOTS = 7
+BBD_SLOT = 5
+BBD_X1000 = round(BBD_SLOT * 1000 / (ENGINE_SLOTS - 1))
 
 
 def read_row_names(path=PANEL_MAP):
@@ -174,10 +183,12 @@ def gestures(row_names, base_name, base):
          [("turn", r("PULL"), 0), ("turn", r("PULL"), 1000), ("turn", r("PULL"), base[r("PULL")])]),
         ("morph_sweep", "MORPH to the left stop, to the right stop and back",
          [("turn", r("MORPH"), 0), ("turn", r("MORPH"), 1000), ("turn", r("MORPH"), base[r("MORPH")])]),
-        ("bbd_swap_A", "deck A turned onto the BBD slot (800), held 2000 blocks, turned back",
-         [("turn", r("ENGINE_A"), 800), ("hold", 2000), ("turn", r("ENGINE_A"), base[r("ENGINE_A")])]),
-        ("bbd_swap_B", "deck B turned onto the BBD slot (800), held 2000 blocks, turned back (fault R2's move)",
-         [("turn", r("ENGINE_B"), 800), ("hold", 2000), ("turn", r("ENGINE_B"), base[r("ENGINE_B")])]),
+        ("bbd_swap_A", f"deck A turned onto the BBD slot ({BBD_X1000}), held 2000 blocks, turned back; "
+                       "from a base left of ZAP the turn passes through ZAP",
+         [("turn", r("ENGINE_A"), BBD_X1000), ("hold", 2000), ("turn", r("ENGINE_A"), base[r("ENGINE_A")])]),
+        ("bbd_swap_B", f"deck B turned onto the BBD slot ({BBD_X1000}), held 2000 blocks, turned back "
+                       "(fault R2's move); from a base left of ZAP the turn passes through ZAP",
+         [("turn", r("ENGINE_B"), BBD_X1000), ("hold", 2000), ("turn", r("ENGINE_B"), base[r("ENGINE_B")])]),
         ("reverb_clear", "both REV_MIX sends closed (the room sleeps and clears over 32 ticks), held 1000 blocks, REV_MIX_A reopened in one step",
          [("turn", r("REV_MIX_A"), 0), ("turn", r("REV_MIX_B"), 0), ("hold", 1000),
           ("set", r("REV_MIX_A"), base[r("REV_MIX_A")]), ("hold", 1000)]),
@@ -236,8 +247,10 @@ def main(argv=None):
     if len(noon) != n:
         sys.exit(f"generated_boot_patch_noon.h has {len(noon)} rows, the panel table {n}")
     # r4_noon was not swept; its material follows the sweep's rule for its
-    # engines (ENGINE_A row 531 -> slot 3 FEED, ENGINE_B row 410 -> slot 2
-    # BODY: neither BBD nor SAMPLER), with the sweep's input.
+    # engines (ENGINE_A row 531 -> 3.186 -> slot 3 FEED, ENGINE_B row 410 ->
+    # 2.46 -> slot 2 BODY on the seven-slot pot, the engines the six-slot one
+    # read them as: neither BBD nor SAMPLER), with the sweep's input. The
+    # committed JSON holds 500 / 333 here since tools/remap_engine_slots.py.
     hand = [{"name": "r4_noon", "kind": "hand",
              "source": "shell/generated_boot_patch_noon.h (fault R4's all-noon frame, captured on Rev A #1)",
              "excite": [False, False], "rec": [False, False], "settle_blocks": 500,
@@ -245,9 +258,14 @@ def main(argv=None):
     mine = {w["name"] for w in hand}
     if os.path.exists(a.out):
         old = json.load(open(a.out, encoding="utf-8"))
-        for w in old.get("workloads", []):
-            if w.get("kind") in ("hand", "rnd") and w["name"] not in mine:
-                hand.append(w)
+        carried = [w for w in old.get("workloads", [])
+                   if w.get("kind") in ("hand", "rnd") and w["name"] not in mine]
+        # Their ENGINE rows are pot positions for the old file's slot count.
+        if carried and old.get("engine_slots") != ENGINE_SLOTS:
+            sys.exit(f"{a.out}: engine_slots is {old.get('engine_slots')!r}, not {ENGINE_SLOTS}; its "
+                     f"{len(carried)} hand/rnd workloads would be carried over onto other engines "
+                     "(run tools/remap_engine_slots.py on it first)")
+        hand += carried
 
     doc = {
         "about": ("Board workloads for the remote CPU hunt (spec 2026-10-29-cpu-hunt-remote "
@@ -270,6 +288,7 @@ def main(argv=None):
         "table": "kRevaTable (shell/generated_panel_map.h)",
         "row_count": n,
         "rows": names,
+        "engine_slots": ENGINE_SLOTS,
         "block": 96,
         "sample_rate": 48000,
         "sweep": {"csv": sorted({os.path.basename(p) for p in a.csv}), "top": a.top,

@@ -2325,6 +2325,18 @@ Where the built code differs from the listings above, the code is right.
   `BbdEngine::init` and `init_buffers`, which run once at boot, are compiled for
   size. Marking the constructors of `SynthEngineT` and `PartFx` cold saved 80 B
   and was taken back.
+- **Task 4, the law.** `set_comp` keeps its old expression behind `zapDeck ?`:
+  `res/test_panel.py` compares that formula with the bench's copy, and the
+  rewrite in Step 2 would have broken the comparison for nothing.
+- **Task 4, the tooltips.** DETUNE reads `bank 1` to `bank 8` on a ZAP deck,
+  LINK `glitch N %`. The bank number is what Task 6 needs to name a bank.
+- **Task 4, the REDs.** Each of the four sabotages of Step 4, and one more
+  (`set_zap_squash` without its gate), turned exactly the expected case red. Run
+  in a copy of `control/`, not in the tree.
+- **Open for Task 8: 32 B.** That is what `reva_play_takes_stress` has left of
+  `SRAM_EXEC` after Task 4 (the play image 36 072 B, ITCM 6688 B; the tightest
+  ITCM is `reva_remote_measure_dispatch` with 1600 B). The next engine code will
+  overflow it. First lever: `Part::_fire_trigger` (580 B) into ITCM.
 
 ---
 

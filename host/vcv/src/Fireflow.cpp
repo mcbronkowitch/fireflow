@@ -140,10 +140,21 @@ struct StagesQuantity : ParamQuantity {
     }
 };
 
-// LINK tooltip: unipolar THIN depth over the full knob travel.
+// Is the deck this parameter belongs to on ZAP? Slot 4 of the ENG order
+// (control_law.h) -- the slot, not the EngineId, like SubQuantity below.
+static bool on_zap_deck(ParamQuantity& q, int deck_b_id) {
+    if (!q.module) return false;
+    const int engineId = q.paramId == deck_b_id ? ENGINE_B : ENGINE_A;
+    return (int)std::lround(q.module->params[engineId].getValue()) == 4;
+}
+
+// LINK tooltip: unipolar THIN depth over the full knob travel. On a ZAP deck
+// the same knob is GLTCH (control_law.h).
 struct LinkQuantity : ParamQuantity {
     std::string getDisplayValueString() override {
         const float v = getValue();
+        if (on_zap_deck(*this, LINK_B))
+            return v > 0.f ? string::f("glitch %.0f %%", 100.f * v) : "off";
         return v > 0.005f ? string::f("thin %.0f %%", 100.f * v) : "off";
     }
 };
@@ -154,9 +165,16 @@ struct LinkQuantity : ParamQuantity {
 // a linear map would squeeze it into a fifth of the travel now that the
 // ceiling is 105 ct) -- this display mirrors that same taper so the tooltip
 // reads the cents the engine actually applies, not the raw knob position.
+//
+// On a ZAP deck the knob is BANK: eight equal zones of knob travel, counted
+// from 1. The engine holds the old bank for 1.2 % of travel past a border
+// (zap_cfg::kBankHyst); right on a border the number can be one ahead.
 struct DetuneQuantity : ParamQuantity {
     std::string getDisplayValueString() override {
         const float v = getValue();
+        if (on_zap_deck(*this, DETUNE_B))
+            return string::f("bank %d", 1 + std::min(spky::zap_cfg::kBanks - 1,
+                                                    (int)(v * spky::zap_cfg::kBanks)));
         return string::f("%.1f ct",
             v * v * spky::SynthEngine::kDetuneCeilCt);
     }
@@ -180,10 +198,12 @@ struct SubQuantity : ParamQuantity {
     bool bbd_deck() {
         if (!module) return false;
         const int engineId = paramId == SUB_B ? ENGINE_B : ENGINE_A;
-        // The ENG slot, not the EngineId: slot 4 is the BBD (control_law.h).
-        // This compared against spky::ENGINE_BBD (5) until 2026-10-28, which
-        // is a different slot, so the "Input" label landed on the wrong deck.
-        return (int)std::lround(module->params[engineId].getValue()) == 4;
+        // The ENG slot, not the EngineId: slot 5 is the BBD (control_law.h;
+        // 4 until ZAP took that slot on 2026-12-22). This compared against
+        // spky::ENGINE_BBD until 2026-10-28 -- an EngineId, numerically 5
+        // too, but then a different slot -- so the "Input" label landed on
+        // the wrong deck. The two being equal today is a coincidence.
+        return (int)std::lround(module->params[engineId].getValue()) == 5;
     }
     std::string getLabel() override {
         return bbd_deck() ? "Input" : ParamQuantity::getLabel();
@@ -204,7 +224,7 @@ struct MelodyQuantity : ParamQuantity {
         if (!module) return "Variation";
         const int engineId = paramId == MELODY_B ? ENGINE_B : ENGINE_A;
         const int eng = (int)std::lround(module->params[engineId].getValue());
-        return eng == 5 ? "Scan" : "Variation";
+        return eng == 6 ? "Scan" : "Variation";   // slot 6 = Sampler
     }
 };
 
@@ -249,7 +269,7 @@ struct ParamMenuSlider : ui::Slider {
     }
 };
 
-// ENG is a six-position switch (Synth/Wave/Body/Feed/BBD/Sampler). FfPadLatch
+// ENG is a seven-position switch (Synth/Wave/Body/Feed/Zap/BBD/Sampler). FfPadLatch
 // retains Rack's native switch handling; this overlay only makes the
 // non-Synth positions readable at a glance without changing its footprint.
 // Indexed defensively: an out-of-range state (there isn't one today) reuses
@@ -259,6 +279,7 @@ static const NVGcolor kEngineShades[] = {
     nvgRGBA(120, 210, 255, 145),  // Wave: blue
     nvgRGBA(160, 255, 150, 140),  // Body: green
     nvgRGBA(230, 140, 110, 140),  // Feed: warm ember
+    nvgRGBA(255, 240, 110, 140),  // Zap: yellow (first try, 2026-12-22)
     nvgRGBA(230, 140, 255, 140),  // BBD: violet
     nvgRGBA(255, 174, 92, 105),   // Sampler: amber
 };
@@ -461,7 +482,7 @@ struct Fireflow : Module {
                             c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init,
                             c.id == SOURCE_A ? "SOURCE A" : "SOURCE B");
                         source->description =
-                            "Controls Synth TIMB, Wave FRAME, Body MATL, Feed BOND, BBD DRIVE or Sampler ORG according to the selected engine.";
+                            "Controls Synth TIMB, Wave FRAME, Body MATL, Feed BOND, Zap CLANG, BBD DRIVE or Sampler ORG according to the selected engine.";
                     }
                     else if (c.id == DETUNE_A || c.id == DETUNE_B)
                         // DETUNE is a real panel control now (kParamCtls),
@@ -560,8 +581,8 @@ struct Fireflow : Module {
                                      {"Stopped", "Recording"});
                     else if (c.id == ENGINE_A || c.id == ENGINE_B) {
                         configSwitch(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, "Engine",
-                                     {"Synth", "Wave", "Body", "Feed", "BBD",
-                                      "Sampler"});
+                                     {"Synth", "Wave", "Body", "Feed", "Zap",
+                                      "BBD", "Sampler"});
                         getParamQuantity(c.id)->snapEnabled = true;
                     }
                     else {
@@ -752,7 +773,7 @@ struct Fireflow : Module {
             // SampleBuffer::clear()'s _size==0 fast path (sample_buffer.cpp)
             // that memset is skipped here: what actually runs is the guard
             // check above plus a ~3.4 MB memcpy of the factory sample.
-            if (eng == 5 && !m->smp[p].testTone && inst.sampler_empty(p)
+            if (eng == 6 && !m->smp[p].testTone && inst.sampler_empty(p)
                      && !m->factoryTried[p]) {
                 m->factoryTried[p] = true;
                 if (!m->factoryL.empty()) {
@@ -1356,7 +1377,7 @@ static int roundedEngineState(Fireflow* module, int engineId) {
 }
 
 static bool isBbdSelected(Fireflow* module, int engineId) {
-    return roundedEngineState(module, engineId) == 4;
+    return roundedEngineState(module, engineId) == 5;
 }
 
 // One definition of "this deck is running the Sampler", shared by the REC
@@ -1365,7 +1386,7 @@ static bool isBbdSelected(Fireflow* module, int engineId) {
 // file's guards match on source text, so a second copy of an expression can
 // also silently redirect a mutation test elsewhere.
 static bool samplerDeck(Fireflow* m, int engineId) {
-    return roundedEngineState(m, engineId) == 5;
+    return roundedEngineState(m, engineId) == 6;
 }
 
 // A control is visible only where it does something. Two share the upper-left

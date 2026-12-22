@@ -5,6 +5,8 @@
 // 2026-09-28-coupon-panel-scan-design.md sections 3 and 5, and
 // 2026-10-09-rev-a-p6b1-shared-control-law-design.md section 4.2.
 #include <doctest/doctest.h>
+#include <algorithm>
+#include <cstdlib>
 #include <memory>
 #include <set>
 #include <utility>
@@ -12,6 +14,7 @@
 #include "../shell/generated_panel_map.h"
 #include "../shell/mux_plan.h"
 #include "../shell/pot_plan.h"
+#include "../shell/scan_value.h"
 #include "instrument.h"
 #include "control/control_law.h"
 
@@ -52,13 +55,63 @@ TEST_CASE("controls: a pot becomes a knob in parameter units") {
 }
 
 TEST_CASE("controls: snapping pots reach both stops") {
-    CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 1.0f) == 5.f);
+    CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 1.0f) == 6.f);
     CHECK(shell::knob_from_pot(ffctl::STEPS_B, 1.0f) == 16.f);
     CHECK(shell::knob_from_pot(ffctl::FLUXRATE_A, 1.0f) == 11.f);
     CHECK(shell::knob_from_pot(ffctl::SCALE, 1.0f) == 12.f);
     CHECK(shell::knob_from_pot(ffctl::SONG_B, 1.0f) == 13.f);
     CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 0.0f) == 0.f);
-    CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 0.55f) == 3.f);   // 2.75 rounds up
+    CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 0.55f) == 3.f);   // 3.3 rounds down
+    CHECK(shell::knob_from_pot(ffctl::ENGINE_A, 0.60f) == 4.f);   // 3.6 rounds up
+}
+
+TEST_CASE("controls: the ENGINE pot reads seven zones, one per law slot") {
+    // The pot is read as round(v * 6): five inner zones one sixth of the
+    // travel wide, centred on k/6, and a half-width zone at each stop --
+    // rounding, not flooring, so each stop is a slot of its own without the
+    // pot having to reach it exactly. Every slot is reachable and the
+    // boundaries sit at (2k + 1) / 12.
+    const ffctl::ParamRange& r = ffctl::kParamRange[ffctl::ENGINE_A];
+    REQUIRE(r.lo == 0.f);
+    REQUIRE(r.hi == 6.f);
+    REQUIRE(r.snap);
+    const int kSteps = 12000;                 // 1/12000 of the travel per step
+    int first[8], count[7] = {};
+    for(int s = 0; s < 8; ++s) first[s] = -1;
+    int prev = -1;
+    for(int i = 0; i <= kSteps; ++i)
+    {
+        const float v    = static_cast<float>(i) / static_cast<float>(kSteps);
+        const int   slot = static_cast<int>(shell::knob_from_pot(ffctl::ENGINE_A, v));
+        REQUIRE(slot >= 0);
+        REQUIRE(slot <= 6);
+        REQUIRE(slot >= prev);                // monotonic: no slot is revisited
+        REQUIRE(slot - prev <= 1);            // and none is skipped
+        if(slot != prev) first[slot] = i;
+        ++count[slot];
+        prev = slot;
+    }
+    CHECK(prev == 6);
+    first[7] = kSteps + 1;
+    // Zone k begins at (2k - 1) / 12 of the travel (1000 steps = 1/12).
+    for(int k = 1; k <= 6; ++k)
+    {
+        CAPTURE(k);
+        CHECK(std::abs(first[k] - (2 * k - 1) * 1000) <= 1);
+    }
+    for(int k = 1; k <= 5; ++k) CHECK(std::abs(count[k] - 2000) <= 2);   // 1/6 each
+    CHECK(std::abs(count[0] - 1000) <= 2);                                // 1/12 at the stops
+    CHECK(std::abs(count[6] - 1000) <= 2);
+
+    // The widest hysteresis band on Rev A (scan_value.h, SENSE_0), over the
+    // narrowest span panel_span() accepts as valid, is far narrower than the
+    // narrowest zone: a pot resting inside a zone cannot chatter into the
+    // next one from the band alone.
+    int widest = shell::kPotHysteresis;
+    for(int s = 0; s < 4; ++s) widest = std::max(widest, shell::pot_hysteresis(s));
+    const float min_span  = static_cast<float>(shell::kRailFloor - shell::kRailMargin);
+    const float band_frac = static_cast<float>(widest) / min_span;
+    CHECK(band_frac < (1.f / 12.f) / 10.f);   // under a tenth of a stop zone
 }
 
 TEST_CASE("controls: an entry records its sense pin, -1 when unrecorded") {
@@ -179,20 +232,20 @@ TEST_CASE("controls: a restore onto BBD over a live non-BBD deck fires no edge")
     r.k[ffctl::ENGINE_A] = 0.f;
     REQUIRE(r.run(32) == 0);
     REQUIRE(r.inst->engine_id(spky::PART_A) == spky::ENGINE_SYNTH);
-    r.k[ffctl::ENGINE_A] = 4.f;                 // the loaded patch
+    r.k[ffctl::ENGINE_A] = 5.f;                 // the loaded patch
     r.law.on_restore();
     CHECK(r.run(32) == 0);
     REQUIRE(r.inst->engine_id(spky::PART_A) == spky::ENGINE_BBD);
     // and the detector is armed again afterwards: a player turn still fires
     r.k[ffctl::ENGINE_A] = 0.f; CHECK(r.run(32) == 0);
-    r.k[ffctl::ENGINE_A] = 4.f; CHECK(r.run(32) == 1);
+    r.k[ffctl::ENGINE_A] = 5.f; CHECK(r.run(32) == 1);
 }
 
 TEST_CASE("controls: a player turn onto BBD fires the edge exactly once") {
     LiveRig r;
     r.k[ffctl::ENGINE_A] = 0.f;
     REQUIRE(r.run(32) == 0);
-    r.k[ffctl::ENGINE_A] = 4.f;
+    r.k[ffctl::ENGINE_A] = 5.f;
     CHECK(r.run(32) == 1);
 }
 
@@ -278,14 +331,19 @@ TEST_CASE("controls: an ATTACK pot writes what FireflowHW shows -- STAGES on the
         const int other  = deck ? ffctl::ENGINE_A : ffctl::ENGINE_B;
         const shell::ControlEntry* e = attack_row(attack);
         REQUIRE(e != nullptr);
-        for(int slot = 0; slot <= 5; ++slot)
+        const int top = static_cast<int>(ffctl::kParamRange[engine].hi);
+        REQUIRE(top == 6);                        // seven slots, ZAP among them
+        int on_bbd_slots = 0;
+        for(int slot = 0; slot <= top; ++slot)
         {
             CAPTURE(deck);
             CAPTURE(slot);
             float k[ffctl::NUM_PARAMS];
             for(int i = 0; i < ffctl::NUM_PARAMS; ++i) k[i] = ffctl::kInitParamDefaults[i];
             k[engine] = static_cast<float>(slot);
-            k[other]  = slot == 4 ? 0.f : 4.f;
+            // The other deck on the opposite choice: off the BBD when this
+            // one is on it, on it otherwise.
+            k[other]  = slot == 5 ? 0.f : 5.f;
             spky::Instrument inst; inst.init(48000.f);
             control::ControlLaw law; law.on_restore();
             float il[96] = {}, ir[96] = {}, ol[96], orr[96];
@@ -294,14 +352,17 @@ TEST_CASE("controls: an ATTACK pot writes what FireflowHW shows -- STAGES on the
                 inst.process(il, ir, ol, orr, 96);
             }
             const bool on_bbd = inst.engine_id(deck ? spky::PART_B : spky::PART_A) == spky::ENGINE_BBD;
-            CHECK(on_bbd == (slot == 4));
+            CHECK(on_bbd == (slot == 5));
+            CHECK(on_bbd == (slot == shell::kEngineSlotBbd));
             CHECK(shell::knob_target(*e, k) == (on_bbd ? stages : attack));
+            on_bbd_slots += on_bbd;
         }
+        CHECK(on_bbd_slots == 1);
     }
     // A row without an alternate always writes its own id.
     float k[ffctl::NUM_PARAMS];
     for(int i = 0; i < ffctl::NUM_PARAMS; ++i) k[i] = ffctl::kInitParamDefaults[i];
-    k[ffctl::ENGINE_A] = 4.f;
+    k[ffctl::ENGINE_A] = static_cast<float>(shell::kEngineSlotBbd);
     CHECK(shell::knob_target(shell::kCouponControls[0], k) == ffctl::RATE_A);
 }
 

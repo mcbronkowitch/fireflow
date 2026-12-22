@@ -8,6 +8,12 @@ Inputs, read, never written:
                                material) and the gestures
   shell/generated_panel_map.h  kRevaControls: the row count and the row names
                                every vector is checked against
+  control/params.hpp           kParamRange[ENGINE_A]: how many ENG slots the
+                               firmware reads an ENGINE row as. The JSON's
+                               "engine_slots" must say the same, or every
+                               stored ENGINE row picks another engine (ZAP
+                               took slot 4 on 2026-12-22;
+                               tools/remap_engine_slots.py re-mapped the file)
 
 What the header holds (namespace shell):
   kWorkloads[]     one WorkloadDef per workload, id = index in the JSON. The
@@ -42,6 +48,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 JSON_PATH = os.path.join(HERE, "workloads.json")
 PANEL_MAP = os.path.join(HERE, "generated_panel_map.h")
+PARAMS_HPP = os.path.join(os.path.dirname(HERE), "control", "params.hpp")
 OUT = os.path.join(HERE, "generated_workloads.h")
 
 NAME_MAX = 31                 # WorkloadDef / GestureDef name[NAME_MAX + 1]
@@ -73,12 +80,26 @@ def table_rows_from(text):
     return rows
 
 
+_ENGINE_RANGE = re.compile(r"\{0\.f,\s*(\d+)\.f,\s*true\},\s*//\s*(ENGINE_[AB])\b")
+
+
+def engine_slots_from(text):
+    """How many slots the firmware's ENGINE pot has, from the two ENGINE rows
+    of kParamRange in control/params.hpp (lo 0, hi = slots - 1, snapped)."""
+    found = dict((name, int(hi) + 1) for hi, name in _ENGINE_RANGE.findall(text))
+    if sorted(found) != ["ENGINE_A", "ENGINE_B"] or found["ENGINE_A"] != found["ENGINE_B"]:
+        raise GenError("control/params.hpp: no snapped 0..N range for ENGINE_A and ENGINE_B (%r)" % found)
+    return found["ENGINE_A"]
+
+
 def load_inputs():
     with open(JSON_PATH, encoding="utf-8") as f:
         doc = json.load(f)
     with open(PANEL_MAP, encoding="utf-8") as f:
         rows = table_rows_from(f.read())
-    return {"doc": doc, "table_rows": rows}
+    with open(PARAMS_HPP, encoding="utf-8") as f:
+        slots = engine_slots_from(f.read())
+    return {"doc": doc, "table_rows": rows, "engine_slots": slots}
 
 
 def _name(kind, i, name, seen):
@@ -101,8 +122,12 @@ def _value(where, v):
         raise GenError("%s: value %r outside 0..1000" % (where, v))
 
 
-def validate(doc, table_rows):
+def validate(doc, table_rows, engine_slots):
     n_rows = len(table_rows)
+    if doc.get("engine_slots") != engine_slots:
+        raise GenError("workloads.json engine_slots is %r, the firmware's ENGINE pot has %d slots: "
+                       "its ENGINE rows would pick other engines"
+                       % (doc.get("engine_slots"), engine_slots))
     if doc.get("row_count") != n_rows:
         raise GenError("workloads.json row_count %r, the table has %d rows"
                        % (doc.get("row_count"), n_rows))
@@ -168,8 +193,8 @@ def validate(doc, table_rows):
     return by_name
 
 
-def build(doc, table_rows):
-    by_name = validate(doc, table_rows)
+def build(doc, table_rows, engine_slots):
+    by_name = validate(doc, table_rows, engine_slots)
     wls = doc["workloads"]
     gests = doc.get("gestures") or []
     n_rows = len(table_rows)
