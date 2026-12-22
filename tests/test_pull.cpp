@@ -72,6 +72,10 @@ TEST_CASE("leader: a sampler or BBD deck publishes no harmony") {
     CHECK(b.chord_pc_mask() == 0u);
     Part f; settle(f, ENGINE_FEED, 0.75f);
     CHECK(f.chord_pc_mask() != 0u);      // FEED is a note deck and does lead
+    // ZAP is a note deck as well, but most of its notes are not heard as
+    // notes, so it offers none (spec 2026-12-22 zap-rhythm-engine).
+    Part z; settle(z, ENGINE_ZAP, 0.75f);
+    CHECK(z.chord_pc_mask() == 0u);
     // The leader rule (_note_deck(), part.h) has no STEP/FLOW term -- a BBD
     // deck never leads in EITHER mode, unlike the follower bypass above,
     // which IS mode-qualified. Nothing above pins that: settle() above only

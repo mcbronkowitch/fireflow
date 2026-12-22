@@ -80,6 +80,7 @@ constexpr int    kRows         = shell::kRevaTable.count;
 // FX memory, injected per the engine's no-heap contract -- host/render/main.cpp's idiom.
 float              s_echo[PART_COUNT][2][Flux::kMaxSamples];
 float              s_bbd[PART_COUNT][2][BbdEngine::kCells];
+float              s_zap[PART_COUNT][zap_cfg::kGlitchCells];   // GLTCH's ring
 AmbientReverb      s_reverb;
 std::vector<SampleBuffer::Frame> s_sampler[PART_COUNT];
 
@@ -93,9 +94,11 @@ FxMem make_fx_mem()
         m.echo[p][1] = s_echo[p][1];
         m.bbd[p][0]  = s_bbd[p][0];
         m.bbd[p][1]  = s_bbd[p][1];
+        m.zap[p]     = s_zap[p];
         s_sampler[p].assign(frames, SampleBuffer::Frame{0.f, 0.f});
         m.sampler_buf[p] = s_sampler[p].data();
     }
+    m.zap_cells      = zap_cfg::kGlitchCells;
     m.sampler_frames = frames;
     m.reverb         = &s_reverb;
     return m;
@@ -113,6 +116,7 @@ const char* engine_name(EngineId e)
         case ENGINE_BODY: return "BODY";
         case ENGINE_BBD: return "BBD";
         case ENGINE_FEED: return "FEED";
+        case ENGINE_ZAP: return "ZAP";
         default: return "?";
     }
 }

@@ -43,6 +43,11 @@ inline constexpr float kCoupleZoneSplit = 0.5f;
 // edge, so GRIT still enters from silence and both stops still reach 1.
 inline constexpr float kGritDead = 0.06f;
 
+// LVL: the level below this share of the travel, the compressor above it -- on
+// a ZAP deck the squash. At file scope because VCV's tooltip names the zone;
+// the shape of both legs is explained where they are pushed.
+inline constexpr float kLvlCompSplit = 0.6f;
+
 // What the host's menus feed the law, per deck. Defaults = a fresh
 // spkyvcv::SamplerPartState (host/vcv/src/sampler_ui.hpp), so a host that
 // passes {} -- the firmware -- runs exactly what a fresh VCV deck runs.
@@ -246,6 +251,7 @@ private:
         D_SHAPE, D_DENSITY, D_RANGE, D_DEPTH, D_TUNE,
         D_ATTACK, D_DECAY, D_RESONANCE, D_FILT, D_COLOR, D_SUB, D_DETUNE,
         D_FLUX_MIX, D_FLUX_RATE, D_LINK, D_LEVEL, D_COMP, D_PAN,
+        D_ZAP_GLITCH, D_ZAP_SQUASH,
         D_ENGINE, D_EXCITE, D_SPEED_MODE, D_REVERSE, D_FEEDBACK, D_OVERLAP,
         D_VARIATION, D_SCAN, D_GRIT_MODE, D_GRIT_MIX, D_FORM, D_SONG, D_REV_MIX,
         D_ROOT,
@@ -359,6 +365,8 @@ private:
         void set_link(int p, float v)            { if (law.deck(p, D_LINK, v))      to.set_link(p, v); }
         void set_part_level(int p, float v)      { if (law.deck(p, D_LEVEL, v))     to.set_part_level(p, v); }
         void set_comp(int p, float v)            { if (law.deck(p, D_COMP, v))      to.set_comp(p, v); }
+        void set_zap_glitch(int p, float v)      { if (law.deck(p, D_ZAP_GLITCH, v)) to.set_zap_glitch(p, v); }
+        void set_zap_squash(int p, float v)      { if (law.deck(p, D_ZAP_SQUASH, v)) to.set_zap_squash(p, v); }
         void set_pan(int p, float v)             { if (law.deck(p, D_PAN, v))       to.set_pan(p, v); }
         void set_root(int p, int v)              { if (law.deck(p, D_ROOT, v))      to.set_root(p, v); }
         void set_engine(int p, spky::EngineId e) { if (law.deck(p, D_ENGINE, int(e))) to.set_engine(p, e); }
@@ -567,7 +575,12 @@ private:
             inst.set_fx_target_base(p, spky::FXT_FLUX_TIME, 0.5f);
             // Appended params are outside the stride, so pp() would compute the
             // wrong id — the explicit ternary is required (see FLUXRATE/FLUXFB).
-            inst.set_link(p, mv(p ? LINK_B : LINK_A));
+            // GLTCH: on a ZAP deck the LINK knob drives the engine's own glitch
+            // stage and the echo's thinning is off (spec 2026-12-22 section 7).
+            const bool  zapDeck  = inst.engine_id(p) == spky::ENGINE_ZAP;
+            const float linkKnob = mv(p ? LINK_B : LINK_A);
+            inst.set_link(p, zapDeck ? 0.f : linkKnob);
+            inst.set_zap_glitch(p, zapDeck ? linkKnob : 0.f);
             // STAGES itself is pushed further down, alongside samplerPart's
             // analogous re-point gate -- it needs this tick's dispatched
             // engine_id(p), which set_engine (below) hasn't set yet here.
@@ -607,7 +620,6 @@ private:
             //
             // kCompTop stays 0.7: full travel still reaches the compressor
             // character the old knob was habitually parked at.
-            static constexpr float kLvlCompSplit = 0.6f;
             static constexpr float kCompTop      = 0.7f;
             static constexpr float kCompShape    = 0.6f;
             // One face, one read: the MOD-layer term is applied once here, so
@@ -617,10 +629,16 @@ private:
             // leg and the compressor leg as one travel too.
             const float lvlKnob = cvk(mvp(COMP_A, p), COMP_A, p, CV_LVL);
             inst.set_part_level(p, std::min(1.f, lvlKnob / kLvlCompSplit));
-            inst.set_comp(p, lvlKnob <= kLvlCompSplit ? 0.f
+            // SQSH: a ZAP deck's upper zone is the engine's squash, linear over
+            // the zone, and the glue compressor after the echo is off.
+            inst.set_comp(p, zapDeck ? 0.f
+                             : lvlKnob <= kLvlCompSplit ? 0.f
                              : kCompTop * std::pow(
                                    (lvlKnob - kLvlCompSplit) /
                                    (1.f - kLvlCompSplit), kCompShape));
+            inst.set_zap_squash(p, zapDeck
+                ? std::max(0.f, (lvlKnob - kLvlCompSplit) / (1.f - kLvlCompSplit))
+                : 0.f);
 
             // PAN goes through mv() so the MOD ring's host-computed term is
             // included; at boot the depth is 0 and mv() returns the knob by early
@@ -637,10 +655,12 @@ private:
             // have to take this route.
             inst.set_pan(p, mv(p ? PAN_B : PAN_A));
 
-            // ENG order (2026-10-28): the note engines first -- 0 Synth,
-            // 1 Wave, 2 Body, 3 Feed -- then 4 the BBD and 5 the Sampler last.
-            // Patches saved before the reorder load a different engine
-            // (dev alpha, no patch compatibility). Anything that isn't 0..4
+            // ENG order (2026-10-28, ZAP inserted 2026-12-22): the note engines
+            // first -- 0 Synth, 1 Wave, 2 Body, 3 Feed, 4 Zap -- then 5 the BBD
+            // and 6 the Sampler last. Patches saved before a reorder load a
+            // different engine (dev alpha, no patch compatibility). ZAP re-points
+            // no lane base; its two re-pointed knobs are LINK (GLTCH) and LVL's
+            // upper zone (SQSH), both above. Anything that isn't 0..5
             // falls through to Sampler (or the dev test tone); the test tone
             // stays a Sampler-only override.
             const int eng = static_cast<int>(std::round(pp(ENGINE_A, p)));
@@ -649,7 +669,8 @@ private:
                 eng == 1 ? spky::ENGINE_WAVE :
                 eng == 2 ? spky::ENGINE_BODY :
                 eng == 3 ? spky::ENGINE_FEED :
-                eng == 4 ? spky::ENGINE_BBD :
+                eng == 4 ? spky::ENGINE_ZAP :
+                eng == 5 ? spky::ENGINE_BBD :
                 opt.deck[p].test_tone ? spky::ENGINE_TEST_TONE : spky::ENGINE_SAMPLER;
             inst.set_engine(p, id);
 

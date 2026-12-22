@@ -95,6 +95,13 @@ add_executable(spky_tests
     engine/feed/feed_engine.cpp
     tests/test_feed_pair.cpp
     tests/test_feed_engine.cpp
+    engine/zap/zap_banks.cpp
+    engine/zap/zap_engine.cpp
+    tests/test_zap_law.cpp
+    tests/test_zap_voice.cpp
+    tests/test_zap_fx.cpp
+    tests/test_zap_engine.cpp
+    tests/test_zap_part.cpp
     tests/test_deck_bus.cpp
     engine/instrument.cpp
     bench/audition/init_patch.cpp
@@ -368,6 +375,8 @@ add_executable(render
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp
@@ -389,6 +398,10 @@ add_executable(render
 target_include_directories(render PRIVATE host engine third_party)
 target_link_libraries(render PRIVATE nlohmann_json daisysp_min)
 
+# --- zapkit: makes ZAP's banks (spec 2026-12-22 section 5). Desktop only. ---
+add_executable(zapkit host/zapkit/main.cpp)
+target_link_libraries(zapkit PRIVATE spky_engine)
+
 # --- the law-driven sweep (plan 2026-10-29-cpu-hunt-remote Task 4) ---
 # Rev A knob vectors through the firmware's own control path -- the panel
 # table, apply_boot_patch_rows(), control::ControlLaw and the panel_step glue
@@ -406,6 +419,8 @@ add_executable(sweep
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp
@@ -446,6 +461,8 @@ add_executable(spky_probe_tests
     engine/parts/part.cpp
     engine/parts/bbd_engine.cpp
     engine/feed/feed_engine.cpp
+    engine/zap/zap_engine.cpp
+    engine/zap/zap_banks.cpp
     engine/instrument.cpp
     engine/center/center.cpp
     engine/fx/grit.cpp
@@ -961,4 +978,14 @@ add_test(NAME hotpath_libm_guard
 add_test(NAME sweep_rows_guard
          COMMAND ${Python3_EXECUTABLE}
                  ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_sweep_rows.py $<TARGET_FILE:sweep>
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)
+
+# The six-to-seven ENG slot re-map of the stored board workloads (plan
+# 2026-12-22-zap-rhythm-engine Task 4): tools/remap_engine_slots.py on a
+# six-slot fixture, its refusal of a stamped file, the committed
+# shell/workloads.json read back on the seven-slot pot, and the tool's slot
+# order against the control law's own (`sweep --list-engines`).
+add_test(NAME remap_engine_slots_guard
+         COMMAND ${Python3_EXECUTABLE}
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tools/test_remap_engine_slots.py $<TARGET_FILE:sweep>
          WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tools)

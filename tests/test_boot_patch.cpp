@@ -30,7 +30,7 @@ constexpr shell::ControlTable kTwo{kTwoRows, 2};
 TEST_CASE("boot patch: a row writes the knob its pot would have written") {
     float knobs[ffctl::NUM_PARAMS];
     init_knobs(knobs);
-    // ENGINE_A spans 0..5 and snaps: 531 -> 2.655 -> 3. ATTACK_A spans 0..1.
+    // ENGINE_A spans 0..6 and snaps: 531 -> 3.186 -> 3. ATTACK_A spans 0..1.
     const int rows[] = {531, 250};
     CHECK(shell::apply_boot_patch_rows(kTwo, rows, 2, knobs) == 2);
     CHECK(knobs[ffctl::ENGINE_A] == 3.f);
@@ -41,8 +41,9 @@ TEST_CASE("boot patch: a row writes the knob its pot would have written") {
 TEST_CASE("boot patch: an ATTACK row lands on STAGES once its deck is on the BBD") {
     float knobs[ffctl::NUM_PARAMS];
     init_knobs(knobs);
-    // 800 -> 4.0 -> slot 4, the BBD (shell::kEngineSlotBbd).
-    const int rows[] = {800, 250};
+    // 833 -> 4.998 -> slot 5, the BBD (shell::kEngineSlotBbd): the slot's own
+    // position on a seven-slot pot, round(5 * 1000 / 6).
+    const int rows[] = {833, 250};
     CHECK(shell::apply_boot_patch_rows(kTwo, rows, 2, knobs) == 2);
     CHECK(knobs[ffctl::ENGINE_A] == static_cast<float>(shell::kEngineSlotBbd));
     CHECK(knobs[ffctl::STAGES_A] == doctest::Approx(0.25f));
@@ -64,9 +65,12 @@ TEST_CASE("boot patch: the all-noon frame is the Rev A patch the record describe
     CHECK(shell::apply_boot_patch_rows(shell::kRevaTable, shell::kBootPatchNoonRows,
                                        shell::kBootPatchNoonRowCount, knobs)
           == shell::kRevaTable.count);
-    // Hand-derived from the frame: row 0 ENGINE_A 531 -> 2.655 -> 3 (FEED);
-    // row 22 ENGINE_B 410 -> 2.05 -> 2 (BODY) -- since the 2026-10-28 ENG
-    // reorder; the recorded board played BODY/WAVE. Neither is the BBD slot, so both
+    // Hand-derived from the frame: row 0 ENGINE_A 531 -> 3.186 -> 3 (FEED);
+    // row 22 ENGINE_B 410 -> 2.46 -> 2 (BODY) -- the same two slots the frame
+    // read on the six-slot pot (2.655 and 2.05), so the seventh slot
+    // (2026-12-22) did not move this patch; 410 now sits 0.04 of a slot under
+    // the BODY/FEED boundary. Since the 2026-10-28 ENG reorder; the recorded
+    // board played BODY/WAVE. Neither is the BBD slot, so both
     // ATTACK rows (10 and 34) write ATTACK, and STAGES keeps the init value.
     CHECK(knobs[ffctl::ENGINE_A] == 3.f);
     CHECK(knobs[ffctl::ENGINE_B] == 2.f);

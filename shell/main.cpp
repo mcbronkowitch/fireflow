@@ -30,6 +30,7 @@ static bench::Board    hw;
 static spky::Instrument inst;
 
 namespace shell { void wt_bank_to_d2(); }   // wt_bank_d2.cpp
+namespace shell { void zap_banks_to_d2(); } // zap_banks_d2.cpp
 
 #if SHELL_MUX_PROBE
 #include "mux_scan.h"
@@ -354,6 +355,8 @@ int main(void)
     // QSPI is memory-mapped from there on. Before init(): nothing has read the
     // bank yet, and nothing reads it while the copy runs.
     shell::wt_bank_to_d2();
+    // ZAP's banks the same way, for safety rather than speed (zap_banks_d2.cpp).
+    shell::zap_banks_to_d2();
     inst.init(shell::kSampleRate, shell::fx_mem());
     // REC on the bar (SHELL_REC_SNAP, spec 2026-11-07-sampler-records-other-
     // deck-on-the-bar). Without the rings (switch 0) the engine refuses it.

@@ -43,7 +43,8 @@ ROOT_PATTERNS = ["Reset_Handler", "_GLOBAL__sub_I_*", "*_Handler", "*IRQHandler*
 
 _INSN = re.compile(r"^\s*([0-9a-f]+):\s+([a-z][a-z0-9.]*)\s+(.*)$")
 _TARGET = re.compile(r"(?:^|[\s,])([0-9a-f]+) <")
-_LISTED = re.compile(r"\*\(\.text\.([A-Za-z0-9_.$]+)\)")
+# A function marked cold lands in .text.unlikely.<name>.
+_LISTED = re.compile(r"\*\(\.text\.(?:unlikely\.)?([A-Za-z0-9_.$]+)\)")
 _VENEER = re.compile(r"^__(.+)_veneer$")
 
 

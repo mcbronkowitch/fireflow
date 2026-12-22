@@ -231,9 +231,9 @@ ROW_V1, ROW_V2 = 77.3, 89.4
 # per deck (the _A target reads ENGINE_A), while a self-driving row reads its
 # own value.
 #
-# Engine order is the ENG order (control_law.h, reordered 2026-10-28): 0 Synth,
-# 1 Wave, 2 Body, 3 Feed, 4 BBD, 5 Sampler. Word[0] is also the control's resting label on the static
-# plate -- test_static_label_is_the_tables_first_word holds the two together.
+# Engine order is the ENG order (control_law.h, reordered 2026-10-28, ZAP
+# inserted 2026-12-22): 0 Synth, 1 Wave, 2 Body, 3 Feed, 4 Zap, 5 BBD,
+# 6 Sampler. Word[0] is also the control's resting label on the static plate -- test_static_label_is_the_tables_first_word holds the two together.
 #
 # Sources, so a later reader can check each word against the engine rather
 # than against taste: BodyVoice::set_env_times is "exciter length, damping";
@@ -282,17 +282,34 @@ ROW_V1, ROW_V2 = 77.3, 89.4
 # The DAMP row (EDGE's words, spec 2026-08-19 voice-knobs-dpth-edge, 4.3) was
 # removed 2026-08-20 (plan edge-knob-removal) along with the DAMP_A/DAMP_B
 # knobs themselves -- measured and rejected, it did not earn its panel space.
+#
+# ZAP's words (spec 2026-12-22 zap-rhythm-engine, section 6). ATK, DEC and FILT
+# keep their word because they keep their job, taken relative to each stored
+# sound: longer or shorter than it was, darker or thinner than it was. SWEEP is
+# set_resonance, the depth of the pitch envelope that makes a zap a zap; NOISE
+# is set_sub; CLANG is the LANE_SOURCE target, FM depth and ratio together;
+# BANK is the DETUNE knob's eight zones; RAND is the LANE_MOTION target, how far
+# every hit strays from the stored sound. GLTCH is the LINK knob, re-pointed in
+# control_law.h: THIN thins the echo's repeats, and on a ZAP deck the knob cuts
+# up the deck itself instead. SQSH is the LVL knob: it is still the level over
+# its lower three fifths, but the squash above them is what the knob is turned
+# for, and with LVL printed there Bastian did not find it (2026-12-22). The
+# tooltip says which of the two halves the knob is in.
 DYNAMIC_CAPTIONS = [
-    ("MELODY",   "ENGINE",   ("VARY", "VARY",  "VARY",  "VARY",  "VARY",  "SCAN")),
-    ("ATTACK",   "ENGINE",   ("ATK",  "ATK",   "HIT",   "RISE",  "ATK",   "ATK")),
-    ("DECAY",    "ENGINE",   ("DEC",  "DEC",   "DAMP",  "FALL",  "TAIL",  "DEC")),
-    ("RES",      "ENGINE",   ("RES",  "RES",   "CHAR",  "RATIO", "TILT",  "RES")),
-    ("SUB",      "ENGINE",   ("SUB",  "SUB",   "EXCIT", "SUB",   "INPUT", "LEN")),
-    ("FILT",     "ENGINE",   ("FILT", "FILT",  "BRITE", "FILT",  "LOSS",  "FILT")),
-    ("SOURCE",   "ENGINE",   ("TIMB", "FRAME", "MATL",  "BOND",  "DRIVE", "ORG")),
-    ("DETUNE",   "ENGINE",   ("DTUN", "DTUN",  "DTUN",  "SPRD",  "DTUN",  "DTUN")),
-    ("DEPTH",    "ENGINE",   ("DPTH", "DPTH",  "SWAY",  "DPTH",  "RPTS",  "SCAT")),
+    ("MELODY",   "ENGINE",   ("VARY", "VARY",  "VARY",  "VARY",  "VARY",  "VARY",  "SCAN")),
+    ("ATTACK",   "ENGINE",   ("ATK",  "ATK",   "HIT",   "RISE",  "ATK",   "ATK",   "ATK")),
+    ("DECAY",    "ENGINE",   ("DEC",  "DEC",   "DAMP",  "FALL",  "DEC",   "TAIL",  "DEC")),
+    ("RES",      "ENGINE",   ("RES",  "RES",   "CHAR",  "RATIO", "SWEEP", "TILT",  "RES")),
+    ("SUB",      "ENGINE",   ("SUB",  "SUB",   "EXCIT", "SUB",   "NOISE", "INPUT", "LEN")),
+    ("FILT",     "ENGINE",   ("FILT", "FILT",  "BRITE", "FILT",  "FILT",  "LOSS",  "FILT")),
+    ("SOURCE",   "ENGINE",   ("TIMB", "FRAME", "MATL",  "BOND",  "CLANG", "DRIVE", "ORG")),
+    ("DETUNE",   "ENGINE",   ("DTUN", "DTUN",  "DTUN",  "SPRD",  "BANK",  "DTUN",  "DTUN")),
+    ("DEPTH",    "ENGINE",   ("DPTH", "DPTH",  "SWAY",  "DPTH",  "RAND",  "RPTS",  "SCAT")),
+    ("LINK",     "ENGINE",   ("LINK", "LINK",  "LINK",  "LINK",  "GLTCH", "LINK",  "LINK")),
+    ("COMP",     "ENGINE",   ("LVL",  "LVL",   "LVL",   "LVL",   "SQSH",  "LVL",   "LVL")),
 ]
+# The generated header's words[] is this long: one word per ENG slot.
+DYN_WORDS_MAX = 7
 
 
 def dynamic_words(base):
@@ -378,7 +395,7 @@ def part_controls(mir=False):
     # Fireflow.cpp pushParams' kLvlCompSplit/kCompTop).
     out.append(Ctl("COMP", SMKNOB, fx(FX_BOT[3]), ROW_V2, "LVL", "Level / Comp"))
     out.append(Ctl("STEPS", KNOBI, fx(STEPS_X), PLAY_Y, "STPS"))
-    # ENGINE cycles Synth/Wave/Body/Feed/BBD/Sampler (states 0..5); the C++ side
+    # ENGINE cycles Synth/Wave/Body/Feed/Zap/BBD/Sampler (states 0..6); the C++ side
     # (Fireflow.cpp configSwitch/EngineCycleLatch) is the source of truth for
     # the labels, this comment just keeps the panel legend discoverable here.
     # The GRITMODE pad is gone (spec 2026-08-09 hw-control-reduction task 4):
@@ -1255,7 +1272,7 @@ def header():
     L2.append("struct PanelTxt { XY mm; float size; float spacing; unsigned rgb; "
               "unsigned char anchor; const char* str; };")
     L2.append("struct DynCaption { int id; int driverId; int count; "
-              "const char* words[6]; };")
+              f"const char* words[{DYN_WORDS_MAX}]; }};")
     # FfKnob's collar and pointer colour. Two per row so the widget needs no
     # branch for MORPH, the bridge knob that has worn both side colours since
     # the 2026-07-18 faceplate: equal halves draw one solid collar, differing
@@ -1356,7 +1373,7 @@ def header():
     # the target itself for a self-driving pad.
     L2.append("static const DynCaption kDynCaptions[] = {")
     for target, driver, words in DYNAMIC_CAPTIONS:
-        padded = list(words) + [""] * (6 - len(words))
+        padded = list(words) + [""] * (DYN_WORDS_MAX - len(words))
         cells = ", ".join(f'"{w}"' for w in padded)
         for suffix in ("_A", "_B"):
             L2.append(f"    {{{target}{suffix}, {driver}{suffix}, "
@@ -1431,7 +1448,7 @@ def param_range(c):
     if c.kind == LATCH and c.enum in ("REC_A", "REC_B"):
         return ("0.f", "1.f", True)
     if c.kind == LATCH and c.enum in ("ENGINE_A", "ENGINE_B"):
-        return ("0.f", "5.f", True)
+        return ("0.f", "6.f", True)
     raise ValueError("no range rule for %s (%s)" % (c.enum, c.kind))
 
 def layout_hash(entries):

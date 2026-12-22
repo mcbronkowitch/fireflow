@@ -1,5 +1,9 @@
 # ZAP — percussion voice part engine
 
+> **Superseded 2026-12-22** by
+> [`2026-12-22-zap-rhythm-engine-design.md`](2026-12-22-zap-rhythm-engine-design.md).
+> Never built. Its section 10 lists what changed and why.
+
 **Date:** 2026-07-18
 **Status:** design approved (brainstorm with Bastian, 2026-07-18), implementation
 gated on the hardware bench (STRING precedent)

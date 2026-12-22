@@ -161,6 +161,8 @@ CPP_SOURCES = \
 	../engine/parts/part.cpp \
 	../engine/parts/bbd_engine.cpp \
 	../engine/feed/feed_engine.cpp \
+	../engine/zap/zap_engine.cpp \
+	../engine/zap/zap_banks.cpp \
 	../engine/instrument.cpp \
 	../engine/center/center.cpp \
 	../engine/fx/grit.cpp \

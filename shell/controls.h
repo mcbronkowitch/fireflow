@@ -79,9 +79,10 @@ const ControlEntry* find_control(const ControlTable& t, int group, int ch);
 float knob_from_pot(int param, float v);
 
 // The ENGINE knob's BBD position: FireflowHW's isBbdSelected() (host/vcv/src/
-// Fireflow.cpp) is `round(ENGINE) == 4`, and the law maps 4 to ENGINE_BBD.
+// Fireflow.cpp) is `round(ENGINE) == 5`, and the law maps 5 to ENGINE_BBD
+// (4 until ZAP took that slot, 2026-12-22).
 // tests/test_controls_map.cpp holds this against the law, slot by slot.
-inline constexpr int kEngineSlotBbd = 4;
+inline constexpr int kEngineSlotBbd = 5;
 
 // The id a pot writes right now: `alt` while the row's deck has its ENGINE
 // knob on the BBD (FireflowHW's ctlVisible() shows STAGES there, ATTACK on

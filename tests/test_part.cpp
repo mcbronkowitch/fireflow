@@ -372,6 +372,7 @@ TEST_CASE("Part: a STEP deck swapped away and back does not resume its old note"
     const struct { const char* name; EngineId id; } engines[] = {
         { "SYNTH", ENGINE_SYNTH }, { "WAVE", ENGINE_WAVE },
         { "BODY", ENGINE_BODY },   { "FEED", ENGINE_FEED },
+        { "ZAP", ENGINE_ZAP },
     };
     for (const auto& e : engines) {
         SUBCASE(e.name) {
@@ -432,6 +433,7 @@ TEST_CASE("Part: a FLOW deck swapped away and back keeps sounding") {
     const struct { const char* name; EngineId id; } engines[] = {
         { "SYNTH", ENGINE_SYNTH }, { "WAVE", ENGINE_WAVE },
         { "BODY", ENGINE_BODY },   { "FEED", ENGINE_FEED },
+        { "ZAP", ENGINE_ZAP },
     };
     for (const auto& e : engines) {
         SUBCASE(e.name) {
@@ -453,6 +455,7 @@ TEST_CASE("part: engine ids stay patch-stable when BBD is appended") {
     CHECK(ENGINE_BODY == 4);
     CHECK(ENGINE_BBD == 5);
     CHECK(ENGINE_FEED == 6);
+    CHECK(ENGINE_ZAP == 7);
 }
 
 TEST_CASE("part: BODY switches through the existing 4 ms engine fade") {

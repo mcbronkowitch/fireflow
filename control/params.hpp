@@ -379,7 +379,7 @@ inline constexpr ParamRange kParamRange[] = {
     {-1.f, 1.f, false}, // GRIT_A
     {0.f, 1.f, false}, // COMP_A
     {0.f, 16.f, true}, // STEPS_A
-    {0.f, 5.f, true}, // ENGINE_A
+    {0.f, 6.f, true}, // ENGINE_A
     {0.f, 1.f, false}, // DETUNE_A
     {0.f, float(spky::kSongLadderCount - 1), true}, // SONG_A
     {0.f, 1.f, false}, // RATE_B
@@ -399,7 +399,7 @@ inline constexpr ParamRange kParamRange[] = {
     {-1.f, 1.f, false}, // GRIT_B
     {0.f, 1.f, false}, // COMP_B
     {0.f, 16.f, true}, // STEPS_B
-    {0.f, 5.f, true}, // ENGINE_B
+    {0.f, 6.f, true}, // ENGINE_B
     {0.f, 1.f, false}, // DETUNE_B
     {0.f, float(spky::kSongLadderCount - 1), true}, // SONG_B
     {0.f, 1.f, false}, // MORPH
@@ -497,6 +497,6 @@ static_assert(sizeof(kParamRange) / sizeof(kParamRange[0]) == NUM_PARAMS,
 // FNV-1a 32 over every param's name, range and snap flag, in ParamId
 // order (gen_panel.py layout_hash). A saved snapshot is ignored when
 // this changes.
-inline constexpr uint32_t kParamLayoutHash = 0xF31D4D5Bu;
+inline constexpr uint32_t kParamLayoutHash = 0x4E15A559u;
 
 } // namespace ffctl

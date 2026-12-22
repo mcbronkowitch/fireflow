@@ -15,10 +15,14 @@ ProbeSwap spky::probe_swap = {0, -1, 0, 0, 0, 0};
 static_assert(ModLane::kTickInterval == SynthEngine::kCtrlInterval,
               "mod tick interval must equal the engine control raster");
 
+// See part.h: out of line and cold so it is compiled for size, once.
+__attribute__((cold)) Part::Part() = default;
+
 void Part::init(float sample_rate, uint32_t seed_base,
                 float* echo_l, float* echo_r,
                 SampleBuffer::Frame* sampler_mem, size_t sampler_frames,
-                float* bbd_l, float* bbd_r) {
+                float* bbd_l, float* bbd_r,
+                float* zap_mem, size_t zap_cells) {
     _sr = sample_rate;
     _seed_base = seed_base;
     _new_ctr = 0;
@@ -34,6 +38,9 @@ void Part::init(float sample_rate, uint32_t seed_base,
     _bbd.init_buffers(bbd_l, bbd_r, BbdEngine::kCells);
     _feed.set_seed(seed_base ^ 0x46454544u);    // "FEED", distinct individual
     _feed.init(sample_rate);
+    _zap.set_seed(seed_base ^ 0x5A415021u);     // "ZAP!"
+    _zap.init_buffers(zap_mem, zap_cells);      // before init
+    _zap.init(sample_rate);
     _sampler.set_seed(seed_base ^ 0x5A11E20Du);
     _pull_rng.seed(seed_base ^ 0x50554C4Cu);   // 'PULL'
     _sampler.set_memory(sampler_mem, sampler_frames);
@@ -516,7 +523,9 @@ void Part::_control_tick() {
     // PULL, leader side. Taken here rather than after the flatten because the
     // flatten is a sampler-only collapse and a sampler publishes nothing
     // anyway -- reading before it keeps the two concerns separate.
-    _chord_pc = _note_deck() ? pc_mask12(chord, nch) : 0;
+    // A ZAP deck publishes none either: most of its notes are not heard as
+    // notes, so it has no harmony to offer the other deck.
+    _chord_pc = (_note_deck() && _engine_id != ENGINE_ZAP) ? pc_mask12(chord, nch) : 0;
     nch = _flatten_for_sampler(chord, nch);
     _engine->set_chord(chord, nch);
 
@@ -665,6 +674,11 @@ void Part::_fire_trigger() {
                                 pg_metric_weight(slot));
     }
     if (_engine_id == ENGINE_BBD) _bbd.latch_clock();
+    if (_engine_id == ENGINE_ZAP) {
+        // Which sound this hit is: the step and the phrase value it holds.
+        _zap.set_step(_mod.pitch_cur_step(), _mod.pitch_phrase_value());
+        _zap.set_step_clock(_mod.pitch_step_samples());
+    }
     float chord[ChordBuilder::kMaxNotes];
     // build() unconditionally, for the same state reason as apply() in
     // _control_tick.

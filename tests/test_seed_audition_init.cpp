@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "instrument.h"
+#include "control/control_law.h"
 #include "fx/flux.h"
 #include "mod/divisions.h"
 #include "mod/song_ladder.h"
@@ -187,8 +188,9 @@ TEST_CASE("Seed audition dispatcher routes generated STAGES by generated engine"
     std::array<float, spkyvcv::NUM_PARAMS> snapshot{};
     std::copy(std::begin(spkyvcv::kInitParamDefaults),
               std::end(spkyvcv::kInitParamDefaults), snapshot.begin());
-    snapshot[spkyvcv::ENGINE_A] = 4.f;  // BBD
-    snapshot[spkyvcv::ENGINE_B] = 5.f;  // SAMPLER (non-BBD, unquantized pitch)
+    // ENG slots as control_law.h maps them since 2026-12-22 (ZAP took 4).
+    snapshot[spkyvcv::ENGINE_A] = 5.f;  // BBD
+    snapshot[spkyvcv::ENGINE_B] = 6.f;  // SAMPLER (non-BBD, unquantized pitch)
     snapshot[spkyvcv::STAGES_A] = 0.8125f;
     snapshot[spkyvcv::STAGES_B] = 0.9375f;
     snapshot[spkyvcv::TUNE_A] = 0.5f;
@@ -224,6 +226,50 @@ TEST_CASE("Seed audition dispatcher routes generated STAGES by generated engine"
     // and the full mechanism trace.
     CHECK(inst.pitch_cv(spky::PART_A) == doctest::Approx(0.8125f));
     CHECK(inst.pitch_cv(spky::PART_B) == doctest::Approx(0.5f));
+}
+
+TEST_CASE("Seed audition dispatcher maps every ENG slot as the control law does")
+{
+    // bench/audition/init_patch.cpp carries its own copy of the ENG-slot
+    // remap (control/control_law.h holds the other). The two are held
+    // together here, slot by slot, on deck A with deck B left on the factory
+    // patch's WAVE: a slot the copy has no arm for falls through to SAMPLER
+    // in silence. ZAP took slot 4 on 2026-12-22.
+    const spky::EngineId want[7] = {
+        spky::ENGINE_SYNTH, spky::ENGINE_WAVE, spky::ENGINE_BODY, spky::ENGINE_FEED,
+        spky::ENGINE_ZAP, spky::ENGINE_BBD, spky::ENGINE_SAMPLER};
+    REQUIRE(ffctl::kParamRange[ffctl::ENGINE_A].hi == 6.f);
+    REQUIRE(int(spkyvcv::NUM_PARAMS) == int(ffctl::NUM_PARAMS));
+    REQUIRE(int(spkyvcv::ENGINE_A) == int(ffctl::ENGINE_A));
+    for(int slot = 0; slot < 7; ++slot)
+    {
+        CAPTURE(slot);
+        std::array<float, spkyvcv::NUM_PARAMS> snapshot{};
+        std::copy(std::begin(spkyvcv::kInitParamDefaults),
+                  std::end(spkyvcv::kInitParamDefaults), snapshot.begin());
+        snapshot[spkyvcv::ENGINE_A] = static_cast<float>(slot);
+
+        spky::Instrument inst;
+        inst.init(48000.f);
+        audition::apply_init_patch(inst, snapshot.data());
+        float l = 0.f, r = 0.f;
+        for(int i = 0; i < 4000; ++i)
+            inst.process(nullptr, nullptr, &l, &r, 1);
+        CHECK(inst.engine_id(spky::PART_A) == want[slot]);
+
+        // The law itself, asked the same question.
+        spky::Instrument ref;
+        ref.init(48000.f);
+        control::ControlLaw law;
+        law.on_restore();
+        float il[96] = {}, ir[96] = {}, ol[96], orr[96];
+        for(int b = 0; b < 48; ++b)
+        {
+            law.tick(snapshot.data(), control::Options{}, ref);
+            ref.process(il, ir, ol, orr, 96);
+        }
+        CHECK(ref.engine_id(spky::PART_A) == want[slot]);
+    }
 }
 
 TEST_CASE("Seed audition pushes ROOT per deck and WOBL from the snapshot")

@@ -320,7 +320,7 @@ TEST_CASE("law: re-push in fade-out is not a press") {
     law.on_restore();
     float k[NUM_PARAMS];
     for (int i = 0; i < NUM_PARAMS; ++i) k[i] = kInitParamDefaults[i];
-    k[ENGINE_A] = 5.f;                                 // knob slot 5 = SAMPLER
+    k[ENGINE_A] = 6.f;                                 // knob slot 6 = SAMPLER
     k[REC_A] = 0.f;
     control::Options opt{};
     float il[96], ir[96], ol[96], orr[96];

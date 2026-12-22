@@ -86,6 +86,10 @@ constexpr float kSlewMaxS = 0.5f;
 
 }  // namespace
 
+// init and init_buffers are cold: boot only (Part::init), so compiled for size
+// -- 1496 -> 572 B of the firmware's SRAM_EXEC together (ARM GCC 10.2,
+// 2026-12-22, when ZAP needed the room).
+__attribute__((cold))
 void BbdEngine::init(float sample_rate) {
     _recompute_clean = false;
     _sr = sample_rate > 0.f ? sample_rate : 48000.f;
@@ -123,6 +127,7 @@ void BbdEngine::init(float sample_rate) {
     _apply_freeze();
 }
 
+__attribute__((cold))
 void BbdEngine::init_buffers(float* l, float* r, size_t cells) {
     _recompute_clean = false;
     _buf_ok = (l != nullptr && r != nullptr && cells > 0);

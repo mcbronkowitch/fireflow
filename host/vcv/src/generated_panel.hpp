@@ -6,7 +6,7 @@ enum WidgetKind { WK_BIGKNOB, WK_KNOBC, WK_SMKNOB, WK_KNOBI, WK_SW2, WK_LATCH, W
 struct PanelCtl { int id; WidgetKind kind; XY mm; const char* label; XY lbl; unsigned char anchor; float lblSize; unsigned lblRgb; const char* tip; };
 // anchor: 0 = middle, 1 = start (left-aligned), 2 = end (right-aligned)
 struct PanelTxt { XY mm; float size; float spacing; unsigned rgb; unsigned char anchor; const char* str; };
-struct DynCaption { int id; int driverId; int count; const char* words[6]; };
+struct DynCaption { int id; int driverId; int count; const char* words[7]; };
 struct FfAccent { unsigned rgbA, rgbB; };
 static constexpr unsigned kFfKnobCap = 0x252721;
 static constexpr unsigned kFfKnobRim = 0x3A3D36;
@@ -456,24 +456,28 @@ static const ModTarget kModLayer[] = {
     {TIDE, MODD_TIDE, 2, 1, 2, "TIDE mod depth (left of noon: S&H, right: continuous)"},
 };
 static const DynCaption kDynCaptions[] = {
-    {MELODY_A, ENGINE_A, 6, {"VARY", "VARY", "VARY", "VARY", "VARY", "SCAN"}},
-    {MELODY_B, ENGINE_B, 6, {"VARY", "VARY", "VARY", "VARY", "VARY", "SCAN"}},
-    {ATTACK_A, ENGINE_A, 6, {"ATK", "ATK", "HIT", "RISE", "ATK", "ATK"}},
-    {ATTACK_B, ENGINE_B, 6, {"ATK", "ATK", "HIT", "RISE", "ATK", "ATK"}},
-    {DECAY_A, ENGINE_A, 6, {"DEC", "DEC", "DAMP", "FALL", "TAIL", "DEC"}},
-    {DECAY_B, ENGINE_B, 6, {"DEC", "DEC", "DAMP", "FALL", "TAIL", "DEC"}},
-    {RES_A, ENGINE_A, 6, {"RES", "RES", "CHAR", "RATIO", "TILT", "RES"}},
-    {RES_B, ENGINE_B, 6, {"RES", "RES", "CHAR", "RATIO", "TILT", "RES"}},
-    {SUB_A, ENGINE_A, 6, {"SUB", "SUB", "EXCIT", "SUB", "INPUT", "LEN"}},
-    {SUB_B, ENGINE_B, 6, {"SUB", "SUB", "EXCIT", "SUB", "INPUT", "LEN"}},
-    {FILT_A, ENGINE_A, 6, {"FILT", "FILT", "BRITE", "FILT", "LOSS", "FILT"}},
-    {FILT_B, ENGINE_B, 6, {"FILT", "FILT", "BRITE", "FILT", "LOSS", "FILT"}},
-    {SOURCE_A, ENGINE_A, 6, {"TIMB", "FRAME", "MATL", "BOND", "DRIVE", "ORG"}},
-    {SOURCE_B, ENGINE_B, 6, {"TIMB", "FRAME", "MATL", "BOND", "DRIVE", "ORG"}},
-    {DETUNE_A, ENGINE_A, 6, {"DTUN", "DTUN", "DTUN", "SPRD", "DTUN", "DTUN"}},
-    {DETUNE_B, ENGINE_B, 6, {"DTUN", "DTUN", "DTUN", "SPRD", "DTUN", "DTUN"}},
-    {DEPTH_A, ENGINE_A, 6, {"DPTH", "DPTH", "SWAY", "DPTH", "RPTS", "SCAT"}},
-    {DEPTH_B, ENGINE_B, 6, {"DPTH", "DPTH", "SWAY", "DPTH", "RPTS", "SCAT"}},
+    {MELODY_A, ENGINE_A, 7, {"VARY", "VARY", "VARY", "VARY", "VARY", "VARY", "SCAN"}},
+    {MELODY_B, ENGINE_B, 7, {"VARY", "VARY", "VARY", "VARY", "VARY", "VARY", "SCAN"}},
+    {ATTACK_A, ENGINE_A, 7, {"ATK", "ATK", "HIT", "RISE", "ATK", "ATK", "ATK"}},
+    {ATTACK_B, ENGINE_B, 7, {"ATK", "ATK", "HIT", "RISE", "ATK", "ATK", "ATK"}},
+    {DECAY_A, ENGINE_A, 7, {"DEC", "DEC", "DAMP", "FALL", "DEC", "TAIL", "DEC"}},
+    {DECAY_B, ENGINE_B, 7, {"DEC", "DEC", "DAMP", "FALL", "DEC", "TAIL", "DEC"}},
+    {RES_A, ENGINE_A, 7, {"RES", "RES", "CHAR", "RATIO", "SWEEP", "TILT", "RES"}},
+    {RES_B, ENGINE_B, 7, {"RES", "RES", "CHAR", "RATIO", "SWEEP", "TILT", "RES"}},
+    {SUB_A, ENGINE_A, 7, {"SUB", "SUB", "EXCIT", "SUB", "NOISE", "INPUT", "LEN"}},
+    {SUB_B, ENGINE_B, 7, {"SUB", "SUB", "EXCIT", "SUB", "NOISE", "INPUT", "LEN"}},
+    {FILT_A, ENGINE_A, 7, {"FILT", "FILT", "BRITE", "FILT", "FILT", "LOSS", "FILT"}},
+    {FILT_B, ENGINE_B, 7, {"FILT", "FILT", "BRITE", "FILT", "FILT", "LOSS", "FILT"}},
+    {SOURCE_A, ENGINE_A, 7, {"TIMB", "FRAME", "MATL", "BOND", "CLANG", "DRIVE", "ORG"}},
+    {SOURCE_B, ENGINE_B, 7, {"TIMB", "FRAME", "MATL", "BOND", "CLANG", "DRIVE", "ORG"}},
+    {DETUNE_A, ENGINE_A, 7, {"DTUN", "DTUN", "DTUN", "SPRD", "BANK", "DTUN", "DTUN"}},
+    {DETUNE_B, ENGINE_B, 7, {"DTUN", "DTUN", "DTUN", "SPRD", "BANK", "DTUN", "DTUN"}},
+    {DEPTH_A, ENGINE_A, 7, {"DPTH", "DPTH", "SWAY", "DPTH", "RAND", "RPTS", "SCAT"}},
+    {DEPTH_B, ENGINE_B, 7, {"DPTH", "DPTH", "SWAY", "DPTH", "RAND", "RPTS", "SCAT"}},
+    {LINK_A, ENGINE_A, 7, {"LINK", "LINK", "LINK", "LINK", "GLTCH", "LINK", "LINK"}},
+    {LINK_B, ENGINE_B, 7, {"LINK", "LINK", "LINK", "LINK", "GLTCH", "LINK", "LINK"}},
+    {COMP_A, ENGINE_A, 7, {"LVL", "LVL", "LVL", "LVL", "SQSH", "LVL", "LVL"}},
+    {COMP_B, ENGINE_B, 7, {"LVL", "LVL", "LVL", "LVL", "SQSH", "LVL", "LVL"}},
 };
 static const PanelTxt kPanelTexts[] = {
     {{39.500f, 36.100f}, 5.00f, 0.00f, 0x2E6355, 0, "A"},

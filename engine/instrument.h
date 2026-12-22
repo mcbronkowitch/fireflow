@@ -31,6 +31,12 @@ struct FxMem {
     // nullptr -> that deck's BBD engine runs silent.
     //
     float* bbd[PART_COUNT][2] = {};
+    // The ZAP part engine's GLTCH ring, one block of zap_cells floats per deck,
+    // a power of two (zap_cfg::kGlitchCells is what the hosts pass, 256 KB).
+    // SDRAM on the Seed. nullptr -> GLTCH does nothing on that deck; ZAP
+    // itself plays.
+    float* zap[PART_COUNT] = {};
+    size_t zap_cells = 0;
     // The REC snap's ring per part (spec 2026-11-07-sampler-records-other-
     // deck-on-the-bar §4.2): the deck's last input frames, which the delayed
     // writer records from. nullptr -> no ring, and the snap stays off.
@@ -256,6 +262,10 @@ public:
     void set_grit_mix(int p, float n)              { _parts[p].fx().set_grit_mix(n); }
     void set_link(int p, float n)   { _parts[p].fx().set_link(n); }
     void set_comp(int p, float n)                  { _parts[p].fx().set_comp(n); }
+    // ZAP's own two stages (spec 2026-12-22 section 7). The control law
+    // re-points LINK and LVL's upper zone at them on a ZAP deck.
+    void set_zap_glitch(int p, float n)            { _parts[p].zap().set_glitch(n); }
+    void set_zap_squash(int p, float n)            { _parts[p].zap().set_squash(n); }
     // Observer only, for tests (spec 2026-08-09 hw-control-reduction task 4
     // review): whether a host's bipolar-GRIT sign/mix mapping actually
     // reached the engine the way it claims to, not just whether the host

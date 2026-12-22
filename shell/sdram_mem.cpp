@@ -20,6 +20,9 @@ float DSY_SDRAM_BSS g_echo[spky::PART_COUNT][2][spky::Flux::kMaxSamples];
 // 2 x 2 x 8192 Floats = 128 KB.
 float DSY_SDRAM_BSS g_bbd[spky::PART_COUNT][2][spky::BbdEngine::kCells];
 
+// The ZAP part engine's GLTCH ring, one block of 256 KB per deck.
+float DSY_SDRAM_BSS g_zap[spky::PART_COUNT][spky::zap_cfg::kGlitchCells];
+
 // Der Textur-Deck-Aufnahmepuffer, ein Stereo-Frame-Feld pro Part. Der
 // groesste Posten der Firmware ueberhaupt: 32,3 MB. Bleibt er nullptr,
 // laeuft der Sampler des Parts still -- was ein Host verdient, der ihn
@@ -89,11 +92,13 @@ const spky::FxMem& fx_mem()
             g_mem.echo[p][1] = g_echo[p][1];
             g_mem.bbd[p][0]  = g_bbd[p][0];
             g_mem.bbd[p][1]  = g_bbd[p][1];
+            g_mem.zap[p]     = g_zap[p];
             g_mem.sampler_buf[p] = g_sampler[p];
 #if SHELL_REC_SNAP
             g_mem.rec_ring[p] = g_rec_ring[p];
 #endif
         }
+        g_mem.zap_cells = spky::zap_cfg::kGlitchCells;
         g_mem.sampler_frames = kSamplerFrames;
 #if SHELL_REC_SNAP
         g_mem.rec_ring_frames = kRecRingFrames;

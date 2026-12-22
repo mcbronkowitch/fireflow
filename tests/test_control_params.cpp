@@ -61,7 +61,7 @@ TEST_CASE("params: ranges are configControls()'s") {
     is(MELODY_A, -1.f, 1.f, false); is(GRIT_B, -1.f, 1.f, false);
     is(SCALE, 0.f, 12.f, true);    is(SONG_A, 0.f, 13.f, true);
     is(FLUXRATE_B, 0.f, 11.f, true); is(STEPS_A, 0.f, 16.f, true);
-    is(ENGINE_B, 0.f, 5.f, true);  is(REC_A, 0.f, 1.f, true);
+    is(ENGINE_B, 0.f, 6.f, true);  is(REC_A, 0.f, 1.f, true);
     is(MODBTN, 0.f, 1.f, true);    is(MODD_RATE_A, -1.f, 1.f, false);
     is(TEMPO, 0.f, 1.f, false);    is(DRIFT, 0.f, 1.f, false);
     is(ROOT_A, 0.f, 11.f, true);   is(ROOT_B, 0.f, 11.f, true);

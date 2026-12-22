@@ -38,6 +38,9 @@ float DSY_SDRAM_BSS g_echo[spky::PART_COUNT][2][spky::Flux::kMaxSamples];
 // storage above: 2 x 2 x 8192 floats = 128 KB.
 float DSY_SDRAM_BSS g_bbd[2][2][spky::BbdEngine::kCells];
 
+// The ZAP part engine's GLTCH ring, one block of 256 KB per deck.
+float DSY_SDRAM_BSS g_zap[2][spky::zap_cfg::kGlitchCells];
+
 float g_input[kBlock];
 bool  g_input_ready = false;
 
@@ -67,7 +70,9 @@ const spky::FxMem& fx_mem()
             g_mem.echo[p][1] = g_echo[p][1];
             g_mem.bbd[p][0] = g_bbd[p][0];
             g_mem.bbd[p][1] = g_bbd[p][1];
+            g_mem.zap[p] = g_zap[p];
         }
+        g_mem.zap_cells = spky::zap_cfg::kGlitchCells;
         g_mem.reverb = &g_rev_sram;
         // Injected for every Instrument the bench builds, not just the
         // sampler rows. Costs the synth rows nothing in the measured window:

@@ -49,6 +49,7 @@ SECTIONS
     *(.text._ZN4spky6VoiceTINS_8MorphOscEE7processERfS3_)              /* 1948 */
     *(.text._ZN4spky9BbdEngine7processERfS1_)                          /* 1814 */
     *(.text._ZN4spky10FeedEngine7processERfS1_)                        /* 1670 */
+    *(.text._ZN4spky9ZapEngine7processERfS1_)                          /* 2180, voice, GLTCH and SQSH inlined */
     *(.text._ZN4spky6VoiceTINS_5WtOscEE7processERfS3_)                 /* 2004 */
     *(.text._ZN4spky4Flux7processERfS1_)                               /* 1660 */
     *(.text._ZN4spky7BbdLine7ProcessEf)                                /* 1520 */
@@ -92,6 +93,15 @@ SECTIONS
     *(.text._ZN4spky6VoiceTINS_5WtOscEE11_apply_freqEv)                /* 1958 */
     *(.text._ZN4spky12SynthEngineTINS_6VoiceTINS_5WtOscEEEE15_update_controlEv) /* 1340 */
     *(.text._ZN4spky10FeedEngine13_control_tickEv)                     /* 1292 */
+    /* ZAP, added 2026-12-22. Its strike is here for room in SRAM_EXEC, not for
+       speed: the take images have none left (reva_play_takes_stress), and a
+       hit is on the audio path, so it may not go to QSPI. */
+    *(.text._ZN4spky9ZapEngine11set_targetsEPKff)                      /*  212, from Part::_control_tick */
+    *(.text._ZN4spky9ZapEngine9set_chordEPKfi)                         /*  220, from Part::_control_tick */
+    *(.text.unlikely._ZN4spky9ZapEngine10_dj_updateEv)                 /*  356 */
+    *(.text.unlikely._ZN4spky9ZapEngine7_strikeEf)                     /* 1250 */
+    *(.text.unlikely._ZN4spky9ZapGlitch3hitEi)                         /*  924 */
+    *(.text.unlikely._ZN4spky9zap_fenceEiRNS_8ZapSoundE)               /*  828 */
 
     /* The link stamp (itcm_load.cpp): this build's copy, carried to ITCM in
        shell-qspi.bin and compared after the copy with the one in SRAM. */

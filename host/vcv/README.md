@@ -99,7 +99,7 @@ repurposed entirely — see the Sampler controls table below.
 
 Each part has one physical **SOURCE** control. Its live caption follows the
 selected ENG — see [Engine-dependent captions](#engine-dependent-captions)
-below for the full table across all five engines. SOURCE-lane modulation
+below for the full table across all seven engines. SOURCE-lane modulation
 moves the selected source around the knob's base value.
 
 Each part also has one physical **DETUNE** knob, independent of SOURCE
@@ -163,21 +163,23 @@ and ROOT_B side by side at y = 78, WOBL under the right one at y = 104.5); on
 
 ## Engine-dependent captions
 
-Nine controls change their caption with the deck's `ENG`. The words live in
+Eleven controls change their caption with the deck's `ENG`. The words live in
 `DYNAMIC_CAPTIONS` in `res/gen_panel.py` and reach both the SVG and Rack from
 there — the C++ holds no caption word at all.
 
-| Control | Synth | Sampler | Wave | Body | BBD | Feed |
-|---|---|---|---|---|---|---|
-| MELODY | `VARY` | `SCAN` | `VARY` | `VARY` | `VARY` | `VARY` |
-| ATTACK | `ATK` | `ATK` | `ATK` | `HIT` | — (`BEND` occupies the slot) | `RISE` |
-| DECAY | `DEC` | `DEC` | `DEC` | `DAMP` | `TAIL` | `FALL` |
-| RES | `RES` | `RES` | `RES` | `CHAR` | `TILT` | `RATIO` |
-| SUB | `SUB` | `LEN` | `SUB` | `EXCIT` | `INPUT` | `SUB` |
-| FILT | `FILT` | `FILT` | `FILT` | `BRITE` | `LOSS` | `BRITE` |
-| SOURCE | `TIMB` | `ORG` | `FRAME` | `MATL` | `DRIVE` | `BOND` |
-| DETUNE | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `SPRD` |
-| DEPTH | `DPTH` | `SCAT` | `DPTH` | `SWAY` | `RPTS` | `DPTH` |
+| Control | Synth | Sampler | Wave | Body | BBD | Feed | Zap |
+|---|---|---|---|---|---|---|---|
+| MELODY | `VARY` | `SCAN` | `VARY` | `VARY` | `VARY` | `VARY` | `VARY` |
+| ATTACK | `ATK` | `ATK` | `ATK` | `HIT` | — (`BEND` occupies the slot) | `RISE` | `ATK` |
+| DECAY | `DEC` | `DEC` | `DEC` | `DAMP` | `TAIL` | `FALL` | `DEC` |
+| RES | `RES` | `RES` | `RES` | `CHAR` | `TILT` | `RATIO` | `SWEEP` |
+| SUB | `SUB` | `LEN` | `SUB` | `EXCIT` | `INPUT` | `SUB` | `NOISE` |
+| FILT | `FILT` | `FILT` | `FILT` | `BRITE` | `LOSS` | `FILT` | `FILT` |
+| SOURCE | `TIMB` | `ORG` | `FRAME` | `MATL` | `DRIVE` | `BOND` | `CLANG` |
+| DETUNE | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `SPRD` | `BANK` |
+| DEPTH | `DPTH` | `SCAT` | `DPTH` | `SWAY` | `RPTS` | `DPTH` | `RAND` |
+| LINK | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `GLTCH` |
+| COMP | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `SQSH` |
 
 DETUNE joined the table with FEED (spec 2026-08-18). It had been a fixed
 `DTUN` plate, and on a FEED deck a fixed plate would lie: there the knob is
@@ -189,7 +191,8 @@ DEPTH is the base of `LANE_MOTION`, the lane every engine already reads as
 something (spec 2026-08-19 voice-knobs-dpth-edge): stereo width and per-voice
 drift on Synth/Wave, drift alone on Body (`SWAY`), grain spawn-position and
 spawn-interval jitter on the Sampler (`SCAT`), the feedback amount on the BBD
-(`RPTS`), and the FM index on Feed. The host never wrote this base at all
+(`RPTS`), the FM index on Feed, and how far every hit strays from its stored
+sound on Zap (`RAND`). The host never wrote this base at all
 until 2026-08-18, when Feed's `DPTH` knob reached it through a per-engine
 ternary that left the other five pinned to Part's compiled-in `0.5`; this
 pulls the ternary so DPTH reaches all six. The knob's init default stays
@@ -205,6 +208,12 @@ filter" (spec 2026-08-19 voice-knobs-dpth-edge, §4), shipped alongside DEPTH
 earn its panel space (plan `2026-08-20-edge-knob-removal`; the
 measurements are in the repo root's `docs/by-ear-decisions.md`). The knob
 slot is free space by decision, not re-flowed.
+
+On a **Zap** deck two more knobs change their job (spec 2026-12-22
+zap-rhythm-engine, §7). LINK is `GLTCH`: it cuts the deck itself into repeats
+instead of thinning the echo's. LVL is `SQSH`: it stays the level over its lower
+three fifths; above that it is a squash compressor on the hits instead of the
+glue compressor after the echo. The tooltip names the half the knob is in.
 
 GRIT itself is bipolar (spec 2026-08-09 hw-control-reduction task 4): there is
 no separate mode pad any more. The knob's sign picks the mode -- left of

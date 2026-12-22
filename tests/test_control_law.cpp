@@ -57,18 +57,91 @@ TEST_CASE("law: GRIT dead zone, sign picks the mode; FLUX on above 1e-4") {
 
 TEST_CASE("law: ENGINE remap, test tone only on the sampler slot") {
     Rig r;
-    const float want[6] = {float(spky::ENGINE_SYNTH), float(spky::ENGINE_WAVE),
+    // ENG order since 2026-12-22: ZAP took slot 4, BBD and Sampler moved up.
+    const float want[7] = {float(spky::ENGINE_SYNTH), float(spky::ENGINE_WAVE),
                            float(spky::ENGINE_BODY), float(spky::ENGINE_FEED),
-                           float(spky::ENGINE_BBD), float(spky::ENGINE_SAMPLER)};
-    for (int e = 0; e < 6; ++e) {
+                           float(spky::ENGINE_ZAP), float(spky::ENGINE_BBD),
+                           float(spky::ENGINE_SAMPLER)};
+    // The knob's own range ends on the last slot: no slot without a snap.
+    REQUIRE(kParamRange[ENGINE_A].hi == 6.f);
+    REQUIRE(kParamRange[ENGINE_B].hi == 6.f);
+    for (int e = 0; e < 7; ++e) {
         r.k[ENGINE_A] = float(e); r.tick();
         CHECK(r.inst.last("set_engine", 0) == want[e]);
     }
     r.opt.deck[0].test_tone = true;
-    r.k[ENGINE_A] = 5.f; r.tick();
+    r.k[ENGINE_A] = 6.f; r.tick();
     CHECK(r.inst.last("set_engine", 0) == float(spky::ENGINE_TEST_TONE));
+    // The test tone overrides the Sampler slot only: the BBD keeps its engine.
+    r.k[ENGINE_A] = 5.f; r.tick();
+    CHECK(r.inst.last("set_engine", 0) == float(spky::ENGINE_BBD));
     r.k[ENGINE_A] = 0.f; r.tick();
     CHECK(r.inst.last("set_engine", 0) == float(spky::ENGINE_SYNTH));
+}
+
+TEST_CASE("law: on a ZAP deck LINK is GLTCH and LVL's upper zone is SQSH") {
+    for (int d = 0; d < 2; ++d) {
+        CAPTURE(d);
+        Rig r;
+        r.k[d ? ENGINE_B : ENGINE_A] = 4.f; r.tick();
+        CHECK(r.inst.last("set_engine", d) == float(spky::ENGINE_ZAP));
+        REQUIRE(r.inst.engine_id(d) == spky::ENGINE_ZAP);
+        r.k[d ? LINK_B : LINK_A] = 0.7f; r.k[d ? COMP_B : COMP_A] = 0.8f; r.tick();
+        CHECK(r.inst.last("set_zap_glitch", d) == doctest::Approx(0.7f));
+        CHECK(r.inst.last("set_link", d) == 0.f);
+        CHECK(r.inst.last("set_zap_squash", d) == doctest::Approx(0.5f));
+        CHECK(r.inst.last("set_comp", d) == 0.f);
+        CHECK(r.inst.last("set_part_level", d) == 1.f);
+        r.k[d ? COMP_B : COMP_A] = 0.3f; r.tick();
+        CHECK(r.inst.last("set_zap_squash", d) == 0.f);
+        CHECK(r.inst.last("set_part_level", d) == doctest::Approx(0.5f));
+        // Leaving ZAP gives both knobs their normal job back.
+        r.k[d ? COMP_B : COMP_A] = 0.8f; r.k[d ? ENGINE_B : ENGINE_A] = 0.f;
+        r.tick(); r.tick();
+        CHECK(r.inst.last("set_link", d) == doctest::Approx(0.7f));
+        CHECK(r.inst.last("set_zap_glitch", d) == 0.f);
+        CHECK(r.inst.last("set_comp", d) == doctest::Approx(0.7f * std::pow(0.5f, 0.6f)));
+        CHECK(r.inst.last("set_zap_squash", d) == 0.f);
+    }
+}
+
+TEST_CASE("law: ZAP re-points no lane base and takes the squared DETUNE") {
+    // The control map of the ZAP spec (section 6): CLANG is LANE_SOURCE from
+    // the SOURCE knob, RAND is LANE_MOTION from DPTH, SIZE stays at the
+    // neutral 0.5 (it modulates FILT inside the engine), and BANK goes through
+    // set_voice_detune squared like every note engine but FEED. Neither of
+    // the two LANE_SIZE re-points (Sampler: SUB, FEED: DETUNE) may fire.
+    const std::string size   = "set_target_base/" + std::to_string(int(spky::LANE_SIZE));
+    const std::string source = "set_target_base/" + std::to_string(int(spky::LANE_SOURCE));
+    const std::string motion = "set_target_base/" + std::to_string(int(spky::LANE_MOTION));
+    const std::string pitch  = "set_target_base/" + std::to_string(int(spky::LANE_PITCH));
+    for (int deck = 0; deck < 2; ++deck) {
+        INFO("deck " << deck);
+        Rig r;
+        const int eng    = deck ? ENGINE_B : ENGINE_A;
+        const int detune = deck ? DETUNE_B : DETUNE_A;
+        const int sub    = deck ? SUB_B : SUB_A;
+        const int src    = deck ? SOURCE_B : SOURCE_A;
+        const int depth  = deck ? DEPTH_B : DEPTH_A;
+        const int stages = deck ? STAGES_B : STAGES_A;
+        r.k[eng] = 4.f; r.tick();                  // asks for ZAP
+        CHECK(r.inst.last("set_engine", deck) == float(spky::ENGINE_ZAP));
+        REQUIRE(r.inst.engine_id(deck) == spky::ENGINE_ZAP);
+        // Five values that differ from each other, from 0.5 and from their
+        // squares, so each check below names exactly one source.
+        r.k[detune] = 0.6f; r.k[sub] = 0.3f; r.k[src] = 0.8f; r.k[depth] = 0.2f;
+        r.k[stages] = 0.9f;
+        r.tick();                                  // the deck reads ZAP now
+        CHECK(r.inst.last(size, deck) == 0.5f);
+        CHECK(r.inst.last(source, deck) == doctest::Approx(0.8f));
+        CHECK(r.inst.last(motion, deck) == doctest::Approx(0.2f));
+        CHECK(r.inst.last(pitch, deck) == 0.5f);   // STAGES is the BBD's alone
+        CHECK(r.inst.index("set_voice_detune", deck) >= 0);
+        CHECK(r.inst.last("set_voice_detune", deck) == doctest::Approx(0.36f));
+        CHECK(r.inst.last("set_variation", deck)
+              == doctest::Approx(r.k[deck ? MELODY_B : MELODY_A]));
+        CHECK(r.inst.count("sampler_scan") == 0);
+    }
 }
 
 TEST_CASE("law: DETUNE squared, skipped on FEED; SPREAD raw on FEED") {
@@ -209,10 +282,10 @@ TEST_CASE("law: engine-backed depths go to the Part, host ones never do") {
 
 TEST_CASE("law: BBD edge fires once per genuine entry, never on restore") {
     Rig r;
-    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 4.f;
+    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 5.f;
     CHECK_FALSE(r.tick().bbd_edge[0]);                // restore seeded it
     r.inst.eng[0] = spky::ENGINE_SYNTH; r.k[ENGINE_A] = 0.f; r.tick();
-    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 4.f;
+    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 5.f;
     control::Events ev = r.tick();
     CHECK(ev.bbd_edge[0]);
     CHECK(ev.bbd_part[0]);            // the level, not only the edge
@@ -225,7 +298,7 @@ TEST_CASE("law: BBD edge fires once per genuine entry, never on restore") {
 
 TEST_CASE("law: sampler_part follows the running engine") {
     Rig r;
-    r.k[ENGINE_A] = 5.f;                         // knob slot 5 = SAMPLER (control_law.h)
+    r.k[ENGINE_A] = 6.f;                         // knob slot 6 = SAMPLER (control_law.h)
     control::Events ev = r.tick();
     CHECK(ev.sampler_part[0]);
     CHECK_FALSE(ev.sampler_part[1]);
@@ -272,11 +345,11 @@ TEST_CASE("law: on_reset re-arms song and drift but not the BBD edge") {
     CHECK(r.inst.count("new_phrase") == 0);
     r.inst.eng[0] = spky::ENGINE_SYNTH; r.k[ENGINE_A] = 0.f; r.tick();
     r.law.on_reset();
-    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 4.f;
+    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 5.f;
     CHECK(r.tick().bbd_edge[0]);                      // still armed: fires
     r.inst.eng[0] = spky::ENGINE_SYNTH; r.k[ENGINE_A] = 0.f; r.tick();
     r.law.on_restore();
-    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 4.f;
+    r.inst.eng[0] = spky::ENGINE_BBD; r.k[ENGINE_A] = 5.f;
     CHECK_FALSE(r.tick().bbd_edge[0]);                // restore: adopts
 }
 
@@ -284,7 +357,7 @@ TEST_CASE("law: REC starts only on a sampler deck and reports it once") {
     Rig r;
     r.k[REC_A] = 1.f; r.tick();
     CHECK(r.inst.count("sampler_record") == 0);       // synth deck: inert
-    r.inst.eng[0] = spky::ENGINE_SAMPLER; r.k[ENGINE_A] = 5.f;
+    r.inst.eng[0] = spky::ENGINE_SAMPLER; r.k[ENGINE_A] = 6.f;
     CHECK(r.tick().rec_started[0]);
     CHECK_FALSE(r.tick().rec_started[0]);
 }
@@ -298,7 +371,7 @@ TEST_CASE("law: autoload hook sits between excitation and sampler options") {
     // Deck A on SAMPLER with REC up, so sampler_record logs and the whole
     // chain set_engine -> excitation -> hook -> sampler options -> REC is
     // visible in one tick.
-    k[ENGINE_A] = 5.f; k[REC_A] = 1.f;
+    k[ENGINE_A] = 6.f; k[REC_A] = 1.f;
     law.on_restore();
     H h{-1, -1, &inst}; control::Options opt;
     law.tick(k, opt, inst, h);
@@ -308,9 +381,9 @@ TEST_CASE("law: autoload hook sits between excitation and sampler options") {
     CHECK(h.at == inst.index("sampler_speed_mode", 0));
     CHECK(inst.index("sampler_feedback", 0) >= 0);
     CHECK(inst.index("sampler_feedback", 0) < inst.index("sampler_record", 0));
-    // the hook gets the ENGINE knob's slot (1 = Sampler), not the EngineId
-    CHECK(h.eng == 5);
-    CHECK(int(spky::ENGINE_SAMPLER) != 1);
+    // the hook gets the ENGINE knob's slot (6 = Sampler), not the EngineId
+    CHECK(h.eng == 6);
+    CHECK(int(spky::ENGINE_SAMPLER) != 6);
 }
 
 TEST_CASE("law: deck B's appended ids land on part 1") {
@@ -339,13 +412,13 @@ TEST_CASE("law: deck B's FLUXFB, STAGES and REC land on part 1, not part 0") {
     }
     {   // STAGES is the LANE_PITCH base on a BBD deck; init A 1.0, B 0.0
         Rig r;
-        r.k[ENGINE_A] = 4.f; r.k[ENGINE_B] = 4.f; r.k[STAGES_B] = 0.25f; r.tick();
+        r.k[ENGINE_A] = 5.f; r.k[ENGINE_B] = 5.f; r.k[STAGES_B] = 0.25f; r.tick();
         CHECK(r.inst.last(pitch, 1) == doctest::Approx(0.25f));
         CHECK(r.inst.last(pitch, 0) == doctest::Approx(1.f));
     }
     {   // REC: both decks SAMPLER, only deck B's latch up
         Rig r;
-        r.k[ENGINE_A] = 5.f; r.k[ENGINE_B] = 5.f; r.k[REC_A] = 0.f; r.k[REC_B] = 1.f;
+        r.k[ENGINE_A] = 6.f; r.k[ENGINE_B] = 6.f; r.k[REC_A] = 0.f; r.k[REC_B] = 1.f;
         const control::Events ev = r.tick();
         CHECK(r.inst.last("sampler_record", 1) == 1.f);
         CHECK(r.inst.index("sampler_record", 0) == -1);
@@ -439,7 +512,7 @@ TEST_CASE("law cache: a cold cache sends exactly the uncached push") {
     auto knobs = [&](int id, float v) { a.k[id] = v; b.k[id] = v; };
     both();
     CHECK(a.inst.calls == b.inst.calls);
-    knobs(ENGINE_A, 5.f); knobs(ENGINE_B, 4.f); knobs(REC_A, 1.f);
+    knobs(ENGINE_A, 6.f); knobs(ENGINE_B, 5.f); knobs(REC_A, 1.f);   // SAMPLER, BBD
     knobs(COMP_B, 0.95f); knobs(GRIT_A, -0.4f); knobs(MORPH, 0.3f);
     both(); both();
     CHECK(a.inst.calls.size() < b.inst.calls.size());     // warm: it skips
@@ -486,13 +559,13 @@ TEST_CASE("law cache: an engine change sends that deck again, also when the swit
     CHECK(idle(0)); CHECK(idle(1));
     // Deck B, onto the BBD, with the switch landing at once.
     a.inst.deferEngine = b.inst.deferEngine = false;
-    a.k[ENGINE_B] = b.k[ENGINE_B] = 4.f;
+    a.k[ENGINE_B] = b.k[ENGINE_B] = 5.f;
     both();
     CHECK(idle(0)); CHECK(full(1));
     both();
     CHECK(idle(0)); CHECK(idle(1));
     // The test tone is part of what the deck asks for.
-    a.k[ENGINE_A] = b.k[ENGINE_A] = 5.f; both(); both();
+    a.k[ENGINE_A] = b.k[ENGINE_A] = 6.f; both(); both();   // the Sampler slot
     a.opt.deck[0].test_tone = b.opt.deck[0].test_tone = true;
     both();
     CHECK(full(0)); CHECK(idle(1));

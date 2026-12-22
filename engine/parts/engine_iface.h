@@ -24,6 +24,11 @@ enum EngineId {
     // -- but NOT a SynthEngineT<Voice>: it has no per-note voices and no
     // allocator, one free-running ring of P operator pairs per deck instead.
     ENGINE_FEED = 6,
+    // The rhythm engine (spec 2026-12-22 zap-rhythm-engine): one mono
+    // percussion voice that becomes another stored sound on every step. A note
+    // deck, so FORM, SONG and the phrase reach it, but it publishes no chord:
+    // a drum deck offers PULL no harmony. Not input-consuming.
+    ENGINE_ZAP = 7,
     // Sentinel, not a selectable engine -- keep it last so it always equals
     // the count. Exists so a `static_assert(ENGINE_COUNT == N, ...)` next to
     // any hand-written "every engine" list (e.g. tests/test_deck_bus.cpp's

@@ -362,8 +362,8 @@ TEST_CASE("pitch range law: a deck that visited BBD comes back centred") {
     LawRig r;
     r.run_seconds(4.f);
     const int engine_a = r.inst->engine_id(0), engine_b = r.inst->engine_id(1);
-    r.k[ffctl::ENGINE_A] = 4.f;                 // BBD
-    r.k[ffctl::ENGINE_B] = 4.f;
+    r.k[ffctl::ENGINE_A] = 5.f;                 // BBD (slot 5 since 2026-12-22)
+    r.k[ffctl::ENGINE_B] = 5.f;
     r.run_seconds(4.f);
     REQUIRE(r.inst->engine_id(0) == ENGINE_BBD);
     REQUIRE(r.inst->engine_id(1) == ENGINE_BBD);
@@ -447,7 +447,8 @@ double band_energy(const std::vector<float>& x, float sr, int lo_hz, int hi_hz) 
 } // namespace
 
 TEST_CASE("note floor: TUNE fully left reaches semitone -12 on every note engine") {
-    for (EngineId e : {ENGINE_SYNTH, ENGINE_WAVE, ENGINE_BODY, ENGINE_FEED}) {
+    // ZAP is a note deck too: its blips and tuned kicks read this pitch.
+    for (EngineId e : {ENGINE_SYNTH, ENGINE_WAVE, ENGINE_BODY, ENGINE_FEED, ENGINE_ZAP}) {
         CAPTURE(int(e));
         CHECK(std::fabs(pitch_semis(*floor_deck(e, 0.f)) + 12.f) < 1e-3f);
         CHECK(std::lround(pitch_semis(*floor_deck(e, 0.25f))) == 3);   // halfway: -15

@@ -9,6 +9,7 @@
 #include "parts/test_tone_engine.h"
 #include "parts/bbd_engine.h"
 #include "feed/feed_engine.h"
+#include "zap/zap_engine.h"
 #include "synth/synth_engine.h"
 #include "sampler/sampler_engine.h"
 #include "fx/fx_util.h"
@@ -44,10 +45,18 @@ constexpr int song_offset_for_root(int r) {
 // active flag and the master DEPTH.
 class Part {
 public:
+    // Defined in part.cpp, defaulted and cold. Every member keeps its own
+    // initialiser; the only point is WHERE the constructor is compiled. As an
+    // implicit inline one it came out as 9220 B of straight-line stores in the
+    // firmware's SRAM_EXEC (ARM GCC 10.2, -O3, measured 2026-12-09 with one
+    // more engine member), and it runs once per deck at static construction.
+    Part();
+
     void init(float sample_rate, uint32_t seed_base,
               float* echo_l = nullptr, float* echo_r = nullptr,
               SampleBuffer::Frame* sampler_mem = nullptr, size_t sampler_frames = 0,
-              float* bbd_l = nullptr, float* bbd_r = nullptr);
+              float* bbd_l = nullptr, float* bbd_r = nullptr,
+              float* zap_mem = nullptr, size_t zap_cells = 0);
 
     SuperModulator& mod() { return _mod; }
     const SuperModulator& mod() const { return _mod; }
@@ -228,9 +237,15 @@ public:
     // knob to LANE_SIZE's base (host/vcv/src/Fireflow.cpp), so the forward
     // below still carries a _feed. call -- an engine missing from one of these
     // lines is exactly the silent-dead-knob failure this comment is about.
-    void set_voice_attack(float n)    { _synth.set_attack(n);    _wave.set_attack(n);    _body.set_attack(n);    _sampler.set_window_attack(n); _bbd.set_attack(n);    _feed.set_attack(n); }
-    void set_voice_decay(float n)     { _synth.set_decay(n);     _wave.set_decay(n);     _body.set_decay(n);     _sampler.set_window_decay(n);  _bbd.set_decay(n);     _feed.set_decay(n); }
-    void set_voice_resonance(float n) { _synth.set_resonance(n); _wave.set_resonance(n); _body.set_resonance(n); _sampler.set_resonance(n);     _bbd.set_resonance(n); _feed.set_resonance(n); }
+    //
+    // ZAP reinterprets them a fifth time, hit-side (spec 2026-12-22
+    // zap-rhythm-engine, section 6): ATTACK and DECAY stretch every stored
+    // sound's own envelope, RESONANCE is SWEEP, the depth of the pitch
+    // envelope, SUB is NOISE, DETUNE is BANK (eight zones; the engine undoes
+    // the control law's square) and FILT is a DJ filter over the whole deck.
+    void set_voice_attack(float n)    { _synth.set_attack(n);    _wave.set_attack(n);    _body.set_attack(n);    _sampler.set_window_attack(n); _bbd.set_attack(n);    _feed.set_attack(n);    _zap.set_attack(n); }
+    void set_voice_decay(float n)     { _synth.set_decay(n);     _wave.set_decay(n);     _body.set_decay(n);     _sampler.set_window_decay(n);  _bbd.set_decay(n);     _feed.set_decay(n);     _zap.set_decay(n); }
+    void set_voice_resonance(float n) { _synth.set_resonance(n); _wave.set_resonance(n); _body.set_resonance(n); _sampler.set_resonance(n);     _bbd.set_resonance(n); _feed.set_resonance(n); _zap.set_resonance(n); }
     // The visible SUB control is routed separately as GENE SIZE on a sampler,
     // while visible SOURCE becomes ORG through LANE_SOURCE. The independent,
     // widgetless Detune parameter has no sampler meaning. Keep melodic SUB and
@@ -239,9 +254,9 @@ public:
     // the sampler either, but it DOES have its own reinterpretation of both
     // (input level, slew time -- see the block comment above), so it joins
     // Synth/Wave/BODY on these two lines.
-    void set_voice_sub(float n)       { _synth.set_sub(n);       _wave.set_sub(n);       _body.set_sub(n);       _bbd.set_sub(n);       _feed.set_sub(n); }
-    void set_voice_detune(float n)    { _synth.set_detune(n);    _wave.set_detune(n);    _body.set_detune(n);    _bbd.set_detune(n);    _feed.set_detune(n); }
-    void set_voice_filt(float t)      { _synth.set_filt(t);      _wave.set_filt(t);      _body.set_filt(t);      _sampler.set_filt(t);          _bbd.set_filt(t);      _feed.set_filt(t); }
+    void set_voice_sub(float n)       { _synth.set_sub(n);       _wave.set_sub(n);       _body.set_sub(n);       _bbd.set_sub(n);       _feed.set_sub(n);       _zap.set_sub(n); }
+    void set_voice_detune(float n)    { _synth.set_detune(n);    _wave.set_detune(n);    _body.set_detune(n);    _bbd.set_detune(n);    _feed.set_detune(n);    _zap.set_detune(n); }
+    void set_voice_filt(float t)      { _synth.set_filt(t);      _wave.set_filt(t);      _body.set_filt(t);      _sampler.set_filt(t);          _bbd.set_filt(t);      _feed.set_filt(t);      _zap.set_filt(t); }
 
     SamplerEngine& sampler() { return _sampler; }
     const SamplerEngine& sampler() const { return _sampler; }
@@ -258,6 +273,8 @@ public:
     const BbdEngine& bbd() const { return _bbd; }
     FeedEngine& feed() { return _feed; }
     const FeedEngine& feed() const { return _feed; }
+    ZapEngine& zap() { return _zap; }
+    const ZapEngine& zap() const { return _zap; }
 
     int active_voices() const {
         if (_engine_id == ENGINE_SYNTH) return _synth.active_voices();
@@ -266,6 +283,7 @@ public:
         // A coupled network is ONE sound, not n voices: FeedEngine answers 1
         // while its single Env is audible and 0 otherwise (spec section 6).
         if (_engine_id == ENGINE_FEED) return _feed.active_voices();
+        if (_engine_id == ENGINE_ZAP) return _zap.active_voices();   // mono
         return 0;
     }
     float voice_env(int v) const {
@@ -280,6 +298,7 @@ public:
         // Slot 0 carries the deck's one envelope; every other slot is 0, which
         // is what max_voice_env()'s loop over kVoices needs to see.
         if (_engine_id == ENGINE_FEED) return _feed.voice_env(v);
+        if (_engine_id == ENGINE_ZAP) return _zap.voice_env(v);      // slot 0, as FEED
         return 0.f;
     }
 
@@ -572,6 +591,7 @@ private:
     BodyEngine     _body;
     BbdEngine      _bbd;
     FeedEngine     _feed;
+    ZapEngine      _zap;
     SamplerEngine  _sampler;
     EngineId       _engine_id = ENGINE_SYNTH;
     EngineId       _pending_engine = ENGINE_SYNTH;
@@ -601,6 +621,7 @@ private:
             case ENGINE_BODY:    return static_cast<IPartEngine*>(&_body);
             case ENGINE_BBD:     return static_cast<IPartEngine*>(&_bbd);
             case ENGINE_FEED:    return static_cast<IPartEngine*>(&_feed);
+            case ENGINE_ZAP:     return static_cast<IPartEngine*>(&_zap);
             default:             return static_cast<IPartEngine*>(&_tone);
         }
     }
