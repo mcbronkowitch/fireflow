@@ -15,6 +15,14 @@ on:
   push:
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      # For a tag whose own run failed on the CI side: build that tag's source
+      # with this (repaired) workflow and publish its Release. Empty: build the
+      # chosen branch, publish nothing.
+      tag:
+        description: "Existing tag to build and release (empty: build only)"
+        required: false
+        default: ""
 
 env:
   RACK_SDK_VERSION: "2.6.6"
@@ -28,7 +36,7 @@ jobs:
       matrix:
         include:
           - sdk: mac-arm64
-            runner: macos-14
+            runner: macos-15   # GitHub dropped macos-14 at the end of 2026
           - sdk: win-x64
             runner: windows-latest
           - sdk: lin-x64
@@ -39,6 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag }}
           submodules: recursive
 
       # ---- toolchains + make/dist helpers (jq, zstd, tar, strip) --------------
@@ -96,7 +105,7 @@ jobs:
 
   # ---- attach all platform builds to a Release when a v* tag is pushed -------
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(inputs.tag, 'v')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -109,6 +118,7 @@ jobs:
       # otherwise wipe the downloaded dist/.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag }}
           sparse-checkout: docs/release-notes.md
           sparse-checkout-cone-mode: false
 
@@ -119,6 +129,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*.vcvplugin
           fail_on_unmatched_files: true
           body_path: docs/release-notes.md
