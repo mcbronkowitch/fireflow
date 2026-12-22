@@ -43,6 +43,11 @@ inline constexpr float kCoupleZoneSplit = 0.5f;
 // edge, so GRIT still enters from silence and both stops still reach 1.
 inline constexpr float kGritDead = 0.06f;
 
+// LVL: the level below this share of the travel, the compressor above it -- on
+// a ZAP deck the squash. At file scope because VCV's tooltip names the zone;
+// the shape of both legs is explained where they are pushed.
+inline constexpr float kLvlCompSplit = 0.6f;
+
 // What the host's menus feed the law, per deck. Defaults = a fresh
 // spkyvcv::SamplerPartState (host/vcv/src/sampler_ui.hpp), so a host that
 // passes {} -- the firmware -- runs exactly what a fresh VCV deck runs.
@@ -615,7 +620,6 @@ private:
             //
             // kCompTop stays 0.7: full travel still reaches the compressor
             // character the old knob was habitually parked at.
-            static constexpr float kLvlCompSplit = 0.6f;
             static constexpr float kCompTop      = 0.7f;
             static constexpr float kCompShape    = 0.6f;
             // One face, one read: the MOD-layer term is applied once here, so

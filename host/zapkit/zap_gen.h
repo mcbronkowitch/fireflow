@@ -1,14 +1,30 @@
 #pragma once
-#include "mod/rng.h"
 #include "zap/zap_kit.h"
 
-// Where ZAP's banks come from. HOST ONLY: the firmware carries the finished
-// table (engine/zap/zap_banks.cpp), never this generator.
+// ZAP's eight kits as written. HOST ONLY: the firmware carries the finished
+// table (engine/zap/zap_banks.cpp), which is this one with every slot trimmed
+// to bank 1's loudness (main.cpp).
+//
+// Until 2026-12-22 banks 2-8 were drawn at random around bank 1, every slot on
+// its own. Bastian found them too alike, and they were: 6.6 dB apart on average
+// (zap_distance.h) where two sounds of one kit are 16. A random step has no
+// direction, so a drawn bank has no character. Now each bank has one idea, and
+// all twelve slots follow it. The slots keep their family: a kick is a kick in
+// every bank, and the fence (zap/zap_kit.h) still says what that means.
+//
+// Much of a bank's character sits in length, hold, shape and burst, on purpose:
+// CLANG, SWEEP and NOISE at the left stop take FM, pitch envelope and noise
+// out, and the bank must still be a different one then.
 namespace spky { namespace zapgen {
 
-// The hand-tuned kit, bank 0. Order: family * 3 + variant.
-//        F0    SWP  SWP_T  RATIO FM   FM_T  AM   SHP  NOIS CLK  HPF    ATT     HOLD   DEC   CRV BRST_T LVL  PAN   burst
-inline constexpr ZapSound kKit[zap_cfg::kSlots] = {
+inline constexpr const char* kKitName[zap_cfg::kBanks] = {
+    "reference", "dust", "rubber", "chip", "bell", "laser", "ratchet", "wreck"
+};
+
+// Order: family * 3 + variant.
+//   F0    SWP  SWP_T  RATIO FM   FM_T  AM   SHP  NOIS CLK  HPF    ATT     HOLD   DEC   CRV BRST_T LVL  PAN   burst
+inline constexpr ZapSound kKits[zap_cfg::kBanks][zap_cfg::kSlots] = {
+{ // 1 reference -- hand-tuned, confirmed by ear 2026-12-22
   {{  48.f, 30.f, .018f, 1.00f,.00f,.020f,.00f,.10f,.00f,.35f,  20.f,.0005f,.030f,.260f,.8f,.010f,1.00f, .00f}, 0},  // KICK  sub
   {{  62.f, 40.f, .007f, 1.00f,.00f,.020f,.00f,.35f,.02f,.80f,  30.f,.0003f,.010f,.110f,.8f,.010f,1.00f, .00f}, 0},  // KICK  click
   {{  70.f, 36.f, .028f, 1.50f,.15f,.030f,.00f,.20f,.00f,.20f,  30.f,.0005f,.010f,.200f,.7f,.010f,0.90f, .00f}, 0},  // KICK  low zap
@@ -21,33 +37,105 @@ inline constexpr ZapSound kKit[zap_cfg::kSlots] = {
   {{1244.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.00f,.10f, 100.f,.0005f,.010f,.050f,.6f,.010f,0.60f,-.15f}, 0},  // BLIP  blip
   {{1244.f, 36.f, .012f, 1.00f,.00f,.010f,.00f,.15f,.00f,.10f, 100.f,.0003f,.004f,.070f,.8f,.010f,0.60f, .25f}, 0},  // BLIP  high zap
   {{1244.f,  0.f, .010f, 3.53f,.35f,.040f,.00f,.00f,.00f,.10f, 100.f,.0003f,.004f,.180f,.9f,.010f,0.50f,-.25f}, 0},  // BLIP  FM glass
+},
+{ // 2 dust -- nothing longer than a few hundredths, all edge and no body
+  {{  55.f, 24.f, .006f, 1.00f,.00f,.020f,.00f,.00f,.00f,.90f,  30.f,.0002f,.004f,.055f,.9f,.010f,1.00f, .00f}, 0},  // thud
+  {{  88.f, 36.f, .003f, 1.00f,.00f,.020f,.00f,.20f,.05f,1.0f,  40.f,.0002f,.001f,.028f,.9f,.010f,1.00f, .00f}, 0},  // knock
+  {{  66.f, 12.f, .010f, 1.00f,.00f,.020f,.00f,.00f,.00f,.50f,  30.f,.0003f,.006f,.075f,.9f,.018f,1.00f, .00f}, 1},  // double thud
+  {{1800.f,  0.f, .010f, 1.00f,.00f,.020f,.00f,.00f,.95f,.60f,2200.f,.0002f,.001f,.012f,.9f,.010f,0.90f, .30f}, 0},  // noise tick
+  {{2200.f,  0.f, .010f, 1.00f,.00f,.020f,.00f,.00f,.90f,.40f,3000.f,.0002f,.001f,.008f,.9f,.022f,0.90f,-.35f}, 1},  // two ticks
+  {{1650.f,  0.f, .004f, 1.00f,.00f,.010f,.00f,.00f,.00f,.80f, 500.f,.0002f,.001f,.011f,.9f,.010f,0.90f, .35f}, 0},  // pin
+  {{9500.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.20f,.20f,7000.f,.0002f,.0005f,.005f,.9f,.010f,0.60f,.45f}, 0},  // speck
+  {{8000.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.90f,.10f,8000.f,.0002f,.001f,.022f,.9f,.010f,0.55f,-.45f}, 0},  // scratch
+  {{7000.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.10f,.30f,6000.f,.0002f,.0005f,.004f,.9f,.030f,0.60f,.10f}, 2},  // three specks
+  {{2489.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.00f,.10f, 300.f,.0003f,.003f,.012f,.8f,.010f,0.60f,-.40f}, 0},  // pip
+  {{3700.f, 12.f, .002f, 1.00f,.00f,.010f,.00f,.00f,.00f,.20f, 400.f,.0002f,.001f,.009f,.9f,.010f,0.60f, .45f}, 0},  // high pip
+  {{1866.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.00f,.10f, 300.f,.0003f,.002f,.010f,.8f,.045f,0.60f, .00f}, 1},  // two pips
+},
+{ // 3 rubber -- deep, round, no edge: toms, brushes, drops
+  {{  38.f, 18.f, .045f, 1.00f,.00f,.020f,.00f,.00f,.00f,.00f,  20.f,.0040f,.090f,.900f,.6f,.010f,1.00f, .00f}, 0},  // long sub
+  {{  55.f, 24.f, .030f, 1.00f,.00f,.020f,.00f,.05f,.00f,.10f,  20.f,.0020f,.040f,.420f,.7f,.010f,1.00f, .00f}, 0},  // round
+  {{  98.f, 10.f, .060f, 1.00f,.00f,.020f,.00f,.00f,.00f,.05f,  30.f,.0020f,.020f,.380f,.7f,.010f,0.90f, .00f}, 0},  // low tom
+  {{ 165.f, 10.f, .040f, 1.00f,.00f,.020f,.00f,.00f,.04f,.05f, 120.f,.0010f,.015f,.260f,.7f,.010f,0.90f, .15f}, 0},  // high tom
+  {{ 800.f,  0.f, .010f, 1.00f,.00f,.020f,.00f,.00f,.92f,.00f, 900.f,.0180f,.004f,.110f,.7f,.010f,0.80f,-.20f}, 0},  // brush
+  {{ 620.f,  3.f, .012f, 1.50f,.06f,.010f,.00f,.00f,.00f,.10f, 120.f,.0008f,.004f,.075f,.9f,.010f,0.90f, .25f}, 0},  // wood
+  {{5200.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.90f,.00f,4000.f,.0100f,.001f,.030f,.6f,.010f,0.60f, .25f}, 0},  // shaker
+  {{4500.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.90f,.00f,3000.f,.0350f,.004f,.170f,.5f,.010f,0.55f,-.25f}, 0},  // long shaker
+  {{3400.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,.00f,.30f,.00f,3000.f,.0040f,.004f,.055f,.8f,.010f,0.55f, .00f}, 0},  // soft bell
+  {{ 311.f, 12.f, .030f, 1.00f,.00f,.010f,.00f,.00f,.00f,.00f,  60.f,.0015f,.020f,.200f,.7f,.010f,0.65f,-.20f}, 0},  // drop
+  {{ 311.f,-12.f, .045f, 1.00f,.00f,.010f,.00f,.00f,.00f,.00f,  60.f,.0020f,.030f,.150f,.6f,.010f,0.65f, .25f}, 0},  // bubble, upwards
+  {{ 622.f,  0.f, .010f, 4.00f,.10f,.020f,.00f,.00f,.00f,.05f,  60.f,.0010f,.006f,.600f,1.f,.010f,0.60f, .00f}, 0},  // marimba
+},
+{ // 4 chip -- squares, straight decays, hard gates
+  {{  49.f, 36.f, .025f, 1.00f,.00f,.020f,.00f,1.0f,.00f,.00f,  20.f,.0002f,.030f,.170f,.0f,.010f,0.95f, .00f}, 0},
+  {{  65.f, 48.f, .012f, 1.00f,.00f,.020f,.00f,1.0f,.00f,.20f,  30.f,.0002f,.010f,.090f,.0f,.010f,0.95f, .00f}, 0},
+  {{  73.f, 24.f, .060f, 1.00f,.00f,.020f,.00f,1.0f,.00f,.00f,  30.f,.0002f,.070f,.030f,.0f,.010f,0.90f, .00f}, 0},  // gated drop
+  {{ 220.f, 12.f, .030f, 1.00f,.00f,.020f,.00f,1.0f,.70f,.00f, 200.f,.0002f,.020f,.120f,.0f,.010f,0.85f, .00f}, 0},
+  {{1000.f,  0.f, .010f, 1.00f,.00f,.020f,.00f,.00f,.95f,.00f, 500.f,.0002f,.050f,.010f,.0f,.010f,0.80f, .00f}, 0},  // gated noise
+  {{ 880.f,  0.f, .010f, 1.00f,.00f,.020f,.00f,1.0f,.00f,.00f, 200.f,.0002f,.016f,.004f,.0f,.010f,0.80f, .20f}, 0},  // beep
+  {{4400.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,1.0f,.85f,.00f,3000.f,.0002f,.010f,.004f,.0f,.010f,0.55f, .15f}, 0},
+  {{4400.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,1.0f,.85f,.00f,3000.f,.0002f,.090f,.010f,.0f,.010f,0.50f,-.15f}, 0},  // gated hiss
+  {{3520.f,  0.f, .010f, 1.50f,.00f,.010f,1.0f,1.0f,.00f,.00f,3000.f,.0002f,.030f,.006f,.0f,.010f,0.50f, .00f}, 0},
+  {{ 622.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,1.0f,.00f,.00f,  60.f,.0002f,.070f,.004f,.0f,.010f,0.50f,-.20f}, 0},  // gate
+  {{1244.f,-24.f, .040f, 1.00f,.00f,.010f,.00f,1.0f,.00f,.00f,  60.f,.0002f,.090f,.020f,.0f,.010f,0.50f, .20f}, 0},  // jump
+  {{1244.f,  0.f, .010f, 1.00f,.00f,.010f,.00f,1.0f,.00f,.00f,  60.f,.0002f,.012f,.018f,.0f,.036f,0.50f, .00f}, 3},  // coin
+},
+{ // 5 bell -- struck metal and glass: clean partials, long tails
+  {{  44.f,  7.f, .010f, 1.41f,.12f,.150f,.00f,.00f,.00f,.20f,  20.f,.0005f,.010f,.900f,1.f,.010f,1.00f, .00f}, 0},
+  {{  98.f,  3.f, .006f, 2.76f,.18f,.080f,.00f,.00f,.00f,.30f,  30.f,.0003f,.004f,.600f,1.f,.010f,1.00f, .00f}, 0},  // pipe
+  {{  58.f,  0.f, .010f, 2.41f,.30f,.300f,.00f,.00f,.00f,.05f,  20.f,.0020f,.010f,1.40f,1.f,.010f,0.95f, .00f}, 0},  // gong
+  {{ 520.f,  0.f, .010f, 2.76f,.35f,.120f,.00f,.00f,.00f,.30f, 250.f,.0002f,.002f,.500f,1.f,.010f,0.85f, .10f}, 0},  // tin
+  {{1250.f,  0.f, .010f, 3.53f,.30f,.100f,.00f,.00f,.00f,.30f, 600.f,.0002f,.002f,.450f,1.f,.010f,0.80f,-.25f}, 0},  // cup
+  {{2100.f,  0.f, .010f, 1.41f,.25f,.080f,.40f,.00f,.00f,.20f, 800.f,.0002f,.002f,.900f,1.f,.010f,0.75f, .30f}, 0},  // triangle
+  {{7300.f,  0.f, .010f, 1.41f,.30f,.030f,.50f,.00f,.00f,.20f,4000.f,.0002f,.001f,.120f,1.f,.010f,0.55f, .35f}, 0},
+  {{4700.f,  0.f, .010f, 1.73f,.70f,.300f,.60f,.00f,.05f,.10f,4500.f,.0003f,.004f,1.00f,1.f,.010f,0.50f,-.35f}, 0},  // ride
+  {{3600.f,  0.f, .010f, 2.76f,.25f,.200f,.60f,.00f,.00f,.20f,3000.f,.0002f,.002f,.650f,1.f,.010f,0.50f, .00f}, 0},
+  {{1244.f,  0.f, .010f, 3.53f,.30f,.150f,.00f,.00f,.00f,.10f, 200.f,.0003f,.004f,1.00f,1.f,.010f,0.50f,-.30f}, 0},
+  {{ 622.f,  0.f, .010f, 5.00f,.40f,.060f,.00f,.00f,.00f,.10f, 100.f,.0003f,.004f,1.40f,1.f,.010f,0.50f, .30f}, 0},  // tine
+  {{2489.f,  0.f, .010f, 2.76f,.20f,.300f,.00f,.00f,.00f,.05f, 300.f,.0005f,.004f,1.60f,1.f,.010f,0.45f, .00f}, 0},  // glass
+},
+{ // 6 laser -- everything is a pitch envelope
+  {{  42.f, 48.f, .045f, 1.00f,.00f,.020f,.00f,.15f,.00f,.10f,  20.f,.0003f,.030f,.320f,.6f,.010f,1.00f, .00f}, 0},
+  {{  60.f, 42.f, .022f, 1.00f,.00f,.020f,.00f,.25f,.00f,.10f,  20.f,.0003f,.020f,.180f,.5f,.010f,1.00f, .00f}, 0},
+  {{  36.f, 46.f, .080f, 1.00f,.00f,.020f,.00f,.30f,.00f,.00f,  20.f,.0005f,.060f,.450f,.5f,.010f,0.95f, .00f}, 0},  // dive
+  {{ 180.f, 36.f, .035f, 1.00f,.00f,.020f,.00f,.30f,.25f,.10f, 150.f,.0003f,.010f,.150f,.5f,.010f,0.90f, .00f}, 0},
+  {{ 320.f, 36.f, .014f, 1.00f,.00f,.020f,.00f,.20f,.05f,.10f, 200.f,.0003f,.004f,.050f,.6f,.032f,0.90f,-.25f}, 2},  // three shots
+  {{1500.f,-24.f, .025f, 1.00f,.00f,.020f,.00f,.20f,.00f,.10f, 200.f,.0003f,.020f,.060f,.4f,.010f,0.80f, .30f}, 0},  // upwards
+  {{3400.f, 24.f, .007f, 1.00f,.00f,.010f,.00f,.00f,.05f,.10f,3000.f,.0002f,.002f,.026f,.7f,.010f,0.60f, .35f}, 0},  // chirp
+  {{3000.f, 24.f, .050f, 1.00f,.00f,.010f,.00f,.00f,.15f,.00f,3000.f,.0003f,.020f,.130f,.5f,.010f,0.55f,-.35f}, 0},  // long chirp
+  {{9000.f,-18.f, .030f, 1.00f,.00f,.010f,.00f,.00f,.05f,.00f,5000.f,.0005f,.010f,.070f,.5f,.010f,0.55f, .00f}, 0},  // chirp up
+  {{ 622.f, 48.f, .022f, 1.00f,.00f,.010f,.00f,.10f,.00f,.00f, 100.f,.0003f,.010f,.120f,.6f,.010f,0.60f,-.35f}, 0},
+  {{ 311.f, 60.f, .075f, 1.00f,.00f,.010f,.00f,.30f,.00f,.00f,  60.f,.0003f,.040f,.280f,.5f,.010f,0.60f, .35f}, 0},  // pew
+  {{1866.f,-24.f, .090f, 1.00f,.00f,.010f,.00f,.10f,.00f,.00f, 100.f,.0020f,.060f,.200f,.4f,.010f,0.55f, .00f}, 0},  // riser
+},
+{ // 7 ratchet -- every hit is several hits, ring-modulated
+  {{  50.f, 30.f, .012f, 1.00f,.00f,.020f,.00f,.40f,.04f,.50f,  20.f,.0003f,.015f,.080f,.7f,.062f,1.00f, .00f}, 1},
+  {{  70.f, 30.f, .005f, 1.00f,.00f,.020f,.00f,.30f,.05f,.80f,  30.f,.0002f,.004f,.040f,.8f,.024f,1.00f, .00f}, 2},
+  {{  56.f, 20.f, .015f, 1.00f,.00f,.020f,.00f,.50f,.04f,.30f,  30.f,.0003f,.006f,.035f,.6f,.044f,0.95f, .00f}, 3},
+  {{ 260.f,  6.f, .008f, 1.41f,.40f,.010f,.80f,.00f,.70f,.40f, 400.f,.0002f,.002f,.060f,.8f,.013f,0.85f, .10f}, 3},  // roll
+  {{1100.f,  0.f, .010f, 1.31f,.40f,.020f,.00f,.00f,.90f,.20f,1200.f,.0002f,.002f,.018f,.8f,.030f,0.85f,-.20f}, 3},
+  {{ 370.f,  0.f, .010f, 1.41f,.50f,.010f,1.0f,.20f,.00f,.50f, 200.f,.0002f,.002f,.016f,.8f,.019f,0.85f, .30f}, 3},  // zipper
+  {{6800.f,  0.f, .010f, 1.41f,.40f,.010f,.60f,.00f,.60f,.30f,5000.f,.0002f,.001f,.007f,.9f,.012f,0.60f, .30f}, 3},
+  {{5600.f,  0.f, .010f, 1.34f,.60f,.010f,.40f,.00f,.80f,.10f,4500.f,.0002f,.002f,.014f,.8f,.034f,0.55f,-.30f}, 3},
+  {{3300.f,  0.f, .010f, 1.18f,.50f,.010f,1.0f,.30f,.05f,.20f,3000.f,.0002f,.002f,.012f,.8f,.021f,0.55f, .00f}, 3},
+  {{ 933.f,  0.f, .010f, 0.27f,.30f,.010f,.90f,.00f,.00f,.10f, 100.f,.0003f,.004f,.016f,.7f,.024f,0.60f,-.35f}, 3},  // cricket
+  {{ 622.f, 24.f, .008f, 1.00f,.00f,.010f,.00f,.40f,.00f,.10f, 100.f,.0003f,.006f,.030f,.6f,.048f,0.60f, .35f}, 3},
+  {{1555.f,  0.f, .010f, 2.76f,.40f,.020f,.50f,.00f,.00f,.10f, 150.f,.0003f,.004f,.045f,.8f,.078f,0.55f, .00f}, 2},
+},
+{ // 8 wreck -- too much of everything: deep FM, clipped, dirty, torn off
+  {{  40.f, 36.f, .030f, 0.50f,.45f,.200f,.00f,1.0f,.10f,.40f,  20.f,.0003f,.110f,.040f,.0f,.010f,0.95f, .00f}, 0},
+  {{  75.f, 40.f, .010f, 1.41f,.50f,.040f,.20f,1.0f,.10f,.80f,  30.f,.0002f,.050f,.020f,.0f,.010f,0.95f, .00f}, 0},
+  {{  46.f, 40.f, .060f, 0.27f,.60f,.300f,.00f,1.0f,.10f,.20f,  20.f,.0005f,.200f,.060f,.0f,.010f,0.90f, .00f}, 0},  // groan
+  {{ 160.f, 12.f, .020f, 0.73f,1.2f,.100f,.50f,1.0f,.60f,.50f, 120.f,.0002f,.090f,.020f,.0f,.010f,0.80f, .00f}, 0},
+  {{ 300.f, 24.f, .050f, 1.90f,1.2f,.120f,.80f,.80f,.70f,.30f, 120.f,.0002f,.030f,.030f,.0f,.050f,0.80f,-.20f}, 2},
+  {{ 150.f,-12.f, .060f, 4.70f,1.1f,.060f,.30f,1.0f,.20f,.40f, 120.f,.0002f,.070f,.015f,.0f,.010f,0.80f, .25f}, 0},  // bark
+  {{3300.f, 12.f, .010f, 0.37f,1.5f,.030f,.80f,1.0f,.60f,.40f,3500.f,.0002f,.025f,.008f,.0f,.010f,0.50f, .25f}, 0},
+  {{5100.f,  0.f, .010f, 0.61f,1.6f,.200f,1.0f,1.0f,.80f,.20f,3000.f,.0002f,.160f,.020f,.0f,.010f,0.45f,-.25f}, 0},
+  {{3300.f, 18.f, .030f, 4.10f,1.6f,.100f,1.0f,1.0f,.50f,.30f,3000.f,.0002f,.020f,.010f,.0f,.045f,0.45f, .00f}, 2},
+  {{ 311.f,  0.f, .010f, 0.50f,1.0f,.100f,.00f,.80f,.20f,.20f,  60.f,.0003f,.110f,.020f,.0f,.010f,0.50f,-.30f}, 0},  // growl
+  {{ 156.f, 48.f, .045f, 1.50f,1.2f,.150f,.50f,1.0f,.20f,.20f,  60.f,.0003f,.180f,.030f,.0f,.010f,0.50f, .30f}, 0},
+  {{ 622.f,-12.f, .100f, 7.10f,1.0f,.200f,.60f,.50f,.20f,.20f,  60.f,.0003f,.200f,.050f,.0f,.010f,0.45f, .00f}, 0},  // scream
+},
 };
-
-// How far a generated bank may leave the hand-tuned sound, per family
-// (octaves for log parameters, own unit for linear ones) -- Zaps' "randomize
-// templates": a generated kick stays a kick.
-inline constexpr float kSpread[zap_cfg::kFamilies][ZP_COUNT] = {
-  // F0   SWP SWPT RATIO FM  FMT  AM   SHP  NOIS CLK  HPF  ATT  HOLD DEC  CRV  BT   LVL PAN
-  { .35f, 14.f,1.2f,1.0f,.25f,1.0f,.00f,.35f,.04f,.40f,.00f,1.0f,1.0f,1.0f,.20f,.0f,.0f,.05f},  // KICK
-  { .80f, 14.f,1.2f,1.0f,.45f,1.2f,.40f,.30f,.25f,.35f,.70f,1.0f,1.2f,1.0f,.15f,.7f,.0f,.25f},  // SNARE
-  { .50f,  6.f,1.0f,0.6f,.50f,1.5f,.60f,.30f,.35f,.30f,.40f,1.0f,1.5f,1.3f,.15f,.7f,.0f,.40f},  // HAT
-  {1.00f, 30.f,1.5f,1.5f,.45f,1.5f,.50f,.50f,.05f,.40f,.50f,1.0f,1.5f,1.4f,.30f,.7f,.0f,.50f},  // BLIP
-};
-
-// One slot of a generated bank. seed 0 is the hand-tuned kit itself.
-inline ZapSound make_sound(uint32_t seed, int slot) {
-    ZapSound s = kKit[slot];
-    if (seed == 0) return s;
-    const int fam = slot / zap_cfg::kVariants;
-    Rng r;
-    r.seed(seed + static_cast<uint32_t>(slot + 1) * 2654435761u);   // Part-style: mixed, never small
-    for (int i = 0; i < ZP_COUNT; ++i)
-        s.p[i] = zap_move(i, s.p[i], r.next_bipolar() * kSpread[fam][i]);
-    // A burst belongs to the clap; one generated snare or hat in four gets one.
-    const float u = r.next_unipolar();
-    if (fam == ZF_SNARE || fam == ZF_HAT) { if (u < 0.25f) s.burst = static_cast<uint8_t>(1 + int(u * 12.f)); }
-    zap_fence(fam, s);
-    return s;
-}
 
 } }  // namespace spky::zapgen

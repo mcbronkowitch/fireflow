@@ -3339,6 +3339,11 @@ def test_sampler_preset_init_snapshot():
     check('if (on_zap_deck(*this, LINK_B))\n'
           '            return v > 0.f ? string::f("glitch %.0f %%", 100.f * v) : "off";' in cpp,
           "LINK does not read as GLTCH on a ZAP deck")
+    check('configParam<LevelQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, lbl);' in cpp,
+          "LVL does not carry the quantity that names its squash half")
+    check('if (!on_zap_deck(*this, COMP_B)) return ParamQuantity::getDisplayValueString();' in cpp
+          and 'string::f("squash %.0f %%", 100.f * (v - split) / (1.f - split))' in cpp,
+          "LVL does not read as SQSH on a ZAP deck, and only there")
     check('"drag %.0f %%"' not in cpp,
           "LINK still displays the removed DRAG behavior")
     check('migrate_legacy_link(params[id].getValue())' not in cpp,

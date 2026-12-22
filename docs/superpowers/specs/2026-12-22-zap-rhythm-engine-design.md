@@ -46,8 +46,9 @@ falls out of the beat, and every knob acts on all twelve sounds at once.
    down leaves practically only the kick.
 2. **Clicks with a foundation.** Micro-percussion plus a real low kick and a
    short dry snare. Hats are ticks. Noise stays short.
-3. **Eight chosen banks.** Bank 1 is tuned by hand. Banks 2–8 are generated,
-   Bastian hears candidates and picks, then they are frozen.
+3. **Eight chosen banks.** Bank 1 is tuned by hand. Banks 2–8 were drawn around
+   it at random; after the first session Bastian found them too alike, and since
+   then each is written as a kit with one idea of its own (section 5).
 4. **Monophonic, every hit cuts the one before it.** The kick included. A
    second voice is an option that is decided after the board measurement
    (section 9).
@@ -123,11 +124,34 @@ FM. The generator, RAND and the morph are clamped to them, so a mutated kick is
 still a kick. The knobs come after the fence: the player may leave the
 category, the machine may not.
 
-**The banks are data.** `host/zapkit`, a desktop tool, makes candidates from
-small numbers, matches every slot's loudness to its hand-tuned archetype,
-refuses a kit whose kicks do not have most of their energy under 1 kHz (6 of
-the first 40 candidates fail), renders them for listening and prints
-`engine/zap/zap_banks.cpp`: 8 × 12 × 76 B = 7296 B. The generator never reaches
+**Eight kits, eight ideas.** Written 2026-12-22 after Bastian's first session:
+the banks were fun but *"scheinen mir recht ähnlich"*. They were. Each had been
+drawn as small random steps around bank 1, every slot on its own, and random
+steps have no common direction. Now all twelve slots of a bank follow one idea:
+
+| bank | name | idea |
+|---|---|---|
+| 1 | reference | the hand-tuned kit, unchanged |
+| 2 | dust | clicks and specks; snares, hats and blips stay under 30 ms |
+| 3 | rubber | round toms, brushes, drops, marimba; no edge |
+| 4 | chip | square waves, straight decays, hard gates |
+| 5 | bell | struck metal and glass, long tails |
+| 6 | laser | everything is a pitch envelope, up or down |
+| 7 | ratchet | every hit is two to four hits, ring-modulated |
+| 8 | wreck | deep FM, clipped, torn off |
+
+Measured as a mean difference in dB over ten bands and eight time slices
+(`host/zapkit/zap_distance.h`): the closest pair of banks went from 4.9 to
+8.6 dB and the mean from 6.6 to 12.3 dB, where two different sounds of one kit
+are about 16 dB apart. Much of the character sits in length, hold, shape and
+burst on purpose: on the factory patch deck A has CLANG and SWEEP at 0, and
+there the mean went from 3.3 to 10.7 dB. The fence is wider for it.
+
+**The banks are data.** The kits stand in `host/zapkit/zap_gen.h`. `zapkit`, a
+desktop tool, matches every slot's loudness to the same slot of bank 1, refuses
+a sound outside its family's fence and a kick that does not have most of its
+energy under 1 kHz, renders the banks for listening and writes
+`engine/zap/zap_banks.cpp`: 8 × 12 × 76 B = 7296 B. The tool never reaches
 the firmware. On the board the table ships in QSPI and is copied to D2 SRAM at
 boot, like the wavetable bank: a strike reads its sound in the audio interrupt,
 and saving the panel state takes the QSPI out of memory-mapped mode while the
@@ -150,7 +174,7 @@ state: at RAND 0 the stored sound comes back to the bit.
 | DPTH | RAND | mutation per hit |
 | COLOR | COLOR | every slot leans towards a partner slot |
 | LINK | **GLTCH** | section 7 |
-| LVL, upper zone (MOD4) | **SQSH** | section 7 |
+| LVL (MOD4) | **SQSH** | level over the lower three fifths, squash above them (section 7) |
 | TUNE | TUNE | tunes the drums, ±1 octave; BLIP follows the note instead |
 | VARY, RANGE, DENS, SONG, STEPS, RATE | unchanged | rhythm and phrase |
 
@@ -206,13 +230,19 @@ At slow rates the unit halves until it fits the ring. Knob at 0: a wire.
 
 ### SQSH: levels hard, then clips
 
-A peak detector (0.4 ms attack, 150 to 50 ms release), ratio infinity to one,
+A peak detector (0.4 ms attack, 150 to 30 ms release), ratio infinity to one,
 into a soft clip. It sits before the echo, so the echo rings out cleanly
 instead of pumping. It takes over LVL's upper zone, where the other engines
 have their glue compressor; that compressor is off on a ZAP deck.
 
-Measured on one kit loop: the crest factor falls from 16.4 dB to 8.0 dB at full
-knob. Two hits 20 dB apart come out 4.6 dB apart.
+Made stronger on 2026-12-22 after Bastian's first session (*"das squashing
+müsste noch etwas kräftiger"*): threshold 24 → 36 dB, drive into the clip
+1.5 → 3, fastest release 50 → 30 ms, output gain 1.6 → 1.3 to hand back most of
+the loudness. Measured on one loop of bank 1: the crest factor falls from
+16.8 dB to 6.4 dB at full knob (10.1 before) and to 7.8 dB at the factory
+position of deck A (10.9 before). Two hits 20 dB apart come out 1.4 dB apart (4.6
+before). At the top of LVL the banks reach 0.146–0.185 against SYNTH's 0.172
+(95th percentile of 10 ms windows; bank 2 is too short for that measure).
 
 ### What it costs in controls
 

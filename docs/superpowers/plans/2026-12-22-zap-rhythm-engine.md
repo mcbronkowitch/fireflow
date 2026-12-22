@@ -2167,7 +2167,12 @@ with a ZAP deck. Tell Bastian to restart Rack.
 
 **NEEDS BASTIAN.** Nothing after this task starts before his answer.
 
-- [ ] Hand over the installed module with three starting points: a dry kit
+**Answered 2026-12-22: keep it.** His words are in `docs/by-ear-decisions.md`.
+He did not answer questions 2 to 4 one by one. Out of the session came three
+changes: banks with a character of their own, a stronger SQSH, and SQSH printed
+on the LVL knob of a ZAP deck.
+
+- [x] Hand over the installed module with three starting points: a dry kit
 (RAND 0, GLTCH 0, LVL 0.6), a moving one (RAND 0.5, RANGE 0.5, GLTCH 0.3), a
 wrecked one (GLTCH 1, LVL full, reverb send open).
 - [ ] He plays at least ten minutes against a melodic deck. Ask:
@@ -2175,29 +2180,26 @@ wrecked one (GLTCH 1, LVL full, reverb send open).
   2. Is the kick strong enough, are the hats too much?
   3. GLTCH on LINK and SQSH at the top of LVL: right places?
   4. Does the hard cut of the kick bother you? (The input for Task 10.)
-- [ ] Write his words into `docs/by-ear-decisions.md`. A "no" to question 1 ends
+- [x] Write his words into `docs/by-ear-decisions.md`. A "no" to question 1 ends
 the plan here, the way AIR ended: tag, attic note, no merge.
 
 ---
 
-### Task 6: Choosing the banks
+### Task 6: The banks
 
-**NEEDS BASTIAN.**
+Rewritten 2026-12-22. The first version drew banks 2–8 around bank 1 and let
+Bastian pick; he found the drawn banks too alike, so they are written now (spec
+section 5).
 
-- [ ] Correct bank 1 first: his notes from Task 5 go into `kKit` in
-`host/zapkit/zap_gen.h`. The generated banks are drawn around it, so this order
-matters.
-- [ ] `build/zapkit audition 1 24 zap-candidates.wav`: 8.5 s per candidate, all
-twelve slots at 120 BPM. The tool prints which candidate starts where and skips
-kits whose kick is not a kick. (Of candidates 1–40 with today's kit: 3, 8, 15,
-26, 30, 34.)
-- [ ] He names seven. Order them from tame to wild along the BANK knob; deck B
-boots on bank 4.
-- [ ] `build/zapkit emit engine/zap/zap_banks.cpp <seven numbers>`, build, V1
-and V2 green, `host/vcv/build-local.sh install`.
-- [ ] Record the numbers and the date in `docs/by-ear-decisions.md`. From here
-on `kSpread`, the fence and `kZapLaw` may no longer change without new banks.
-- [ ] Commit `feat(zap): the eight chosen banks`
+- [x] Eight kits, one idea each, in `host/zapkit/zap_gen.h`; `zapkit emit
+engine/zap/zap_banks.cpp`, V6 (no two banks alike) and V7 (table = kits, inside
+the fence) added and proven red.
+- [ ] **NEEDS BASTIAN.** He plays the eight banks. His notes go into the kits;
+`build/zapkit audition <out.wav>` renders one loop per bank, `build/zapkit
+distance` prints how far they are apart.
+- [ ] Record the outcome in `docs/by-ear-decisions.md`. A change to the fence or
+to `kZapLaw` after that needs another look at every bank.
+- [ ] Commit `feat(zap): the banks as confirmed by ear`
 
 ---
 
@@ -2352,3 +2354,9 @@ Where the built code differs from the listings above, the code is right.
   the spec come from 100 phrases in a probe, not from a gate.
 - **Decisions Bastian can still overturn cheaply:** GLTCH on LINK, SQSH on LVL,
   slot 4 for ZAP. All three sit in T4 and in no engine file.
+- **After Task 5, the listings above are history** for `zap_gen.h`, `main.cpp`,
+  the fence in `zap_kit.h` and the SQSH constants. `kSilence` went from 1e-4 to
+  1e-5: the stronger SQSH lifts a hit's end by up to 48 dB, and the cut at the old
+  value was a step of 0.03, now 0.002.
+- **`kLvlCompSplit`** moved to file scope in `control/control_law.h`, because the
+  tooltip needs it and the panel guard allows only one declaration.

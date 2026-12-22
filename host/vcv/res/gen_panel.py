@@ -291,8 +291,10 @@ ROW_V1, ROW_V2 = 77.3, 89.4
 # BANK is the DETUNE knob's eight zones; RAND is the LANE_MOTION target, how far
 # every hit strays from the stored sound. GLTCH is the LINK knob, re-pointed in
 # control_law.h: THIN thins the echo's repeats, and on a ZAP deck the knob cuts
-# up the deck itself instead. LVL keeps its word -- it is still the level knob,
-# only what its last two fifths do to the sound is another compressor (SQSH).
+# up the deck itself instead. SQSH is the LVL knob: it is still the level over
+# its lower three fifths, but the squash above them is what the knob is turned
+# for, and with LVL printed there Bastian did not find it (2026-12-22). The
+# tooltip says which of the two halves the knob is in.
 DYNAMIC_CAPTIONS = [
     ("MELODY",   "ENGINE",   ("VARY", "VARY",  "VARY",  "VARY",  "VARY",  "VARY",  "SCAN")),
     ("ATTACK",   "ENGINE",   ("ATK",  "ATK",   "HIT",   "RISE",  "ATK",   "ATK",   "ATK")),
@@ -304,6 +306,7 @@ DYNAMIC_CAPTIONS = [
     ("DETUNE",   "ENGINE",   ("DTUN", "DTUN",  "DTUN",  "SPRD",  "BANK",  "DTUN",  "DTUN")),
     ("DEPTH",    "ENGINE",   ("DPTH", "DPTH",  "SWAY",  "DPTH",  "RAND",  "RPTS",  "SCAT")),
     ("LINK",     "ENGINE",   ("LINK", "LINK",  "LINK",  "LINK",  "GLTCH", "LINK",  "LINK")),
+    ("COMP",     "ENGINE",   ("LVL",  "LVL",   "LVL",   "LVL",   "SQSH",  "LVL",   "LVL")),
 ]
 # The generated header's words[] is this long: one word per ENG slot.
 DYN_WORDS_MAX = 7

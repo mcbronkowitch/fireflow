@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 #include "zap/zap_voice.h"
+#include "zapkit/zap_distance.h"
+#include "zapkit/zap_gen.h"
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -106,4 +108,40 @@ TEST_CASE("zap V5: random sounds at the fence stay finite and bounded") {
     MESSAGE("peak ", pk);
     CHECK(finite);
     CHECK(pk < 4.f);
+}
+
+TEST_CASE("zap V6: no two banks sound alike") {
+    // The first banks were random steps around bank 1 and Bastian heard one kit
+    // eight times: their closest pair was 4.9 dB apart, the mean 6.6 dB.
+    static zapgen::HitPicture pic[zap_cfg::kBanks][zap_cfg::kSlots];
+    for (int b = 0; b < zap_cfg::kBanks; ++b)
+        for (int s = 0; s < zap_cfg::kSlots; ++s)
+            pic[b][s] = zapgen::hit_picture(hit(kZapBanks[b][s], zapgen::kDistLen));
+    double closest = 1e9;
+    for (int a = 0; a < zap_cfg::kBanks; ++a)
+        for (int b = a + 1; b < zap_cfg::kBanks; ++b) {
+            CAPTURE(a); CAPTURE(b);
+            double d = 0;
+            for (int s = 0; s < zap_cfg::kSlots; ++s) d += zapgen::hit_distance(pic[a][s], pic[b][s]) / zap_cfg::kSlots;
+            closest = std::min(closest, d);
+            CHECK(d > 7.0);
+        }
+    MESSAGE("closest pair ", closest, " dB");
+}
+
+TEST_CASE("zap V7: the table is the kits as written, inside the fence") {
+    // A kit changed in zap_gen.h without a fresh `zapkit emit` fails here. LEVEL
+    // is the tool's own: it trims every slot to bank 1's loudness.
+    for (int b = 0; b < zap_cfg::kBanks; ++b)
+        for (int s = 0; s < zap_cfg::kSlots; ++s) {
+            CAPTURE(b); CAPTURE(s);
+            const ZapSound& z = kZapBanks[b][s];
+            ZapSound f = z; zap_fence(s / zap_cfg::kVariants, f);
+            CHECK(z.burst == zapgen::kKits[b][s].burst);
+            for (int i = 0; i < ZP_COUNT; ++i) {
+                CAPTURE(i);
+                if (i != ZP_LEVEL) CHECK(z.p[i] == zapgen::kKits[b][s].p[i]);
+                CHECK(f.p[i] == z.p[i]);
+            }
+        }
 }

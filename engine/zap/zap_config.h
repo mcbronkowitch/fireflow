@@ -22,7 +22,8 @@ constexpr float kIncMax     = 0.45f;         // phase increment ceiling, cycles/
 constexpr float kDeclickS   = 0.0012f;       // time constant of the cut hit's residue
 constexpr float kShapeGain  = 4.f;           // drive into the soft square
 constexpr float kClickTauS  = 0.0001f;       // the click's decay time constant
-constexpr float kSilence    = 1e-4f;
+constexpr float kSilence    = 1e-5f;        // the hit ends here. SQSH lifts what is left
+                                             // by up to 48 dB; at 1e-4 the end clicked
 
 // --- the knobs (zap_engine.cpp). BY EAR, first try. ---
 constexpr float kNoteRefHz  = 311.127f;      // the note a BLIP's F0 is written at
@@ -49,13 +50,16 @@ constexpr float kGlitchChance = 0.7f;        // chance per hit at full knob
 // Off, Stutter, Skip, Reverse, Octave, Stop, Gate, Buzz.
 constexpr float kGlitchAt[8] = { 0.f, 0.f, 0.15f, 0.30f, 0.45f, 0.60f, 0.72f, 0.86f };
 constexpr size_t kGlitchCells = 65536;       // per deck, floats, power of two (1.37 s)
-constexpr float kSquashDb     = 24.f;        // threshold at full knob, dB below 1.0
-constexpr float kSquashGain   = 1.6f;        // out of the clip at full knob: about
+// Made stronger 2026-12-22 at Bastian's request (24 dB, drive 1.5, release
+// 50 ms, gain 1.6 before). The drive does most of it; the lower gain hands back
+// most of the loudness it adds.
+constexpr float kSquashDb     = 36.f;        // threshold at full knob, dB below 1.0
+constexpr float kSquashGain   = 1.3f;        // out of the clip at full knob: about
                                              // as loud as SYNTH at the top of LVL
-constexpr float kSquashDrive  = 1.5f;        // how far the levelled body sits into the clip
+constexpr float kSquashDrive  = 3.f;         // how far the levelled body sits into the clip
 constexpr float kSquashAttS   = 0.0004f;
 constexpr float kSquashRelS0  = 0.15f;
-constexpr float kSquashRelS1  = 0.05f;
+constexpr float kSquashRelS1  = 0.03f;
 
 // --- FILT, the DJ filter, taken over from AIR (tag attic/air-2026-12-10) ---
 constexpr float kDjDead    = 0.05f;

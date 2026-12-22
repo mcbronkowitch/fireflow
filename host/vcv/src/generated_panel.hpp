@@ -476,6 +476,8 @@ static const DynCaption kDynCaptions[] = {
     {DEPTH_B, ENGINE_B, 7, {"DPTH", "DPTH", "SWAY", "DPTH", "RAND", "RPTS", "SCAT"}},
     {LINK_A, ENGINE_A, 7, {"LINK", "LINK", "LINK", "LINK", "GLTCH", "LINK", "LINK"}},
     {LINK_B, ENGINE_B, 7, {"LINK", "LINK", "LINK", "LINK", "GLTCH", "LINK", "LINK"}},
+    {COMP_A, ENGINE_A, 7, {"LVL", "LVL", "LVL", "LVL", "SQSH", "LVL", "LVL"}},
+    {COMP_B, ENGINE_B, 7, {"LVL", "LVL", "LVL", "LVL", "SQSH", "LVL", "LVL"}},
 };
 static const PanelTxt kPanelTexts[] = {
     {{39.500f, 36.100f}, 5.00f, 0.00f, 0x2E6355, 0, "A"},

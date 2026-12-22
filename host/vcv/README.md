@@ -179,6 +179,7 @@ there — the C++ holds no caption word at all.
 | DETUNE | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `DTUN` | `SPRD` | `BANK` |
 | DEPTH | `DPTH` | `SCAT` | `DPTH` | `SWAY` | `RPTS` | `DPTH` | `RAND` |
 | LINK | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `GLTCH` |
+| COMP | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `SQSH` |
 
 DETUNE joined the table with FEED (spec 2026-08-18). It had been a fixed
 `DTUN` plate, and on a FEED deck a fixed plate would lie: there the knob is
@@ -210,9 +211,9 @@ slot is free space by decision, not re-flowed.
 
 On a **Zap** deck two more knobs change their job (spec 2026-12-22
 zap-rhythm-engine, §7). LINK is `GLTCH`: it cuts the deck itself into repeats
-instead of thinning the echo's. LVL keeps its word and stays the level over its
-lower three fifths; above that it is a squash compressor on the hits instead of
-the glue compressor after the echo.
+instead of thinning the echo's. LVL is `SQSH`: it stays the level over its lower
+three fifths; above that it is a squash compressor on the hits instead of the
+glue compressor after the echo. The tooltip names the half the knob is in.
 
 GRIT itself is bipolar (spec 2026-08-09 hw-control-reduction task 4): there is
 no separate mode pad any more. The knob's sign picks the mode -- left of

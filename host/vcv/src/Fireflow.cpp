@@ -159,6 +159,20 @@ struct LinkQuantity : ParamQuantity {
     }
 };
 
+// LVL on a ZAP deck: level up to control::kLvlCompSplit, squash above it. The
+// tooltip names the half the knob is in. Every other deck keeps Rack's display.
+struct LevelQuantity : ParamQuantity {
+    std::string getLabel() override {
+        return on_zap_deck(*this, COMP_B) ? "Level / Squash" : ParamQuantity::getLabel();
+    }
+    std::string getDisplayValueString() override {
+        if (!on_zap_deck(*this, COMP_B)) return ParamQuantity::getDisplayValueString();
+        const float v = getValue(), split = control::kLvlCompSplit;
+        return v <= split ? string::f("level %.0f %%, squash off", 100.f * v / split)
+                          : string::f("squash %.0f %%", 100.f * (v - split) / (1.f - split));
+    }
+};
+
 // DETUNE is a panel SMKNOB now (spec 2026-08-09 hw-control-reduction task
 // 10, out of the context menu). pushParams squares the knob before it
 // reaches the engine (the first ~20 ct is where the fine beating lives, and
@@ -473,6 +487,8 @@ struct Fireflow : Module {
                         configParam<RevDecayQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, lbl);
                     else if (c.id == LINK_A || c.id == LINK_B)
                         configParam<LinkQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, lbl);
+                    else if (c.id == COMP_A || c.id == COMP_B)
+                        configParam<LevelQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, lbl);
                     else if (c.id == STAGES_A || c.id == STAGES_B)
                         configParam<StagesQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, lbl);
                     else if (c.id == SUB_A || c.id == SUB_B)  // INPUT (%) on BBD

@@ -1,11 +1,10 @@
-// zapkit: makes ZAP's sound banks.
+// zapkit: makes ZAP's sound banks from the kits in zap_gen.h.
 //
-//   zapkit audition <first> <count> <out.wav>   one 4-bar loop per candidate
-//   zapkit emit <out.cpp> <candidate> x 7       writes engine/zap/zap_banks.cpp
-//
-// A candidate is a small number; the generator mixes it into a full seed
-// (xorshift32 is biased on small seeds).
+//   zapkit emit <out.cpp>       writes engine/zap/zap_banks.cpp
+//   zapkit audition <out.wav>   one 4-bar loop per bank, 8.5 s each
+//   zapkit distance             how far the banks are apart (zap_distance.h)
 #include "zap_gen.h"
+#include "zap_distance.h"
 #include "zap/zap_voice.h"
 #include <algorithm>
 #include <cmath>
@@ -15,10 +14,6 @@
 #include <cstring>
 #include <vector>
 using namespace spky;
-
-static uint32_t mixed(uint32_t candidate) {
-    return candidate == 0u ? 0u : 0x5A415021u + candidate * 2654435761u;
-}
 
 // Loudness of one hit: its loudest 10 ms RMS.
 static float loudness(const ZapSound& s) {
@@ -37,46 +32,58 @@ static float loudness(const ZapSound& s) {
     return best;
 }
 
-// Every slot of a generated bank is trimmed to the loudness its hand-tuned
-// archetype has, at most +-12 dB.
-static ZapSound leveled(uint32_t seed, int slot) {
-    ZapSound s = zapgen::make_sound(seed, slot);
-    if (seed == 0u) return s;
-    const float g = loudness(zapgen::kKit[slot]) / std::max(1e-6f, loudness(s));
+// Every slot of banks 2-8 is trimmed to the loudness the same slot has in bank
+// 1, at most +-12 dB: BANK is a change of sound, not of level.
+static ZapSound leveled(int bank, int slot) {
+    ZapSound s = zapgen::kKits[bank][slot];
+    if (bank == 0) return s;
+    const float g = loudness(zapgen::kKits[0][slot]) / std::max(1e-6f, loudness(s));
     s.p[ZP_LEVEL] = clampf(s.p[ZP_LEVEL] * clampf(g, 0.25f, 4.f), 0.f, 1.2f);
     return s;
 }
 
-// A generated kick must be a kick: most of its energy under 1 kHz (four
-// cascaded one-poles). The same limit is a gate in tests/test_zap_voice.cpp.
-static bool kicks_ok(uint32_t seed) {
-    for (int k = 0; k < zap_cfg::kVariants; ++k) {
-        ZapVoice v; v.init(48000.f, 0x4E4F4953u);
-        v.strike(leveled(seed, k), 1.f, false);
-        const double c = 1.0 - std::exp(-6.283185307 * 1000.0 / 48000.0);
-        double z[4] = {}, low = 0, all = 0;
-        for (int i = 0; i < 24000; ++i) {
-            const double y = v.process(); double in = y;
-            for (double& s : z) { s += c * (in - s); in = s; }
-            low += in * in; all += y * y;
+// What a kit must be before it is written, each miss named on stderr.
+// 1. Every sound lies inside its family's fence: RAND and COLOR clamp to it, so
+//    a stored sound outside would jump the moment one of them opens.
+// 2. A kick is a kick: most of its energy under 1 kHz (four cascaded
+//    one-poles). The same limit is a gate in tests/test_zap_voice.cpp.
+static bool kits_ok() {
+    bool ok = true;
+    for (int b = 0; b < zap_cfg::kBanks; ++b)
+        for (int s = 0; s < zap_cfg::kSlots; ++s) {
+            const ZapSound z = leveled(b, s);
+            ZapSound f = z;
+            zap_fence(s / zap_cfg::kVariants, f);
+            for (int i = 0; i < ZP_COUNT; ++i)
+                if (f.p[i] != z.p[i]) {
+                    std::fprintf(stderr, "bank %d slot %d: parameter %d is %g, the fence says %g\n", b + 1, s, i, double(z.p[i]), double(f.p[i]));
+                    ok = false;
+                }
+            if (s / zap_cfg::kVariants != ZF_KICK) continue;
+            ZapVoice v; v.init(48000.f, 0x4E4F4953u);
+            v.strike(z, 1.f, false);
+            const double c = 1.0 - std::exp(-6.283185307 * 1000.0 / 48000.0);
+            double st[4] = {}, low = 0, all = 0;
+            for (int i = 0; i < 24000; ++i) {
+                const double y = v.process(); double in = y;
+                for (double& q : st) { q += c * (in - q); in = q; }
+                low += in * in; all += y * y;
+            }
+            if (low < 0.55 * all) {
+                std::fprintf(stderr, "bank %d slot %d: the kick is not a kick, %.0f %% under 1 kHz\n", b + 1, s, 100.0 * low / all);
+                ok = false;
+            }
         }
-        if (low < 0.55 * all) return false;
-    }
-    return true;
+    return ok;
 }
 
 static int emit(int argc, char** argv) {
-    if (argc != 3 + zap_cfg::kBanks - 1) { std::fprintf(stderr, "emit wants <out.cpp> and 7 candidates\n"); return 2; }
-    for (int i = 3; i < argc; ++i)
-        if (!kicks_ok(mixed(uint32_t(std::strtoul(argv[i], nullptr, 0))))) {
-            std::fprintf(stderr, "candidate %s has a kick that is not a kick\n", argv[i]);
-            return 1;
-        }
+    if (argc != 3) { std::fprintf(stderr, "emit wants <out.cpp>\n"); return 2; }
+    if (!kits_ok()) return 1;
     FILE* f = std::fopen(argv[2], "wb");
     if (!f) { std::fprintf(stderr, "cannot write %s\n", argv[2]); return 1; }
-    std::fprintf(f, "// GENERATED by host/zapkit, candidates");
-    for (int i = 3; i < argc; ++i) std::fprintf(f, " %s", argv[i]);
-    std::fprintf(f, "\n// Do not edit by hand: change host/zapkit/zap_gen.h and emit again.\n"
+    std::fprintf(f, "// GENERATED by host/zapkit from host/zapkit/zap_gen.h.\n"
+                "// Do not edit by hand: change the kits there and emit again.\n"
                 "#include \"zap/zap_kit.h\"\n\n"
                 "// On the board: QSPI, behind the cold code (shell/qspi_cold.ld), copied to RAM\n"
                 "// at boot (shell/zap_banks_d2.cpp). Not .qspiflash_data: that region ends 512 B\n"
@@ -85,10 +92,9 @@ static int emit(int argc, char** argv) {
                 "#else\n#define ZAP_BANK_QSPI\n#endif\n\nnamespace spky {\n\n"
                 "ZAP_BANK_QSPI const ZapSound kZapBanks[zap_cfg::kBanks][zap_cfg::kSlots] = {\n");
     for (int b = 0; b < zap_cfg::kBanks; ++b) {
-        const uint32_t seed = b == 0 ? 0u : mixed(uint32_t(std::strtoul(argv[2 + b], nullptr, 0)));
-        std::fprintf(f, "  {  // bank %d%s\n", b + 1, b == 0 ? ", hand-tuned" : "");
+        std::fprintf(f, "  {  // bank %d, %s\n", b + 1, zapgen::kKitName[b]);
         for (int s = 0; s < zap_cfg::kSlots; ++s) {
-            const ZapSound z = leveled(seed, s);
+            const ZapSound z = leveled(b, s);
             std::fprintf(f, "    {{");
             for (int i = 0; i < ZP_COUNT; ++i) std::fprintf(f, "%s%.8ef", i ? ", " : " ", double(z.p[i]));
             std::fprintf(f, " }, %d},\n", int(z.burst));
@@ -101,29 +107,23 @@ static int emit(int argc, char** argv) {
 }
 
 static int audition(int argc, char** argv) {
-    if (argc != 5) { std::fprintf(stderr, "audition <first> <count> <out.wav>\n"); return 2; }
-    const uint32_t first = uint32_t(std::strtoul(argv[2], nullptr, 0));
-    const int count = std::atoi(argv[3]);
+    if (argc != 3) { std::fprintf(stderr, "audition <out.wav>\n"); return 2; }
     // Four bars that show all twelve slots, 120 BPM sixteenths. '.' rests.
     static const char* kLoop = "0.6.3.6.0.693.7." "0.690.6.4.6.9.a." "1.6.3.8.0.6b5.7." "2.690.6a3.7.5ab9";
     std::vector<int16_t> pcm;
-    double at = 0.0;
-    for (int c = 0; c < count; ++c) {
-        const uint32_t seed = mixed(first + uint32_t(c));
-        if (!kicks_ok(seed)) { std::printf("candidate %u skipped: its kick is not a kick\n", first + uint32_t(c)); continue; }
+    for (int b = 0; b < zap_cfg::kBanks; ++b) {
         ZapVoice v; v.init(48000.f, 0x4E4F4953u);
+        std::printf("bank %d %-10s at %.1f s\n", b + 1, zapgen::kKitName[b], double(pcm.size()) / 48000.0);
         for (const char* k = kLoop; *k; ++k) {
             const int slot = *k == '.' ? -1 : (*k >= 'a' ? *k - 'a' + 10 : *k - '0');
-            if (slot >= 0) v.strike(leveled(seed, slot), 1.f, false);
+            if (slot >= 0) v.strike(leveled(b, slot), 1.f, false);
             for (int i = 0; i < 6000; ++i)
                 pcm.push_back(int16_t(clampf(v.process() * 0.6f, -1.f, 1.f) * 32767.f));
         }
         for (int i = 0; i < 24000; ++i) pcm.push_back(int16_t(clampf(v.process() * 0.6f, -1.f, 1.f) * 32767.f));
-        std::printf("candidate %u at %.1f s\n", first + uint32_t(c), at);
-        at += 8.5;
     }
-    FILE* f = std::fopen(argv[4], "wb");
-    if (!f) { std::fprintf(stderr, "cannot write %s\n", argv[4]); return 1; }
+    FILE* f = std::fopen(argv[2], "wb");
+    if (!f) { std::fprintf(stderr, "cannot write %s\n", argv[2]); return 1; }
     const uint32_t bytes = uint32_t(pcm.size() * 2), riff = 36 + bytes, fmt = 16, sr = 48000, rate = 96000;
     const uint16_t tag[2] = {1, 1}, al[2] = {2, 16};
     std::fwrite("RIFF", 1, 4, f); std::fwrite(&riff, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f);
@@ -134,9 +134,32 @@ static int audition(int argc, char** argv) {
     return 0;
 }
 
+static int distance() {
+    static zapgen::HitPicture pic[zap_cfg::kBanks][zap_cfg::kSlots];
+    for (int b = 0; b < zap_cfg::kBanks; ++b)
+        for (int s = 0; s < zap_cfg::kSlots; ++s) {
+            ZapVoice v; v.init(48000.f, 0x4E4F4953u);
+            v.strike(leveled(b, s), 1.f, false);
+            std::vector<float> x(zapgen::kDistLen);
+            for (float& y : x) y = v.process();
+            pic[b][s] = zapgen::hit_picture(x);
+        }
+    for (int a = 0; a < zap_cfg::kBanks; ++a) {
+        std::printf("%d %-10s", a + 1, zapgen::kKitName[a]);
+        for (int b = 0; b < zap_cfg::kBanks; ++b) {
+            double d = 0;
+            for (int s = 0; s < zap_cfg::kSlots; ++s) d += zapgen::hit_distance(pic[a][s], pic[b][s]) / zap_cfg::kSlots;
+            std::printf(" %5.1f", d);
+        }
+        std::printf("\n");
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && !std::strcmp(argv[1], "emit"))     return emit(argc, argv);
     if (argc > 1 && !std::strcmp(argv[1], "audition")) return audition(argc, argv);
-    std::fprintf(stderr, "usage: zapkit emit <out.cpp> <7 candidates> | audition <first> <count> <out.wav>\n");
+    if (argc > 1 && !std::strcmp(argv[1], "distance")) return distance();
+    std::fprintf(stderr, "usage: zapkit emit <out.cpp> | audition <out.wav> | distance\n");
     return 2;
 }

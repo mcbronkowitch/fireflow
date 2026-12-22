@@ -643,3 +643,23 @@ image (build `68510c2`): *"alles ok"*.
 Not yet heard: an external source at the audio input through the new
 `fast_tanh(in + other deck)` record path (L5, measured at −0.5 dB at 0.5 and
 −1.5 dB at 0.9 on the desktop).
+
+## ZAP, first session in Rack (2026-12-22) — kept
+
+The stop gate of the ZAP plan (Task 5). Bastian played the build of commit
+`3b5f089b`: *"ist sehr cool geworden. gefällt mir total gut"*, *"Ansonsten
+mega"*. ZAP stays. That covers the voice, the slot law and **bank 1**, which the
+later banks are levelled to; do not retune bank 1 without a new pass.
+
+Three things he asked for, built the same day and **not yet heard by him**:
+
+- **Banks with more variety** (*"die scheinen mir recht ähnlich"*). Banks 2–8 were
+  random steps around bank 1; now each has one idea (spec section 5). Do not
+  go back to drawn banks.
+- **A stronger SQSH** (*"das squashing müsste noch etwas kräftiger"*): `kSquashDb`
+  36, `kSquashDrive` 3, `kSquashRelS1` 30 ms, `kSquashGain` 1.3.
+- **SQSH printed on LVL** on a ZAP deck. With LVL printed there he did not find
+  the compressor.
+
+Not answered: whether the kick is strong enough and the hats too much, whether
+GLTCH sits right on LINK, and whether the hard cut of the kick bothers him.
