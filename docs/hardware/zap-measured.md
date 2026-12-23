@@ -8,7 +8,7 @@ Tasks 8 and 9, method of [`cpu-hunt-measured.md`](cpu-hunt-measured.md) §4 and
 
 **Result: ZAP is the cheapest engine that makes notes. Its engine section costs
 34-68 k cycles per block where SYNTH costs 147-174 k. No ZAP patch came closer
-to the click line than 848 k. All gates of Task 9 pass.**
+to the click line than 864 k (848 k before the developing rhythm, §8). All gates of Task 9 pass.**
 
 ## 1. Setup
 
@@ -145,3 +145,40 @@ of SDRAM. `reva_play_takes_stress` had overflowed by 288 B; compiling
 
 Captures: [`zap-2026-12-23-listener.csv`](captures/zap-2026-12-23-listener.csv),
 [`zap-2026-12-23-sections.txt`](captures/zap-2026-12-23-sections.txt).
+
+## 8. The developing rhythm, commit `e036181`
+
+VARY develops the rhythm, steps can roll, GLTCH has Ghost, Rise and Ping (spec
+`2026-12-23-zap-evolve-design.md`). Three workloads were added, ids 344-346: VARY,
+GLTCH and everything of `hot` at full. Clean builds, the same three images.
+
+Worst block, listener image, 14 s, ids 344-346 twice 30 s:
+
+| workload | worst block |
+|---|---|
+| 344 `zap_zap_evolve` | 689 k |
+| 345 `wave_zap_evolve` | **864 k** |
+| 346 `sampler_zap_evolve` | 790 k |
+| 337 `wave_zap_hot` | 833 k (848 k before) |
+| 331 `wave_zap_swap` | 798 k (845 k before) |
+
+**81 k below the click line of 945 k.** No guard trip in any run.
+
+| measurement image | figures (`a50710d`) | developing (`e036181`) |
+|---|---|---|
+| ZAP engine section, 327 / 329 | 62.4 / 63.6 k | 63.8 / 64.1 k |
+| ZAP + ZAP, 334 | 63.6 / 62.2 k | 62.2 / 65.1 k |
+| a strike in its block, 327 / 329 | 17.9 / 17.9 k | 18.2 / 18.1 k |
+
+Not measured by itself: the one step of development at the end of a pass. It is in
+the worst blocks above.
+
+Room: ZAP's code grew past two images. Moving the take images' main-loop code to
+ITCM, taking ZAP's fence and filter update out of it and compiling the draw
+helpers once left more than before: 396 B of SRAM_EXEC in the tightest image
+(`reva_sd_buffer`), 808 B in `reva_play_takes_stress` (80 B before), 896 B of ITCM
+in `reva_remote_measure_dispatch` (192 B before), 6016 B of ITCM in `reva_play`.
+
+The board runs the play image of `e036181`.
+
+Captures: the rows of `e036181` in the two files above.

@@ -677,3 +677,7 @@ beim microcosm"*, and called the fast rolls good. Rolls (Stutter) are unchanged,
 down to their lengths. His verdict on the figures the same day: *"Das mit dem
 glitch ist cool"*. It was given on the whole; single figures, `kGlitchFresh`
 (0.3) and `kGlitchAt` were not asked about.
+
+**Not heard yet: the developing rhythm and the figures Ghost, Rise and Ping**
+(built 2026-12-23). He agreed to the control and the choice of effects from a
+prototype. The numbers `kEvo*`, `kRoll*`, `kGhostGain` and `kPing*` are a first try.

@@ -2005,3 +2005,20 @@ is whether a step fires at all.
 `sf_pattern_mutate_grow()` swaps ranks r and r+1, which is only heard when the
 pair straddles the DENS line. Not a bug for a melody; on a ZAP deck it means the
 rhythm stands still (`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`).
+
+**Since the same day a ZAP deck has its own law** (`engine/zap/zap_evolve.h`).
+`ModLane::set_evolver()` hands the end of a pass to it; VARY's own laws rest there
+and stay as they are on every other engine. Through the real `Instrument`, same
+setup, 12 phrases, 64 passes each, SONG off:
+
+| VARY on ZAP | passes with a change | different rhythms in 64 passes | hits | steps that roll, mean |
+|---|---|---|---|---|
+| -1.0 | 100 % | 31.3 | 10 | 0.97 |
+| -0.6 | 100 % | 20.2 | 10 | 0.44 |
+| -0.3 | 63 % | 9.7 | 10 | 0.16 |
+| +0.15 | 12 % | 2.3 | 10 | 1.17 |
+| +0.3 | 38 % | 11.3 | 10 | 1.89 |
+| +0.6 | 100 % | 30.2 | 10 | 2.13 |
+| +1.0 | 100 % | 50.4 | 10 | 2.13 |
+
+On the left the pass that brings the rhythm home counts as a change too.

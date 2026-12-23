@@ -1,7 +1,8 @@
 # ZAP evolves — rhythms that develop on demand, and five more effects
 
-**Status: proposal, nothing built.** Prototyped outside the repo on 2026-12-23;
-waiting for Bastian's choices (section 7).
+**Status: built 2026-12-23** on branch `zap-board`, with the control as proposed
+and with Ghost, Rise and Ping. Half and Tone were not chosen. How it sounds is
+still to be judged by ear.
 
 Bastian, 2026-12-23, after hearing the reworked GLTCH: *"Das mit dem glitch ist
 cool kannst du einen Plan machen um noch weitere Effekte hinzuzufügen? Inkl
@@ -172,7 +173,7 @@ such blocks, not heavier ones; a development step runs once per pass.
 - **Saving the developed rhythm across power-off.** The deck starts from its
   phrase again.
 
-## 7. Bastian decides
+## 7. Bastian decided (2026-12-23: yes to 1 and 2; Ghost, Rise and Ping)
 
 1. VARY on a ZAP deck gets the new meaning (right develops, left wanders). The
    old one is gone there.

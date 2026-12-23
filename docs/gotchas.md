@@ -325,6 +325,14 @@ by ear are a different list: [`docs/by-ear-decisions.md`](by-ear-decisions.md).
   so the echo is no longer thinned by the rhythm. LVL is level up to
   `kLvlCompSplit` (0.6) and SQSH above it, and the deck's glue compressor is off.
   LVL boots in its upper zone, so a deck flipped to ZAP starts with SQSH up.
+- **REC means HOLD on a ZAP deck, RECORD on a SAMPLER deck, and it is one
+  latch.** The control law reports `Events::rec_release` when ENG moves into or
+  out of ZAP, and every host has to open the latch then; a host that ignores it
+  starts a take when a held ZAP deck is turned to SAMPLER. SHFT + REC goes back to
+  the held rhythm on ZAP and clears the take everywhere else.
+- **On a ZAP deck VARY does not walk the pitches.** `ModLane::_mutate_slot()` and
+  `_evolve_outgoing_pattern()` rest while `set_evolver()` is set; the end of a pass
+  belongs to `ZapEvolve`.
 - **Read ZAP's slot before SMOOTH.** The slot comes from the PITCH lane's
   unsmoothed target. Taken from the smoothed output instead, hits land on the
   wrong sound, because at the fire the slew has not arrived yet.

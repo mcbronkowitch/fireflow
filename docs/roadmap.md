@@ -3613,8 +3613,9 @@ the kick is off: the hard cut does not bother him. On Rev A a ZAP deck costs
 about a third of a SYNTH deck (`docs/hardware/zap-measured.md`). GLTCH was
 reworked into rhythmic figures on 2026-12-23 at his request and kept.
 
-Next, proposed and waiting for his choices: rhythms that develop by themselves,
-HOLD on REC, more effects
+Built the same day on branch `zap-board`, not merged, not heard yet: on a ZAP deck
+VARY develops the rhythm, REC is HOLD, SHFT + REC goes back, and GLTCH has three
+more figures, Ghost, Rise and Ping
 (`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`, plan of the same name).
 
 Spec: `docs/superpowers/specs/2026-12-22-zap-rhythm-engine-design.md`

@@ -21,3 +21,11 @@
 331 matched (n with, n without, d_mod, d_eng): [] | all: with 417 without 12 max am with/without 77671 65969
 337 matched (n with, n without, d_mod, d_eng): [] | all: with 0 without 0 max am with/without 0 0
 127 matched (n with, n without, d_mod, d_eng): [] | all: with 392 without 15 max am with/without 72670 67569
+
+commit e036181, developing rhythm, 14 s
+id name                r  w      am      bm |      ae      be    spr |      af      bf |  rec.ae   aemax  rec.be   bemax | frame_max p50/max trips
+ 327 zap_synth_g1_s0     1  5    79.9    66.1 |    65.1   148.5    0.0 |    87.2   123.8 |    63.8    77.9   149.0   153.1 |  781.5  797.6  0
+ 329 zap_synth_g1_s1     1  4    79.8    65.2 |    66.8   148.5    0.0 |    87.2   123.8 |    64.1    80.6   149.1   153.4 |  782.5  788.9  0
+ 334 zap_zap_hot         1  5    79.5    67.0 |    66.2    65.8    0.0 |    86.2   121.4 |    62.2    75.8    65.1    80.0 |  702.8  711.7  0
+ 344 zap_zap_evolve      1  5    81.0    67.1 |    66.8    65.1    0.0 |    86.2   121.4 |    62.8    78.3    64.3    79.5 |  706.2  720.7  0
+ 345 wave_zap_evolve     1  5    62.0    68.7 |   164.6    70.7    0.0 |   131.9    95.7 |   163.4   195.1    65.2    78.9 |  863.0  912.9  0
