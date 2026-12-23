@@ -3611,7 +3611,11 @@ Built on branch `feat/zap-engine` (ENG slot 4) and kept by ear on 2026-12-22, wi
 and SQSH reworked the same day (`docs/by-ear-decisions.md`). A second voice for
 the kick is off: the hard cut does not bother him. On Rev A a ZAP deck costs
 about a third of a SYNTH deck (`docs/hardware/zap-measured.md`). GLTCH was
-reworked into rhythmic figures on 2026-12-23 at his request; ⏳ not heard yet.
+reworked into rhythmic figures on 2026-12-23 at his request and kept.
+
+Next, proposed and waiting for his choices: rhythms that develop by themselves,
+HOLD on REC, more effects
+(`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`, plan of the same name).
 
 Spec: `docs/superpowers/specs/2026-12-22-zap-rhythm-engine-design.md`
 Plan: `docs/superpowers/plans/2026-12-22-zap-rhythm-engine.md`

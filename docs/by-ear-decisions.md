@@ -672,7 +672,8 @@ Not asked one by one: the balance of kick and hats, GLTCH's place on LINK, and
 the single constants tagged "BY EAR, first try" in `engine/zap/zap_config.h`. He
 heard them as part of the whole and asked for no change.
 
-**GLTCH reworked 2026-12-23, not heard yet.** He asked for more rhythm in it,
-*"so wie beim microcosm"*, and called the fast rolls good. Rolls (Stutter) are
-unchanged, down to their lengths. Every other figure, `kGlitchFresh` (0.3) and
-`kGlitchAt` are first tries.
+**GLTCH reworked 2026-12-23 — kept.** He asked for more rhythm in it, *"so wie
+beim microcosm"*, and called the fast rolls good. Rolls (Stutter) are unchanged,
+down to their lengths. His verdict on the figures the same day: *"Das mit dem
+glitch ist cool"*. It was given on the whole; single figures, `kGlitchFresh`
+(0.3) and `kGlitchAt` were not asked about.

@@ -1986,3 +1986,22 @@ before any saving; budget 960 000 cycles per 96-sample block, clicks from
   of it, SQSH about 1 k. A strike costs 17-18 k in its one block, booked under
   modulation (`am`), not under the engine. The other engines did not move: all
   326 old workloads render bit-identically before and after the merge.
+
+## 12. VARY hardly moves the rhythm (2026-12-23)
+
+PITCH lane as a note lane, STEP, 16 steps, DENS 0.65, RANGE 0.5, SMOOTH 0, SONG
+off, 120 BPM, seeds `0x1234abcd + s·7·2654435761` with s = 0..39, 65 passes. "Rest/hit"
+is whether a step fires at all.
+
+| VARY | rest/hit changed per pass | different rest/hit patterns in 65 passes |
+|---|---|---|
+| -1.0 | 14.7 % | 31.5 |
+| -0.6 | 1.6 % | 8.0 |
+| -0.3 | 0.0 % | 1.2 |
+| +0.3 | 0.0 % | 1.0 |
+| +0.6 | 0.1 % | 1.3 |
+| +1.0 | 0.4 % | 2.5 |
+
+`sf_pattern_mutate_grow()` swaps ranks r and r+1, which is only heard when the
+pair straddles the DENS line. Not a bug for a melody; on a ZAP deck it means the
+rhythm stands still (`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`).
