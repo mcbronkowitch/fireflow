@@ -14,6 +14,7 @@
 #include "../shell/scan_value.h"
 #include "control/clock_law.hpp"
 #include "control/control_law.h"
+#include "control/mod_clear.hpp"
 #include "control/params.hpp"
 
 namespace {
@@ -458,4 +459,87 @@ TEST_CASE("panel step: rec_release opens that deck's REC latch only") {
     shell::apply_law_events(ev, k.v, nullptr, flux);
     CHECK(k.v[ffctl::REC_A] == 1.f);
     CHECK(k.v[ffctl::REC_B] == 0.f);
+}
+
+// --- SHIFT + a turned knob (spec 2026-12-23-shift-turn-and-root-tuning) ------
+
+TEST_CASE("panel step: SHIFT + turn clears that knob's depth and no value") {
+    for (int row = 0; row < shell::kRevaTable.count; ++row) {
+        const shell::ControlEntry& e = shell::kRevaTable.entries[row];
+        for (float latch : {0.f, 1.f}) {
+            CAPTURE(e.param); CAPTURE(latch);
+            Knobs k;
+            for (const ffctl::ModTarget& t : ffctl::kModLayer) k.v[t.depthId] = 0.37f;
+            k.v[ffctl::MODBTN] = latch;
+            const Knobs before = k;
+            shell::PotOwner o{};
+            shell::PotFilter f{};
+            float v = -1.f;
+            // At rest under SHIFT: reported, nothing cleared.
+            shell::ShiftTurn t = shell::pot_shift_step(e, o, f, 30000, kSpan, k.v, &v);
+            CHECK(t.emitted);
+            CHECK_FALSE(t.turned);
+            CHECK_FALSE(t.cleared);
+            t = shell::pot_shift_step(e, o, f, 30000 + kT, kSpan, k.v, &v);
+            CHECK_FALSE(t.turned);
+            for (int i = 0; i < ffctl::NUM_PARAMS; ++i) REQUIRE(k.v[i] == before.v[i]);
+
+            // The turn: the depth of this row's parameter, once, and nothing else.
+            t = shell::pot_shift_step(e, o, f, 30000 + kT + 1, kSpan, k.v, &v);
+            CHECK(t.turned);
+            const int depth = e.param >= 0 ? shell::mod_depth_of(e.param) : -1;
+            CHECK(t.cleared == (depth >= 0));
+            t = shell::pot_shift_step(e, o, f, 40000, kSpan, k.v, &v);
+            CHECK(t.turned);
+            CHECK_FALSE(t.cleared);
+            CHECK(v == doctest::Approx(shell::span_normalize(40000, kSpan)));
+            for (int i = 0; i < ffctl::NUM_PARAMS; ++i) {
+                CAPTURE(i);
+                if (i != depth) { CHECK(k.v[i] == before.v[i]); continue; }
+                Knobs all = before;
+                ffctl::clear_mod_layer(all.v);     // the same rest as SHIFT + MOD
+                CHECK(k.v[i] == all.v[i]);
+                CHECK(k.v[i] != before.v[i]);
+            }
+        }
+    }
+}
+
+TEST_CASE("panel step: the value stands after SHIFT until the pot is turned again") {
+    const shell::ControlEntry& e = reva_row(ffctl::TUNE_A);
+    CHECK(shell::tune_deck(e) == 0);
+    CHECK(shell::tune_deck(reva_row(ffctl::TUNE_B)) == 1);
+    CHECK(shell::tune_deck(reva_row(ffctl::DETUNE_A)) == -1);
+    Knobs k;
+    shell::PotOwner o{};
+    shell::PotFilter f{};
+    float v = -1.f;
+    // The pot owns TUNE, then SHIFT goes down: no clear until it moves again.
+    shell::pot_row_step(e, o, f, 20000, kSpan, k.v, &v);
+    shell::pot_row_step(e, o, f, 25000, kSpan, k.v, &v);
+    REQUIRE(o.owned);
+    k.v[ffctl::MODD_TUNE_A] = 0.5f;
+    CHECK_FALSE(shell::pot_shift_step(e, o, f, 25000, kSpan, k.v, &v).cleared);
+    CHECK_FALSE(o.owned);
+    CHECK(shell::pot_shift_step(e, o, f, 45000, kSpan, k.v, &v).cleared);
+    k.v[ffctl::TUNE_A] = 0.4f;                     // what the scan writes: a root
+    // SHIFT up, the pot at rest: 0.4 stays. The next turn takes it.
+    for (int i = 0; i < 5; ++i) shell::pot_row_step(e, o, f, 45000, kSpan, k.v, &v);
+    CHECK(k.v[ffctl::TUNE_A] == 0.4f);
+    shell::pot_row_step(e, o, f, 45000 + kT + 1, kSpan, k.v, &v);
+    CHECK(k.v[ffctl::TUNE_A] == doctest::Approx(knob_at(ffctl::TUNE_A, 45000 + kT + 1)));
+}
+
+TEST_CASE("panel step: SHIFT + turn on STAGES leaves ATTACK's depth alone") {
+    const shell::ControlEntry& e = reva_row(ffctl::ATTACK_A);
+    REQUIRE(e.alt == ffctl::STAGES_A);
+    Knobs k;
+    k.v[ffctl::ENGINE_A] = float(shell::kEngineSlotBbd);
+    k.v[ffctl::MODD_ATTACK_A] = 0.6f;
+    shell::PotOwner o{};
+    shell::PotFilter f{};
+    float v = -1.f;
+    shell::pot_shift_step(e, o, f, 20000, kSpan, k.v, &v);
+    CHECK_FALSE(shell::pot_shift_step(e, o, f, 40000, kSpan, k.v, &v).cleared);
+    CHECK(k.v[ffctl::MODD_ATTACK_A] == 0.6f);
 }

@@ -37,6 +37,24 @@ namespace shell {
 bool pot_row_step(const ControlEntry& e, PotOwner& owner, PotFilter& filter,
                   uint16_t raw, const Span& span, float* knobs, float* v_out);
 
+// The same reading while SHIFT is held (spec 2026-12-23-shift-turn-and-root-
+// tuning section 4). The pot writes no value of its own: the turn that takes it
+// clears the depth twin of the row's parameter (control/mod_clear.hpp), MOD
+// latched or not. SHIFT is an ownership target of its own, so pressing and
+// releasing it lets the pot go, and the knob's value stands until the pot is
+// turned again without SHIFT. A row on its alt id (STAGES) has no depth.
+struct ShiftTurn
+{
+    bool emitted = false;   // the filter emitted, *v_out holds the position
+    bool turned  = false;   // ... and the pot has been turned under this SHIFT
+    bool cleared = false;   // this reading cleared the depth
+};
+ShiftTurn pot_shift_step(const ControlEntry& e, PotOwner& owner, PotFilter& filter,
+                         uint16_t raw, const Span& span, float* knobs, float* v_out);
+
+// The deck whose TUNE this row drives, -1 for every other row.
+int tune_deck(const ControlEntry& e);
+
 // The law's events (spec section 5). bbd_edge[p]: deck p's FLUX knob drops to
 // 0, as VCV's does, and the FLUX pot (owners[flux_idx[p]], skipped when -1) is
 // released, so FLUX holds 0 until that pot moves past kPotTouch again.

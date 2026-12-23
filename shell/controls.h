@@ -128,6 +128,9 @@ struct KeyResult
 };
 KeyResult apply_key_edges(uint8_t edges, uint8_t held, const KeyMap& map, float* knobs);
 
+// Whether a Shift key is among the pressed ones.
+bool shift_held(uint8_t held, const KeyMap& map);
+
 // LightId -> bit in MuxScan's LED field, -1 when the lamp is not on the plate.
 // Rev A: kRevaLedBit in generated_panel_map.h (panel-map.json "leds" order).
 // The coupon has one lamp, LED_1 = bit 0 of its LED field, and it shows MODBTN_L.
