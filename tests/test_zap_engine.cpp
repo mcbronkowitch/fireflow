@@ -2,6 +2,8 @@
 #include "zap/zap_engine.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <functional>
 #include <vector>
 
 using namespace spky;
@@ -172,4 +174,71 @@ TEST_CASE("zap E10: any knobs, any trigger storm: finite and bounded") {
     MESSAGE("peak ", pk);
     CHECK(finite);
     CHECK(pk < 2.f);
+}
+
+namespace {
+// Strikes the deck with a roll of `n` and returns the samples at which the
+// voice is struck again. RAND redraws every strike, so the sound tells.
+std::vector<int> strikes(Rig& g, int n, float step_len, int run, const std::function<void(int)>& at = nullptr) {
+    g.e.set_step(2, 0.f, n);
+    g.e.set_step_clock(step_len);
+    g.e.set_accent(0.f);
+    g.e.trigger(0.5f);
+    std::vector<int> out;
+    ZapSound last = g.e.sound_for_test();
+    float l, r;
+    for (int i = 0; i < run; ++i) {
+        if (at) at(i);
+        g.e.process(l, r);
+        if (!same_sound(g.e.sound_for_test(), last, true)) { out.push_back(i); last = g.e.sound_for_test(); }
+    }
+    return out;
+}
+}
+
+TEST_CASE("zap E11: a roll strikes n times in even distances, the first on the step") {
+    for (int n = 1; n <= 4; ++n) {
+        CAPTURE(n);
+        Rig g(1.f);
+        const auto s = strikes(g, n, 6000.f, 12000);
+        REQUIRE(static_cast<int>(s.size()) == n - 1);
+        for (int i = 0; i < n - 1; ++i) CHECK(std::abs(s[size_t(i)] - (i + 1) * 6000 / n) <= 4);
+        CHECK(g.e.glitch_hits_for_test() == 1u);        // one hit, however often it strikes
+    }
+}
+
+TEST_CASE("zap E12: a roll never gets closer than kRollMinS, and ends with its step") {
+    Rig a(1.f);
+    const float shortest = zap_cfg::kRollMinS * 48000.f;
+    CHECK(strikes(a, 4, 2.5f * shortest, 6000).size() == 1u);      // two fit
+    Rig b(1.f);
+    CHECK(strikes(b, 4, 0.9f * shortest, 6000).empty());
+    // The next step, CHOKE and an engine change each end a running roll.
+    const std::function<void(Rig&)> ends[3] = {
+        [](Rig& g) { g.e.set_step(3, 0.f); g.e.trigger(0.5f); },
+        [](Rig& g) { g.e.set_hold(true); },
+        [](Rig& g) { g.e.silence(); } };
+    for (const auto& end : ends) {
+        Rig g(1.f);
+        const auto s = strikes(g, 4, 24000.f, 48000, [&](int i) { if (i == 7000) end(g); });
+        size_t late = 0;
+        for (int t : s) late += t > 7001;
+        CHECK(late == 0u);
+        CHECK(s.size() >= 1u);
+    }
+}
+
+TEST_CASE("zap E13: the strikes of a roll fall away in level") {
+    Rig g;
+    g.run(9600);                                         // the level smoother has arrived
+    g.e.set_step(4, 0.f, 4);
+    g.e.set_step_clock(24000.f);
+    g.e.set_accent(0.f);
+    g.e.trigger(0.5f);
+    double level[4];
+    for (double& x : level) x = rms(g.run(6000));
+    CAPTURE(level[0]); CAPTURE(level[1]); CAPTURE(level[3]);
+    CHECK(level[1] < level[0]);
+    CHECK(level[3] < level[1]);
+    CHECK(level[3] > 0.05 * level[0]);
 }

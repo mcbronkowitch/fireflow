@@ -56,12 +56,14 @@ public:
     void kill() { _left = _dur = 0; _res = _y = 0.f; _seam = _seam_next = false; }
     void set_amount(float a) { _a = clampf(a, 0.f, 1.f); }
     void set_step_samples(float n) { _step = n; }
+    // HOLD: every pass draws the same figures.
+    void set_frozen(bool on) { _frozen = on; }
     Kind kind() const { return _left > 0 ? _kind : Off; }
 
     // Called for every hit, before the voice is struck.
     __attribute__((noinline, cold)) void hit(int step) {
         _on[_hits++ & 7u] = _w;                      // the hit about to be written
-        if (step <= _last_step && _dice.next_unipolar() < zap_cfg::kGlitchFresh)
+        if (step <= _last_step && !_frozen && _dice.next_unipolar() < zap_cfg::kGlitchFresh)
             _pattern = _dice.next_u32();
         _last_step = step;
         if (step == 0) { _end(); return; }
@@ -206,7 +208,8 @@ public:
         return y;
     }
 
-    // The figure drawn last, for the tests.
+    // The hits remembered and the figure drawn last, for the tests.
+    uint32_t hits_for_test() const { return _hits; }
     int cells_for_test() const { return _n; }
     const Cell& cell_for_test(int i) const { return _cell[i]; }
 
@@ -277,7 +280,7 @@ private:
     int   _last_step = 0, _n = 0, _next = 0, _dur = 0, _left = 0;
     float _sr = 48000.f, _step = 0.f, _a = 0.f, _t = 0.f, _pos = 0.f;
     float _res = 0.f, _res_c = 0.f, _y = 0.f;
-    bool  _seam = false, _seam_next = false, _was_open = true;
+    bool  _seam = false, _seam_next = false, _was_open = true, _frozen = false;
 };
 
 }  // namespace spky

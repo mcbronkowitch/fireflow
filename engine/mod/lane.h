@@ -8,6 +8,8 @@
 
 namespace spky {
 
+class ZapEvolve;
+
 // One modulation lane: wavetable core -> gate (groove rank x DENSE) -> step/flow
 // -> smooth -> range. Bipolar output in [-1,1]. Deterministic given its seed.
 class ModLane {
@@ -89,6 +91,9 @@ public:
     // compares it against the count it last saw, so a reset would be a
     // missed or a phantom rebuild.
     uint32_t phrase_builds() const { return _phrase_builds; }
+    // ZAP's developing rhythm (zap/zap_evolve.h). While set, the end of a pass
+    // is its business and VARY's own laws rest; nullptr on every other engine.
+    void set_evolver(ZapEvolve* e);
 #ifdef SPKY_TESTING
     const MelodyPattern& pattern_for_test(uint8_t index) const {
         return _song.patterns[index & 1u];
@@ -337,6 +342,7 @@ private:
     // by-ear rationale survives in docs/attic/taste-by-ear-notes.md, "The BBD
     // flow bend budget".
     bool _note_lane() const { return _melodic && _flow_melody; }
+    bool _evolving() const { return _evo && _melody_engine_on(); }
     // The RANGE law at this lane's output (spec 2026-10-26 pitch-range-law,
     // 4.1): a width around the base on a note lane, the amplitude law
     // everywhere else. Gated on the engine class above, for the reasons given
@@ -419,17 +425,21 @@ private:
     // of this accumulator and moves with it -- see lane.cpp.
     double _phase = 0.0;
     double _phase_inc = 0.0;
+    ZapEvolve* _evo = nullptr;   // see set_evolver(); here it needs no padding
     float _rate_hz = 0.f;
     float _shape = 0.f;
     float _range = 1.f;
     float _smooth = 0.f;
     float _variation = 0.f;
 
+    // Four flags in one word: test_song_form.cpp holds this lane to a budget.
     bool  _step_mode = false;
+    bool  _fixed_slew = false;
+    bool  _follow_armed  = false;   // see _follow_pos below
+    bool  _follow_jumped = false;
     int   _steps = 8;
     float _shuffle_target = 0.f;
     float _shuffle_latched = 0.f;
-    bool  _fixed_slew = false;
 
     int   _cur_step = -1;
     // _grid_step()'s cache: the grid it was built on (_grid_steps 0 = empty,
@@ -528,8 +538,6 @@ private:
     // even when no deck step has elapsed.
     int32_t _follow_pos    = 0;
     int32_t _follow_offset = 0;
-    bool    _follow_armed  = false;
-    bool    _follow_jumped = false;
 };
 
 } // namespace spky

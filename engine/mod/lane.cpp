@@ -3,6 +3,7 @@
 #include "mod/range.h"
 #include "util/math.h"
 #include "util/probe_law.h"
+#include "zap/zap_evolve.h"
 #include <cmath>
 #include <limits>
 
@@ -390,6 +391,7 @@ void ModLane::_apply_pending_song_work() {
         _derive_pattern_b();
         _clear_fresh_phrase_state();
         ++_phrase_builds;   // the only increment; see phrase_builds() (lane.h)
+        if (_evo) _evo->attach(_song.patterns);    // a new phrase is a new home
     }
 
     _song.phrase_index = 0;
@@ -793,7 +795,7 @@ void ModLane::_on_boundary() {
         _fired = true;
         _since_fire = 0;
         if (_melodic && _step_mode) _start_note(slot);   // rhythm: STEP only
-        if (_variation > 0.f && (!_melodic || _step_mode || _flow_melody_on()))
+        if (_variation > 0.f && !_evo && (!_melodic || _step_mode || _flow_melody_on()))
             _mutate_slot(slot);  // GROW pitch
         _target = _compute_raw();
     } else if (_step_mode) {
@@ -881,7 +883,20 @@ void ModLane::_mutate_groove(bool renew_side) {
         _variation, renew_side);
 }
 
+void ModLane::set_evolver(ZapEvolve* e) {
+    if (e == _evo) return;
+    if (_evo) _evo->attach(nullptr);
+    _evo = e;
+    if (_evo) _evo->attach(_song.patterns);
+}
+
 void ModLane::_evolve_outgoing_pattern() {
+    if (_evolving()) {
+        _evo->wrap(_song.active_pattern, _groove_k(), _variation);
+        // What VARY's walk left on this lane fades out.
+        _ev_phase *= 0.8f; _ev_shape *= 0.8f; _ev_rate *= 0.8f;
+        return;
+    }
     if (_variation > 0.f) {                 // GROW: EVOLVE contour walk (live)
         _ev_phase = clampf(_ev_phase + _rng.next_bipolar() * 0.01f * _variation, -0.5f, 0.5f);
         _ev_shape = clampf(_ev_shape + _rng.next_bipolar() * 0.02f * _variation, -0.25f, 0.25f);
@@ -918,7 +933,7 @@ void ModLane::_wrap_events() {
     _evolve_outgoing_pattern();
     if (_melody_engine_on()) {
         if (pending) _apply_pending_song_work();
-        else         _advance_song();
+        else if (!_evolving() || !_evo->held()) _advance_song();   // HOLD repeats what plays
     }
 }
 

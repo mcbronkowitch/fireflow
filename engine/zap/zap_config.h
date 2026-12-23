@@ -64,6 +64,19 @@ constexpr float kSquashAttS   = 0.0004f;
 constexpr float kSquashRelS0  = 0.15f;
 constexpr float kSquashRelS1  = 0.03f;
 
+// --- the developing rhythm (zap_evolve.h). BY EAR, first try. ---
+constexpr float kEvoDead   = 0.03f;          // VARY around noon: nothing changes
+constexpr float kEvoLin    = 0.25f;          // changes per pass = kEvoLin a + kEvoSquare a^2,
+constexpr float kEvoSquare = 3.f;            // a = |VARY|
+constexpr int   kEvoCycle  = 4;              // VARY left: home after every 4th pass
+constexpr float kEvoMove   = 0.45f;          // share of the changes that move a hit ...
+constexpr float kEvoSound  = 0.30f;          // ... or change a sound; the rest are rolls
+constexpr int   kEvoSticky = 3;              // hits on 4, 8, 12 move a third as often
+constexpr int   kEvoRolls  = 3;              // rolling steps at a time, at most
+constexpr float kRollMinS  = 0.020f;         // closest two strikes of a roll
+constexpr float kRollSoft  = 0.3f;           // accent of a roll's second strike (1 = weakest) ...
+constexpr float kRollFade  = 0.1f;           // ... and what each further one adds
+
 // --- FILT, the DJ filter, taken over from AIR (tag attic/air-2026-12-10) ---
 constexpr float kDjDead    = 0.05f;
 constexpr float kDjBlend   = 0.10f;

@@ -33,6 +33,7 @@ void ZapEngine::init(float sample_rate) {
     _ctrl_ctr = 0;
     _blip_f0 = 0.f;
     _auto_pending = false;
+    _roll_ctr = 0;
     _dj_update();
 }
 
@@ -66,6 +67,31 @@ float ZapEngine::_note_hz(float p) const {
 void ZapEngine::trigger(float pitch_norm) {
     _glitch.hit(_step);
     _strike(pitch_norm);
+    _start_roll(pitch_norm);
+}
+
+// A roll strikes the voice again, so RAND makes every strike a little different.
+// GLTCH does not take the further strikes for hits.
+__attribute__((noinline, cold))
+void ZapEngine::_start_roll(float pitch_norm) {
+    _roll_ctr = 0;
+    int n = _roll;
+    while (n > 1 && _step_len < static_cast<float>(n) * zap_cfg::kRollMinS * _sr) --n;
+    if (n < 2) return;
+    _roll_left = n - 1;
+    _roll_gap = _roll_ctr = static_cast<int>(_step_len / static_cast<float>(n));
+    _roll_pitch = pitch_norm;
+    _roll_accent = zap_cfg::kRollSoft;
+}
+
+__attribute__((noinline, cold))
+void ZapEngine::_roll_strike() {
+    if (--_roll_left > 0) _roll_ctr = _roll_gap;
+    const float own = _accent;
+    if (_accent < _roll_accent) _accent = _roll_accent;
+    _strike(_roll_pitch);
+    _accent = own;
+    _roll_accent += zap_cfg::kRollFade;
 }
 
 void ZapEngine::trigger_chord(const float* pitches_norm, int n) {
@@ -146,7 +172,7 @@ void ZapEngine::set_flow(bool flow) {
 void ZapEngine::set_hold(bool on) {
     if (on == _hold) return;
     _hold = on;
-    if (_hold)      { _voice.release(); _auto_pending = false; }
+    if (_hold)      { _voice.release(); _auto_pending = false; _roll_ctr = 0; }
     else if (_flow) _auto_pending = true;
 }
 
@@ -178,6 +204,7 @@ void ZapEngine::_dj_update() {
 
 void ZapEngine::process(float& outL, float& outR) {
     if (_auto_pending) { _auto_pending = false; _strike(_pitch); }
+    if (_roll_ctr > 0 && --_roll_ctr == 0) _roll_strike();
     if (--_ctrl_ctr <= 0) { _ctrl_ctr = kCtrlInterval; _control_tick(); }
     const float x = _squash.process(_glitch.process(_voice.process()));
     const float v3 = x - _dj2;
