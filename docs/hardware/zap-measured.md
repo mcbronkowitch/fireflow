@@ -87,14 +87,14 @@ is bit-identical.
 127 more often). Median change of the p50: +2.9 k. The worst block after ZAP is
 939 799 (90 SAMPLER_SYNTH_top1), before it 935 600.
 
-- 90 is about 57 k above the October figure in `cpu-hunt-measured.md` §8, in
-  both images. ZAP did not cause that; the RATE and PACE windows changed in
-  between, so the vector plays other material. **It is now 5 k under the click
-  line and the patch to look at first.**
+- 90 read a p50 of 898-928 k before ZAP and 865-918 k with it, against 857 k in
+  October (`cpu-hunt-measured.md` §8). ZAP did not cause that; the RATE and PACE
+  windows changed in between, so the vector plays other material. **Its worst
+  block is 5 k under the click line: the patch to look at first.**
 - One round is a thin sample for single patches. 64 FEED_SYNTH_top2 read
   709 k, 746 k and 746 k in three runs of the same image.
-- 169 BBD_SYNTH_rnd4 read 681 k with ZAP and 786-801 k before it. Lower is not a
-  risk, but it is unexplained.
+- 169 BBD_SYNTH_rnd4 read 681 k once with ZAP, 786-801 k before it and 793 k in a
+  second run with it (§7).
 
 ## 5. Memory
 
@@ -112,7 +112,7 @@ The tightest image is `reva_play_takes_stress` with 32 B left in SRAM_EXEC.
 
 ## 6. The board afterwards
 
-- It runs the play image of `435210b`. All 73 pots read as before.
+- It runs the play image of `a50710d` (§7). All 73 pots read as before.
 - **The stored panel state was dropped once, as announced**
   (`SHELL_PERSIST src=init seq=0`, before: `src=flash seq=623`), because the
   parameter layout changed with the seventh ENG slot. What has no pot of its own,
@@ -122,6 +122,26 @@ The tightest image is `reva_play_takes_stress` with 32 B left in SRAM_EXEC.
   recorded from the board**, because no deck stands on ZAP and nobody was there
   to turn the knob.
 - The old image had printed `cb_max` 812 794 on this patch, the new one 780 986.
+
+## 7. GLTCH with figures, commit `a50710d`
+
+The same day GLTCH was reworked into rhythmic figures (spec section 7). Measured
+again with fresh clean builds, 14 s per run:
+
+| | first GLTCH (`435210b`) | figures (`a50710d`) |
+|---|---|---|
+| ZAP engine section, 327 / 329 / 333 | 63.3 / 64.1 / 62.7 k | 62.4 / 63.6 / 61.3 k |
+| ZAP + ZAP, 334 | 63.7 / 62.1 k | 63.6 / 62.2 k |
+| a strike in its block, 327 / 329 | 18.4 / 18.2 k | 17.9 / 17.9 k |
+| worst block, listener image, 337 / 331 | 844 / 848 k | 848 / 845 k |
+
+**The figures cost nothing measurable.** One cell plays at a time, as before, and
+drawing a figure is lost in the cost of the strike.
+
+Memory: `ZapGlitch::hit` 924 -> 2180 B plus 0.4 KB of helpers in ITCM (4896 B free
+in `reva_play`, 192 B in `reva_remote_measure_dispatch`), the rings 512 KB -> 2 MB
+of SDRAM. `reva_play_takes_stress` had overflowed by 288 B; compiling
+`take_card_boot()` and `load_deck()` for size leaves 80 B free.
 
 Captures: [`zap-2026-12-23-listener.csv`](captures/zap-2026-12-23-listener.csv),
 [`zap-2026-12-23-sections.txt`](captures/zap-2026-12-23-sections.txt).
