@@ -1982,7 +1982,7 @@ before any saving; budget 960 000 cycles per 96-sample block, clicks from
   945 k, 8 of 20 above 880 k.
 - **ZAP (2026-12-23, [`hardware/zap-measured.md`](hardware/zap-measured.md)).**
   34-68 k per deck where SYNTH costs 147-174 k, so a ZAP patch is never the
-  worst case (848 k at most, all 18 workloads). GLTCH at full knob costs 5-6 k
+  worst case (848 k at most, all 18 workloads; 864 k with the developing rhythm). GLTCH at full knob costs 5-6 k
   of it, SQSH about 1 k. A strike costs 17-18 k in its one block, booked under
   modulation (`am`), not under the engine. The other engines did not move: all
   326 old workloads render bit-identically before and after the merge.

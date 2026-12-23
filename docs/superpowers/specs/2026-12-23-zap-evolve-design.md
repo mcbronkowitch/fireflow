@@ -159,7 +159,8 @@ is planned at under 0.5 KB per deck.
 
 ### Cost on the board
 
-Not measured. What is known: the worst ZAP block is 848 k cycles against the
+Measured 2026-12-23: 864 k in the worst block (`docs/hardware/zap-measured.md`
+§8). Before it was built: the worst ZAP block is 848 k cycles against the
 click line of 945 k; one strike costs 17–18 k in its block and rolls make more
 such blocks, not heavier ones; a development step runs once per pass.
 
