@@ -31,7 +31,8 @@ every veneer resolved, no code in QSPI that no symbol owns) or the image
 is refused: the gate does not fail open. A code symbol without a size
 (memchr, __aeabi_uldivmod) owns the bytes up to the next symbol. Two kinds
 of stored word are not code pointers: a jump table pointing inside its own
-function, and QSPI data outside any function (the wavetable bank's samples).
+function, and QSPI data outside any function (the wavetable bank's samples,
+whatever address they happen to look like).
 """
 import bisect, collections, fnmatch, re, struct, sys
 
@@ -42,6 +43,7 @@ import bisect, collections, fnmatch, re, struct, sys
 # its own (persist_intrusions), so lowering QSPI_HI cannot let a symbol there
 # slip past both checks.
 QSPI_LO, QSPI_HI = 0x90100000, 0x907FE000
+BANK_HI = 0x90110000            # the wavetable bank ends here, qspi_cold.ld starts
 PERSIST_LO, PERSIST_HI = 0x907FE000, 0x90800000
 HOT_PATTERNS = [
     "spky::*::process*", "spky::*::tick*", "spky::*::follow*", "spky::*::_control_tick*",
@@ -214,8 +216,8 @@ def _analyse(nm_text, dis_text, words):
 
     taken = {}
     for addr, value in words:
-        if not value & 1:
-            continue
+        if not value & 1 or QSPI_LO <= addr < BANK_HI:
+            continue                            # an even word, or a bank sample
         src = owner(addr)
         tgt = by_start.get(value & ~1)
         if tgt is None and in_qspi(value & ~1):

@@ -157,6 +157,16 @@ check("sane: a jump table inside a cold function is not a pointer",
       and reached(BOOT_CALL, [(0x90110030, 0x90110011)]) == [])
 check("sane: bank samples are not code pointers",
       problems(words=list(VENEER_WORD) + TRUSTED + [(0x90100698, 0x904e8ff5)]) == [])
+# The same samples may look like the address of a function in SRAM or ITCM:
+# reva_play_takes was refused on 2026-12-23 because one equalled
+# take_card_boot()'s. The word next to the bank's end still counts.
+CALLS_COLD = (BOOT_CALL + "24000220:\tbl\t24000500 <spky::Part::init(float)>\n"
+              "24000504:\tbl\t90110040 <daisy::I2CHandle::Init(daisy::I2CHandle::Config const&)>\n")
+check("graph: a bank sample is no pointer to a function in SRAM either",
+      reached(CALLS_COLD, [(0x90101970, 0x24000501), (0x9010fffc, 0x24000501)]) == [])
+check("graph: a word behind the bank still is",
+      reached(CALLS_COLD, [(0x90120000, 0x24000501)])
+      == ["daisy::I2CHandle::Init(daisy::I2CHandle::Config const&)"])
 check("sane: a branch into QSPI from code no symbol owns is refused",
       problems(dis=BOOT_CALL + "24020000:\tbl\t90110000 <spky::AmbientReverb::init(float)>\n") != [])
 check("sane: a code symbol without size in QSPI is refused",
