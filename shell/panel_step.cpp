@@ -5,6 +5,7 @@
 
 #include "control/clock_law.hpp"
 #include "control/control_law.h"
+#include "control/mod_clear.hpp"
 
 namespace shell {
 
@@ -19,6 +20,28 @@ bool pot_row_step(const ControlEntry& e, PotOwner& owner, PotFilter& filter,
     if(!pot_filter(filter, raw, span, pot_hysteresis(e.sense), v_out)) return false;
     if(own != Own::Idle && target >= 0) knobs[target] = knob_from_pot(target, *v_out);
     return true;
+}
+
+ShiftTurn pot_shift_step(const ControlEntry& e, PotOwner& owner, PotFilter& filter,
+                         uint16_t raw, const Span& span, float* knobs, float* v_out)
+{
+    constexpr int kShiftTarget = -3;   // no parameter id, and not pot_target()'s -1
+    ShiftTurn     r;
+    const Own     own = pot_own(owner, raw, kShiftTarget, span.valid, kPotTouch);
+    if(own == Own::Took)
+    {
+        filter.emitted = false;
+        r.cleared = e.param >= 0 && knob_target(e, knobs) == e.param
+                    && ffctl::clear_mod_of(knobs, e.param);
+    }
+    r.emitted = pot_filter(filter, raw, span, pot_hysteresis(e.sense), v_out);
+    r.turned  = r.emitted && own != Own::Idle;
+    return r;
+}
+
+int tune_deck(const ControlEntry& e)
+{
+    return e.param == ffctl::TUNE_A ? 0 : e.param == ffctl::TUNE_B ? 1 : -1;
 }
 
 void apply_law_events(const control::Events& ev, float* knobs, PotOwner* owners,

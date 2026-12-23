@@ -245,6 +245,7 @@ struct LedInputs {
     bool clock_pulse   = false;   // a CLOCK edge since the last fill()
     bool reset_pulse   = false;   // a RESET edge since the last fill()
     bool mod_cleared   = false;   // SHIFT + MOD cleared the layer since the last fill()
+    bool mod_cleared_one = false; // SHIFT + a turned knob cleared that knob's depth
 };
 
 struct Panel {
@@ -326,10 +327,14 @@ inline void fill(const spky::Instrument& inst, Panel& p, float dt,
     duty_out[MODBTN_L] = in.mod_latched ? (mod_pulse_on(p.blink) ? steps - 1 : 0)
                                         : duty(inst.limiter_squash(), steps);
     // A third job, briefly: the clear receipt overrides both. A second clear
-    // inside the burst restarts it.
+    // inside the burst restarts it. One knob's clear (SHIFT + turn) is the last
+    // blink of the burst alone.
     if (in.mod_cleared) p.mod_clear_remain = kModClearBlinks * kModClearPeriod;
+    else if (in.mod_cleared_one && p.mod_clear_remain <= 0.f)
+        p.mod_clear_remain = kModClearPeriod;
     if (p.mod_clear_remain > 0.f) {
-        const float t = kModClearBlinks * kModClearPeriod - p.mod_clear_remain;
+        const float t = (p.mod_clear_remain <= kModClearPeriod ? 1 : kModClearBlinks)
+                      * kModClearPeriod - p.mod_clear_remain;
         duty_out[MODBTN_L] =
             std::fmod(t, kModClearPeriod) < 0.5f * kModClearPeriod ? steps - 1 : 0;
         p.mod_clear_remain -= dt;

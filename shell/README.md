@@ -509,7 +509,7 @@ and took the tick from 15 800 to 11 800 cycles: 16 928 B free (2026-10-09).
   (`docs/hardware/reva-bring-up.md` §7.9). CLOCK and RESET are read in the
   Rev A play image only, see "CLOCK and RESET (Gate In 1/2)" below; the
   coupon images read no gate or CV pin and their CLK/RST lamps stay dark.
-  SHFT has no function.
+  SHFT works together with a knob or another key, see "Keys" below.
 - The ATTACK pot is two Rack knobs at one position: it writes STAGES
   ("BBD Bend") while its deck's ENGINE is on the BBD and ATTACK otherwise,
   as FireflowHW shows them. Turning ENGINE does not copy the pot's position
@@ -547,6 +547,14 @@ has the same clear as the context-menu item "Clear MOD layer". The coupon's
 one key is MOD. On a deck whose ENGINE knob says ZAP, REC is HOLD and SHFT +
 REC goes back to the held rhythm; the deck's take is left alone. On every other
 deck SHFT + REC clears the take.
+
+**SHFT + a turned knob** (`pot_shift_step()`, spec
+`docs/superpowers/specs/2026-12-23-shift-turn-and-root-tuning-design.md`)
+clears that knob's modulation depth and leaves its value alone; the MOD lamp
+blinks once. SHFT + TUNE also puts TUNE on a root of the deck's key, spread over
+the travel in four or five equal parts, and the deck holds that root until SHFT
+is let go (SYNTH, WAVE, BODY, FEED). The value stands until the pot is turned
+again without SHFT.
 
 **Lamps.** After `control_tick()` the firmware runs the shared LED law
 (`control/led_law.hpp`, through `led_tick()`) and turns its duties into the

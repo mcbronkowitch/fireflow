@@ -15,6 +15,7 @@
 #include "mod/song_ladder.h"
 #include "control/params.hpp"
 #include "control/mod_layer.hpp"
+#include "control/root_law.hpp"
 #include "control/bbd_edge_state.hpp"
 #include "control/song_rung_state.hpp"
 #include "control/drift_settle_state.hpp"
@@ -1035,9 +1036,10 @@ private:
         // every tick through the sent-value cache; the quantizer's
         // set_root() is change-only anyway, and the song offset latches the
         // root only at a full rebuild, so a turn snaps the running melody to
-        // the new key and nothing else.
-        inst.set_root(spky::PART_A, (int)std::round(prm(ROOT_A)));
-        inst.set_root(spky::PART_B, (int)std::round(prm(ROOT_B)));
+        // the new key and nothing else. root_from_knob(): the knob names a
+        // note, C first; the engine counts from A.
+        inst.set_root(spky::PART_A, control::root_from_knob(prm(ROOT_A)));
+        inst.set_root(spky::PART_B, control::root_from_knob(prm(ROOT_B)));
 
         // Tempo: an external clock (one pulse per beat) overrides the knob.
         float bpm = 40.f + prm(TEMPO) * 200.f;

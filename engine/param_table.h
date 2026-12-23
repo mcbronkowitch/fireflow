@@ -124,7 +124,9 @@ struct Span { float lo, hi; };
      silently pairs every later row with the wrong parameter. On a -1..+1 axis
      that zero-fill lands exactly on centre, i.e. on the neutral value. */ \
   X(P_PAN_A,     -1.f, 1.f, 0)   X(P_PAN_B,     -1.f, 1.f, 0) \
-  /* ROOT per deck (spec 2026-10-18 root-and-wobl-knobs). P_ROOT used to write
+  /* ROOT per deck (spec 2026-10-18 root-and-wobl-knobs), in semitones above A:
+     0 is an A, 3 a C. The panel's ROOT knob starts at C and goes through
+     control::root_from_knob(). P_ROOT used to write
      both decks' quantizer root; it is now P_ROOT_A (the old id, same slot, so
      P_SCALE's neighbour does not move) and this appended P_ROOT_B. Appended
      LAST for the same reason P_PULL and P_PAN were: the frozen vectors in

@@ -8,6 +8,7 @@
 #include "mod/song_ladder.h"
 #include "../../host/vcv/src/generated_panel.hpp"
 #include "../../host/vcv/src/init_patch.hpp"
+#include "../../control/root_law.hpp"
 
 
 namespace {
@@ -230,9 +231,9 @@ void apply_init_patch(spky::Instrument& inst, const float* values)
     inst.set_scale(static_cast<int>(std::lround(value(SCALE))));
     // ROOT per deck (same spec, §2.1), rounded like SCALE. The quantizer
     // boots at root 0, so before this push a snapshot with any other root
-    // played in C here while the law played it in its key.
-    inst.set_root(spky::PART_A, static_cast<int>(std::lround(value(ROOT_A))));
-    inst.set_root(spky::PART_B, static_cast<int>(std::lround(value(ROOT_B))));
+    // played in A here while the law played it in its key.
+    inst.set_root(spky::PART_A, control::root_from_knob(value(ROOT_A)));
+    inst.set_root(spky::PART_B, control::root_from_knob(value(ROOT_B)));
     inst.set_tempo_bpm(40.f + value(TEMPO) * 200.f);
     inst.set_pace(value(PACE));
 }

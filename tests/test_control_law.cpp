@@ -194,25 +194,26 @@ TEST_CASE("law: ROOT per deck, rounded") {
     // adds PART_STRIDE to ROOT_A and lands on some other id. Each deck must
     // get its own knob and nothing of the other's: the routing half of the
     // isolation claim (the engine half is Instrument::set_root touching only
-    // _parts[p]).
+    // _parts[p]). The knob names a note, C first, and the engine counts from
+    // A (control/root_law.hpp): C is 3, A is 0.
     Rig r;
     for (int k = 0; k < 12; ++k) {
         INFO("ROOT_A " << k);
         r.k[ROOT_A] = float(k); r.k[ROOT_B] = 0.f; r.tick();
-        CHECK(r.inst.last("set_root", 0) == float(k));
-        CHECK(r.inst.last("set_root", 1) == 0.f);
+        CHECK(r.inst.last("set_root", 0) == float((k + 3) % 12));
+        CHECK(r.inst.last("set_root", 1) == 3.f);
     }
     for (int k = 0; k < 12; ++k) {
         INFO("ROOT_B " << k);
         r.k[ROOT_A] = 0.f; r.k[ROOT_B] = float(k); r.tick();
-        CHECK(r.inst.last("set_root", 0) == 0.f);
-        CHECK(r.inst.last("set_root", 1) == float(k));
+        CHECK(r.inst.last("set_root", 0) == 3.f);
+        CHECK(r.inst.last("set_root", 1) == float((k + 3) % 12));
     }
     // A pot hands the law a float; the law rounds, as it does SCALE.
     r.k[ROOT_A] = 4.4f; r.tick();
-    CHECK(r.inst.last("set_root", 0) == 4.f);
+    CHECK(r.inst.last("set_root", 0) == 7.f);
     r.k[ROOT_A] = 4.6f; r.tick();
-    CHECK(r.inst.last("set_root", 0) == 5.f);
+    CHECK(r.inst.last("set_root", 0) == 8.f);
 }
 
 TEST_CASE("law: WOBL drives set_reverb_mod") {

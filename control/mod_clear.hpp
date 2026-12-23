@@ -20,4 +20,16 @@ inline void clear_mod_layer(float* knobs) {
     for (const ModTarget& t : kModLayer) knobs[t.depthId] = mod_clear_value(t);
 }
 
+// SHIFT + a turned knob: that knob's modulation alone (spec 2026-12-23-shift-
+// turn-and-root-tuning section 4), to the same rest position SHIFT + MOD gives
+// it. False, and nothing written, for a parameter without a MOD depth.
+inline bool clear_mod_of(float* knobs, int soundId) {
+    for (const ModTarget& t : kModLayer) {
+        if (t.soundId != soundId) continue;
+        knobs[t.depthId] = mod_clear_value(t);
+        return true;
+    }
+    return false;
+}
+
 } // namespace ffctl

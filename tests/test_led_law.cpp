@@ -441,6 +441,36 @@ TEST_CASE("led law: SHIFT + MOD's receipt is five even blinks, then the lamp's o
     }
 }
 
+TEST_CASE("led law: one knob's clear is one blink, and never cuts the burst") {
+    Instrument inst;
+    inst.init(48000.f);
+    const float dt = 1.f / 750.f;
+    const int steps = 16;
+    const int period = static_cast<int>(spkyled::kModClearPeriod / dt);
+    auto blinks = [&](int all_at, int one_at) {
+        spkyled::Panel p;
+        int duty[ffctl::NUM_LIGHTS] = {0};
+        int n = 0, lit = 0;
+        bool prev = false;
+        for (int i = 0; i < 10 * period; ++i) {
+            spkyled::LedInputs in;
+            in.mod_cleared     = i == all_at;
+            in.mod_cleared_one = i == one_at;
+            spkyled::fill(inst, p, dt, steps, in, duty);
+            const bool on = duty[ffctl::MODBTN_L] == steps - 1;
+            n += on && !prev;
+            lit += on;
+            prev = on;
+        }
+        CHECK(std::abs(lit - n * period / 2) <= n + 1);
+        return n;
+    };
+    CHECK(blinks(-1, -1) == 0);
+    CHECK(blinks(-1, 10) == 1);
+    CHECK(blinks(10, -1) == spkyled::kModClearBlinks);
+    CHECK(blinks(10, 10 + period) == spkyled::kModClearBlinks);
+}
+
 TEST_CASE("led law: MODBTN lamp double-pulses while the latch holds") {
     Instrument inst;
     inst.init(48000.f);

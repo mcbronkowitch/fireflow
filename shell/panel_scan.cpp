@@ -124,6 +124,7 @@ CvIn  g_cv_in;
 PotOwner g_owner[kChannels];
 // The debounced key mask of the previous block: a key acts on its press edge.
 uint8_t  g_last_pressed = 0;
+bool     g_mod_cleared_one = false;   // SHIFT + a turned knob since then
 bool     g_mod_cleared  = false;   // SHIFT + MOD since the last led_tick()
 // The mux channel of the FLUX_A / FLUX_B row, -1 when the board has none (the
 // coupon): a bbd_edge event releases that pot (spec section 5).
@@ -1030,6 +1031,23 @@ void panel_scan_init(bench::Board& hw)
 #endif
 }
 
+// SHIFT + turn (spec 2026-12-23-shift-turn-and-root-tuning section 4): the
+// knob's modulation goes, its value stays. On TUNE the value is set too, to a
+// root, and the deck sounds it.
+__attribute__((cold, noinline)) static void shift_turn(spky::Instrument& inst,
+                                                       const ControlEntry& e, int idx,
+                                                       uint16_t raw)
+{
+    float v = 0.f;
+    const ShiftTurn t = pot_shift_step(e, g_owner[idx], g_filter[idx], raw, g_span, g_knobs, &v);
+    if(t.emitted) g_value[idx] = v;
+    if(t.cleared) g_mod_cleared_one = true;
+    const int deck = tune_deck(e);
+    if(!t.turned || deck < 0 || !inst.can_tune(deck)) return;
+    inst.set_tuning(deck, true);
+    g_knobs[e.param] = inst.root_tune_at(deck, v);
+}
+
 void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
 {
 #if SHELL_SD && SHELL_SD_PROBE_BANK
@@ -1076,6 +1094,10 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
         if(kr.rec_cleared[p] && !inst.sampler_loading(p)) inst.sampler_clear(p);
         if(kr.zap_back[p]) inst.zap_back(p);
     }
+    // SHIFT let go: a deck that held its root plays its melody again.
+    const bool shift = shift_held(g_keys.pressed, kKeyMap);
+    if(!shift)
+        for(int p = 0; p < 2; ++p) inst.set_tuning(p, false);
 #if SHELL_RGRAIN
     // The grain layer: after the scan's step, whose read and next select must
     // stay one block apart (a cost that changes from block to block ahead of
@@ -1140,7 +1162,9 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
         // 5.2, "Pot drift"), and every take is logged with its row.
         const bool owned_before = g_owner[idx].owned;
 #endif
-        if(pot_row_step(*e, g_owner[idx], g_filter[idx], raw, g_span, g_knobs, &v))
+        if(shift)
+            shift_turn(inst, *e, idx, raw);
+        else if(pot_row_step(*e, g_owner[idx], g_filter[idx], raw, g_span, g_knobs, &v))
             g_value[idx] = v;               // every row is reported
 #if SHELL_REMOTE
         if(!owned_before && g_owner[idx].owned)
@@ -1266,8 +1290,9 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
     // is the one place it changes, once per block.
     const uint32_t c1 = cycles_now();
     led_tick(inst, g_knobs[ffctl::MODBTN] > 0.5f, g_block_dt, g_duty, clock_lamp, reset_lamp,
-             g_mod_cleared);
-    g_mod_cleared = false;
+             g_mod_cleared, g_mod_cleared_one);
+    g_mod_cleared     = false;
+    g_mod_cleared_one = false;
     g_scan.set_leds(led_word(g_duty, spkyled::kLedSteps, g_led_frame, kLedBit));
     const uint32_t dl = cycles_now() - c1;
     g_led_frame       = g_led_frame + 1u;

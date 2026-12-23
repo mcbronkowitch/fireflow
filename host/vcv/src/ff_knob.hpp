@@ -12,6 +12,7 @@
 // the framework; only the painting is ours. Nothing here holds a colour or a
 // radius of its own: kParamAccent, kFfKnobCap/Rim and kFfKnobR* are generated
 // from res/gen_panel.py, the same rule kModRing follows.
+#include <functional>
 #include "plugin.hpp"
 #include "generated_panel.hpp"
 
@@ -35,6 +36,12 @@ static NVGcolor ffRgb(unsigned c) {
 struct FfKnob : app::Knob {
     NVGcolor accA = ffRgb(kFfKnobCap);
     NVGcolor accB = ffRgb(kFfKnobCap);
+
+    // What the module adds to this knob's right-click menu (Fireflow.cpp).
+    std::function<void(ui::Menu*)> extraMenu;
+    void appendContextMenu(ui::Menu* menu) override {
+        if (extraMenu) extraMenu(menu);
+    }
 
     // Set by the two size flavours below, in mm. The box follows it, so the
     // knob occupies exactly the footprint the stock widget did.

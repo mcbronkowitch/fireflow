@@ -71,11 +71,16 @@ int pot_target(const ControlEntry& e, const float* knobs)
     return target == e.param ? depth : -1;
 }
 
+bool shift_held(uint8_t held, const KeyMap& map)
+{
+    for(int i = 0; i < map.count && i < kMaxKeys; ++i)
+        if(map.fn[i] == KeyFn::Shift && (held & (1u << i))) return true;
+    return false;
+}
+
 KeyResult apply_key_edges(uint8_t edges, uint8_t held, const KeyMap& map, float* knobs)
 {
-    bool shift = false;
-    for(int i = 0; i < map.count && i < kMaxKeys; ++i)
-        if(map.fn[i] == KeyFn::Shift && (held & (1u << i))) shift = true;
+    const bool shift = shift_held(held, map);
 
     KeyResult r;
     for(int i = 0; i < map.count && i < kMaxKeys; ++i)
