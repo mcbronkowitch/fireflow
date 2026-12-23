@@ -59,6 +59,8 @@ public:
     // PITCH lane only, exactly like set_density: the texture lanes have no
     // melody and no phrase.
     void set_flow_melody(bool on) { _lanes[LANE_PITCH].set_flow_melody(on); }
+    // ZAP's developing rhythm, see ModLane::set_evolver.
+    void set_evolver(ZapEvolve* e) { _lanes[LANE_PITCH].set_evolver(e); }
     void set_smooth(float s);
     void set_range(float r);
     void set_variation(float v);

@@ -448,3 +448,14 @@ TEST_CASE("panel step: clock loss releases the TEMPO pot") {
     // A board without a TEMPO row (-1) touches no owner on a loss.
     shell::apply_clock_events(out, nullptr, -1);
 }
+
+TEST_CASE("panel step: rec_release opens that deck's REC latch only") {
+    Knobs k;
+    k.v[ffctl::REC_A] = k.v[ffctl::REC_B] = 1.f;
+    int flux[2] = {-1, -1};
+    control::Events ev;
+    ev.rec_release[1] = true;
+    shell::apply_law_events(ev, k.v, nullptr, flux);
+    CHECK(k.v[ffctl::REC_A] == 1.f);
+    CHECK(k.v[ffctl::REC_B] == 0.f);
+}

@@ -316,6 +316,26 @@ by ear are a different list: [`docs/by-ear-decisions.md`](by-ear-decisions.md).
   before DPTH existed (see [`by-ear-decisions.md`](by-ear-decisions.md) for
   why that state is degenerate). Comparing a sampler deck's scatter against
   another engine's DPTH reading by knob position alone is off by 2×.
+- **A host that forgets `FxMem::zap` gets ZAP without GLTCH, and nothing says
+  so.** The glitch ring is host memory (`zap_cfg::kGlitchCells` floats per deck,
+  1 MB). Without it the engine plays dry and the knob does nothing; there is
+  no assert. A new host sets `fx_mem.zap[p]` and `fx_mem.zap_cells` before
+  `init()`.
+- **On a ZAP deck LINK and the top of LVL mean something else.** LINK is GLTCH,
+  so the echo is no longer thinned by the rhythm. LVL is level up to
+  `kLvlCompSplit` (0.6) and SQSH above it, and the deck's glue compressor is off.
+  LVL boots in its upper zone, so a deck flipped to ZAP starts with SQSH up.
+- **REC means HOLD on a ZAP deck, RECORD on a SAMPLER deck, and it is one
+  latch.** The control law reports `Events::rec_release` when ENG moves into or
+  out of ZAP, and every host has to open the latch then; a host that ignores it
+  starts a take when a held ZAP deck is turned to SAMPLER. SHFT + REC goes back to
+  the held rhythm on ZAP and clears the take everywhere else.
+- **On a ZAP deck VARY does not walk the pitches.** `ModLane::_mutate_slot()` and
+  `_evolve_outgoing_pattern()` rest while `set_evolver()` is set; the end of a pass
+  belongs to `ZapEvolve`.
+- **Read ZAP's slot before SMOOTH.** The slot comes from the PITCH lane's
+  unsmoothed target. Taken from the smoothed output instead, hits land on the
+  wrong sound, because at the fire the slew has not arrived yet.
 
 
 ## Host (VCV)

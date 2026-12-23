@@ -973,3 +973,37 @@ TEST_CASE("rec lamp: held blinks at 8 Hz") {
         CHECK(std::abs(lit - 375) <= 10);             // even
     }
 }
+
+TEST_CASE("rec lamp on a ZAP deck: lit while held, one short flash per step of the rhythm") {
+    auto in = std::make_unique<Instrument>();
+    in->init(48000.f);
+    in->set_engine(PART_A, ENGINE_ZAP);
+    in->set_sync(true); in->set_step(PART_A, true, 16);
+    in->set_variation(PART_A, 0.8f); in->set_density(PART_A, 0.65f); in->set_rate(PART_A, 1.f);
+    spkyled::Panel panel;
+    int duty[ffctl::NUM_LIGHTS];
+    constexpr int kFrames = 48000 / 750;
+    float l, r;
+    int lit = 0, onsets = 0; bool was = false;
+    auto run = [&](int fills) {
+        lit = onsets = 0;
+        for (int i = 0; i < fills; ++i) {
+            for (int n = 0; n < kFrames; ++n) in->process(nullptr, nullptr, &l, &r, 1);
+            spkyled::fill(*in, panel, 1.f / 750.f, 16, {}, duty);
+            const bool on = duty[ffctl::REC_A_L] == 15;
+            CHECK((on || duty[ffctl::REC_A_L] == 0));
+            lit += on; onsets += on && !was; was = on;
+        }
+    };
+    run(750 * 2);
+    const uint32_t before = in->zap_changes(PART_A);
+    run(750 * 60);
+    const int moved = static_cast<int>(in->zap_changes(PART_A) - before);
+    REQUIRE(moved > 5);
+    CHECK(std::abs(onsets - moved) <= 1);
+    CHECK(lit < onsets * int(spkyled::kZapFlash * 750.f + 3.f));
+    in->set_zap_hold(PART_A, true);
+    run(750 * 10);
+    CHECK(lit == 750 * 10);
+    CHECK(duty[ffctl::REC_B_L] == 0);
+}

@@ -41,6 +41,7 @@ void Part::init(float sample_rate, uint32_t seed_base,
     _zap.set_seed(seed_base ^ 0x5A415021u);     // "ZAP!"
     _zap.init_buffers(zap_mem, zap_cells);      // before init
     _zap.init(sample_rate);
+    _zap_evo.init(seed_base ^ 0x45564F4Cu);     // "EVOL"
     _sampler.set_seed(seed_base ^ 0x5A11E20Du);
     _pull_rng.seed(seed_base ^ 0x50554C4Cu);   // 'PULL'
     _sampler.set_memory(sampler_mem, sampler_frames);
@@ -58,6 +59,7 @@ void Part::init(float sample_rate, uint32_t seed_base,
     // reason -- on those decks the PITCH lane is not a note -- but it does NOT
     // derive from it. Do not move this to that per-tick site.
     _mod.set_flow_melody(_engine_id != ENGINE_SAMPLER && _engine_id != ENGINE_BBD);
+    _mod.set_evolver(nullptr);
     _pending_engine = _engine_id;
     _switching = false;
     _engine = _engine_for(_engine_id);
@@ -614,6 +616,8 @@ void Part::_engine_swap() {
     // reason -- on those decks the PITCH lane is not a note -- but it does NOT
     // derive from it. Do not move this to that per-tick site.
     _mod.set_flow_melody(_engine_id != ENGINE_SAMPLER && _engine_id != ENGINE_BBD);
+    // The rhythm develops on a ZAP deck only.
+    _mod.set_evolver(_engine_id == ENGINE_ZAP ? &_zap_evo : nullptr);
     // The BBD holds charge, and IPartEngine has no swap-away notification --
     // Part only ever pushes state INTO the engine being swapped in. Without
     // this a deck switched away from and back to returns the previous take.
@@ -675,8 +679,10 @@ void Part::_fire_trigger() {
     }
     if (_engine_id == ENGINE_BBD) _bbd.latch_clock();
     if (_engine_id == ENGINE_ZAP) {
-        // Which sound this hit is: the step and the phrase value it holds.
-        _zap.set_step(_mod.pitch_cur_step(), _mod.pitch_phrase_value());
+        // Which sound this hit is: the step and the phrase value it holds. A
+        // roll belongs to a step grid; in FLOW the sound holds instead.
+        _zap.set_step(_mod.pitch_cur_step(), _mod.pitch_phrase_value(),
+                      _step_on ? _zap_evo.roll(_mod.active_pattern(), _mod.pitch_cur_step()) : 1);
         _zap.set_step_clock(_mod.pitch_step_samples());
     }
     float chord[ChordBuilder::kMaxNotes];

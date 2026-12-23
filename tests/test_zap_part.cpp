@@ -3,6 +3,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -140,4 +141,103 @@ TEST_CASE("zap P6: GLTCH and SQSH reach the deck, GLTCH only with its memory") {
     CHECK(render(false, 1.f, 0.f) == dry);
     CHECK(render(true, 1.f, 0.f) != dry);
     CHECK(render(true, 0.f, 1.f) != dry);
+}
+
+// ---- the developing rhythm on the deck (spec 2026-12-23 zap-evolve) ----
+
+namespace {
+// One pass: which steps fired and with which sound, -1 = rest.
+using Pass = std::vector<int>;
+// Runs until `n` more passes have ended; `at` is called at the start of each.
+std::vector<Pass> passes(Instrument& in, int n, const std::function<void(int)>& at = nullptr) {
+    std::vector<Pass> out;
+    Pass now(16, -1);
+    float l, r;
+    int last = in.part(PART_A).mod().pitch_cur_step();
+    bool whole = false;
+    for (long i = 0; i < 48000L * 600 && static_cast<int>(out.size()) < n; ++i) {
+        in.process(nullptr, nullptr, &l, &r, 1);
+        const int s = in.part(PART_A).mod().pitch_cur_step();
+        if (s < last) {
+            if (whole) out.push_back(now);
+            whole = true;
+            now.assign(16, -1);
+            if (at) at(static_cast<int>(out.size()));
+        }
+        last = s;
+        if (in.lane_fired(PART_A, LANE_PITCH)) now[static_cast<size_t>(s)] = in.part(PART_A).zap().slot_for_test();
+    }
+    REQUIRE(static_cast<int>(out.size()) == n);
+    return out;
+}
+std::unique_ptr<Instrument> evolving(float vary, SongMode song = SongMode::Off) {
+    auto in = zap_deck(0.5f, 0.65f, 0.f);
+    in->set_rate(PART_A, 1.f);
+    in->set_song(PART_A, static_cast<int>(song));
+    in->set_variation(PART_A, vary);
+    passes(*in, 2);                              // the engine and the phrase have landed
+    REQUIRE(in->engine_id(PART_A) == ENGINE_ZAP);
+    return in;
+}
+int rhythms(const std::vector<Pass>& p) {
+    std::set<std::vector<bool>> s;
+    for (const Pass& x : p) { std::vector<bool> b; for (int k : x) b.push_back(k >= 0); s.insert(b); }
+    return static_cast<int>(s.size());
+}
+}
+
+TEST_CASE("zap P7: VARY develops a ZAP deck's rhythm, and only a ZAP deck's") {
+    CHECK(rhythms(passes(*evolving(0.f), 12)) == 1);
+    CHECK(rhythms(passes(*evolving(0.8f), 24)) > 8);
+    // The same knob on SYNTH moves the melody, not the rhythm.
+    auto synth = zap_deck(0.5f, 0.65f, 0.f);
+    synth->set_engine(PART_A, ENGINE_SYNTH);
+    synth->set_song(PART_A, static_cast<int>(SongMode::Off));
+    synth->set_variation(PART_A, 0.8f);
+    passes(*synth, 2);
+    CHECK(rhythms(passes(*synth, 24)) < 6);
+}
+
+TEST_CASE("zap P8: HOLD repeats what plays, song included, and back returns to it") {
+    for (SongMode song : { SongMode::Off, SongMode::ABAB }) {
+        auto in = evolving(0.8f, song);
+        std::vector<Pass> held;
+        const auto p = passes(*in, 24, [&](int n) {
+            if (n == 6)  in->set_zap_hold(PART_A, true);
+            if (n == 14) in->set_zap_hold(PART_A, false);
+            if (n == 20) in->zap_back(PART_A);
+        });
+        // Pass 6 is the one that plays when the button goes down.
+        for (int i = 7; i <= 14; ++i) { CAPTURE(i); CHECK(p[i] == p[6]); }
+        CHECK(p[20] != p[6]);
+        // Back at the end of pass 20. With a song the held pattern is one of two.
+        CHECK((p[21] == p[6] || p[22] == p[6]));
+    }
+}
+
+TEST_CASE("zap P9: a new phrase is a new home, a changed STEPS count too") {
+    auto in = evolving(0.8f);
+    in->set_zap_hold(PART_A, true);
+    passes(*in, 1);
+    in->set_zap_hold(PART_A, false);
+    in->set_variation(PART_A, 0.f);
+    in->new_phrase(PART_A);
+    const Pass fresh = passes(*in, 3).back();
+    in->set_variation(PART_A, 1.f);
+    REQUIRE(passes(*in, 8).back() != fresh);
+    in->zap_back(PART_A);
+    in->set_variation(PART_A, 0.f);
+    CHECK(passes(*in, 3).back() == fresh);
+}
+
+TEST_CASE("zap P10: leaving ZAP takes the law off the lane") {
+    auto in = evolving(0.8f);
+    in->set_engine(PART_A, ENGINE_SYNTH);
+    passes(*in, 2);
+    const uint32_t c = in->zap_changes(PART_A);
+    passes(*in, 12);
+    CHECK(in->zap_changes(PART_A) == c);
+    in->set_engine(PART_A, ENGINE_ZAP);
+    passes(*in, 12);
+    CHECK(in->zap_changes(PART_A) > c);
 }

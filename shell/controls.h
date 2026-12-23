@@ -83,6 +83,8 @@ float knob_from_pot(int param, float v);
 // (4 until ZAP took that slot, 2026-12-22).
 // tests/test_controls_map.cpp holds this against the law, slot by slot.
 inline constexpr int kEngineSlotBbd = 5;
+// Its ZAP position, where the REC key means HOLD. Held against the law there too.
+inline constexpr int kEngineSlotZap = 4;
 
 // The id a pot writes right now: `alt` while the row's deck has its ENGINE
 // knob on the BBD (FireflowHW's ctlVisible() shows STAGES there, ATTACK on
@@ -120,6 +122,9 @@ struct KeyResult
     // Instrument::sampler_clear, O(1)), and its REC latch was released.
     // Spec 2026-11-06-sampler-takes-on-sd section 4.5.
     bool rec_cleared[2] = {false, false};
+    // The same keys on a deck whose ENGINE knob says ZAP: back to the held
+    // rhythm. The latch and the deck's take stay as they are.
+    bool zap_back[2] = {false, false};
 };
 KeyResult apply_key_edges(uint8_t edges, uint8_t held, const KeyMap& map, float* knobs);
 

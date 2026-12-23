@@ -1,0 +1,31 @@
+  id name                r  w      am      bm |      ae      be    spr |      af      bf |  rec.ae   aemax  rec.be   bemax | frame_max p50/max trips
+ 108 SYNTH_SYNTH_top1    1  8    67.7    63.3 |   164.8   147.2    0.0 |    86.4   124.4 |   175.3   179.5   147.1   151.8 |  871.9  880.4  0
+ 117 SYNTH_WAVE_top1     2  7    64.2    76.9 |   148.4   173.8    3.8 |   106.7   129.9 |   147.8   175.4   176.6   234.1 |  942.0  958.8  0
+ 127 WAVE_SYNTH_top2     2  7    60.1    64.4 |   162.5   174.3    0.2 |   131.9   103.7 |   163.0   230.1   175.1   178.0 |  930.0  957.9  0
+ 326 zap_synth_g0_s0     1  8    78.8    66.0 |    57.3   148.2    0.0 |    86.7   124.1 |    58.7    60.6   148.7   153.0 |  768.7  775.6  0
+ 327 zap_synth_g1_s0     2  6    80.5    65.4 |    63.3   148.2    0.7 |    86.9   124.1 |    62.3    80.4   148.8   153.1 |  778.2  791.9  0
+ 328 zap_synth_g0_s1     2  8    80.4    64.9 |    58.5   148.2    0.4 |    86.9   124.1 |    60.0    61.9   148.7   152.9 |  770.1  780.9  0
+ 329 zap_synth_g1_s1     2  8    80.4    64.9 |    64.1   148.2    0.1 |    86.9   124.1 |    62.7    78.7   148.9   153.0 |  780.3  805.5  0
+ 330 zap_synth_swap      2  7    70.0    66.0 |    47.7   148.2    0.0 |    86.7   124.0 |    48.7    50.1   148.1   152.8 |  754.4  758.5  0
+ 331 wave_zap_swap       2  7    61.7    64.5 |   162.2    60.6    0.6 |   131.2    94.9 |   162.2   243.6    60.8    61.9 |  823.7  886.9  0
+ 332 zap_flow_kick       2  8    59.9    65.0 |    59.0   148.1    0.1 |    86.7   123.9 |    60.5    62.0   149.0   152.7 |  746.7  758.5  0
+ 333 zap_flow_hot        2  6    60.8    65.2 |    62.7   148.1    0.1 |    86.7   124.0 |    60.9    79.2   149.1   152.7 |  760.7  776.9  0
+ 334 zap_zap_hot         2  7    78.8    66.7 |    63.7    62.1    0.1 |    86.1   122.8 |    62.0    71.3    63.7    75.3 |  695.8  710.5  0
+ 335 zap_zap_noon        2  8    66.2    63.3 |    42.6    33.7    6.2 |   121.0    87.1 |    45.0    56.2    35.7    49.6 |  624.7  645.4  0
+ 337 wave_zap_hot        2  8    62.0    68.5 |   162.6    68.0    0.0 |   131.3    95.9 |   162.2   202.6    65.1    76.0 |  849.1  915.8  0
+108 matched (n with, n without, d_mod, d_eng): [(61, 13, -415.0, -935.0), (5, 10, 1079.5, -24163.5)] | all: with 753 without 32 max am with/without 78583 75274
+330 matched (n with, n without, d_mod, d_eng): [(692, 7, 688.5, 200.5), (100, 25, -120.0, 493.5), (11, 10, 4198.5, -423.0)] | all: with 1313 without 52 max am with/without 84717 82927
+326 matched (n with, n without, d_mod, d_eng): [(599, 57, 17046.0, -224.0)] | all: with 1096 without 58 max am with/without 97624 64448
+327 matched (n with, n without, d_mod, d_eng): [(608, 61, 18401.5, 2261.0)] | all: with 1129 without 61 max am with/without 104203 64231
+329 matched (n with, n without, d_mod, d_eng): [(664, 62, 18179.5, 1763.5)] | all: with 1239 without 62 max am with/without 104101 64622
+331 matched (n with, n without, d_mod, d_eng): [] | all: with 417 without 12 max am with/without 77671 65969
+337 matched (n with, n without, d_mod, d_eng): [] | all: with 0 without 0 max am with/without 0 0
+127 matched (n with, n without, d_mod, d_eng): [] | all: with 392 without 15 max am with/without 72670 67569
+
+commit e036181, developing rhythm, 14 s
+id name                r  w      am      bm |      ae      be    spr |      af      bf |  rec.ae   aemax  rec.be   bemax | frame_max p50/max trips
+ 327 zap_synth_g1_s0     1  5    79.9    66.1 |    65.1   148.5    0.0 |    87.2   123.8 |    63.8    77.9   149.0   153.1 |  781.5  797.6  0
+ 329 zap_synth_g1_s1     1  4    79.8    65.2 |    66.8   148.5    0.0 |    87.2   123.8 |    64.1    80.6   149.1   153.4 |  782.5  788.9  0
+ 334 zap_zap_hot         1  5    79.5    67.0 |    66.2    65.8    0.0 |    86.2   121.4 |    62.2    75.8    65.1    80.0 |  702.8  711.7  0
+ 344 zap_zap_evolve      1  5    81.0    67.1 |    66.8    65.1    0.0 |    86.2   121.4 |    62.8    78.3    64.3    79.5 |  706.2  720.7  0
+ 345 wave_zap_evolve     1  5    62.0    68.7 |   164.6    70.7    0.0 |   131.9    95.7 |   163.4   195.1    65.2    78.9 |  863.0  912.9  0

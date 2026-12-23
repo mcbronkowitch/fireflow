@@ -2214,7 +2214,10 @@ takes over), the mutation widths in `kZapLaw`, `kGlitchChance` and the zones in
 `kDecOct`, `kNoiseMax`, `kMorphMax`.
 - [ ] Every confirmed value loses its "BY EAR, first try" tag and gets a dated
 line in `docs/by-ear-decisions.md`.
-- [ ] Level probe through the real `Instrument` (STEP 16, DENS 0.7, 95th
+- [x] (2026-12-23, after the last kit change: peaks 0.16-0.19 plain against
+SYNTH's 0.21, 0.146-0.185 at the top of LVL against 0.172. Gains unchanged. The
+95th percentile does not suit short banks: bank 2 reads 0.003.)
+Level probe through the real `Instrument` (STEP 16, DENS 0.7, 95th
 percentile of 10 ms windows). First numbers: ZAP 0.0876 against SYNTH 0.0856
 plain, 0.1592 against 0.1757 at the top of LVL. Repeat after the last change and
 set `kDeckGain` and `kSquashGain` so both pairs stay within 1.5 dB.
@@ -2226,18 +2229,18 @@ set `kDeckGain` and `kSquashGain` so both pairs stay within 1.5 dB.
 
 In an ARM shell, never `source env.sh`.
 
-- [ ] Clean play image: `make -C shell clean`, then
+- [x] Clean play image: `make -C shell clean`, then
 `make -C shell -j8 images SHELL_PANEL_SCAN=1 SHELL_KEYS_NC=1`; the same with
 `SHELL_SD=1`.
-- [ ] From the map, before and after: `ZapEngine::process` (2180 B in the
+- [x] From the map, before and after: `ZapEngine::process` (2180 B in the
 prototype build), `_strike` (1248 B), `ZapGlitch::hit` (924 B), free bytes in
 `SRAM_EXEC`, `ITCM_HOT` and AXI `.bss`. The banks must lie in QSPI with their
 copy in D2 SRAM, and the two rings, 512 KB, in SDRAM.
 - [x] `ZapEngine::process` into `shell/itcm_hot.ld`: done in Task 3, see the
 execution record.
-- [ ] `cmp` against the previous image before anything is flashed (the
+- [x] `cmp` against the previous image before anything is flashed (the
 stale-object trap).
-- [ ] Commit `feat(zap): firmware memory and placement`
+- [x] Commit `feat(zap): firmware memory and placement`
 
 ---
 
@@ -2247,21 +2250,21 @@ stale-object trap).
 `docs/hardware/cpu-hunt-measured.md` §4 and §7. The desktop does not rank the
 board, so no desktop number may stand in for a missing one.
 
-- [ ] Workloads: ZAP on one deck (the other on SYNTH) with GLTCH/SQSH at 0/0,
+- [x] Workloads: ZAP on one deck (the other on SYNTH) with GLTCH/SQSH at 0/0,
 1/0, 0/1, 1/1; a held FLOW kick; ZAP on both decks; ZAP against each other
 engine; the hunt's twenty hardest patches again.
-- [ ] Record the engine section's mean cycles for the ZAP deck and for a SYNTH
+- [x] Record the engine section's mean cycles for the ZAP deck and for a SYNTH
 deck in the same image, and the cost of one strike (a block with a hit minus a
 block without).
-- [ ] **Gates:** no workload over 945 000 cycles; ZAP's engine section no higher
+- [x] **Gates:** no workload over 945 000 cycles; ZAP's engine section no higher
 than SYNTH's in the same image. The old twenty may not have moved by more than
 the run-to-run spread.
-- [ ] If a ZAP pairing is over the line, the levers in this order: `process`
+- [x] (Not needed: worst ZAP block 848 k.) If a ZAP pairing is over the line, the levers in this order: `process`
 into ITCM, a smaller ring in faster memory, SQSH's division through a table.
 Lowering the control rate is not a lever.
-- [ ] Results into `docs/bench/` and `docs/engine-map.md`. Leave the board on the
+- [x] Results into `docs/bench/` and `docs/engine-map.md`. Leave the board on the
 play image and check that his stored patch survived.
-- [ ] Commit `docs(zap): measured on Rev A`
+- [x] Commit `docs(zap): measured on Rev A`
 
 ---
 

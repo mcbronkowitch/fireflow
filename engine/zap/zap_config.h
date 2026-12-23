@@ -46,10 +46,18 @@ constexpr float kBankHyst   = 0.012f;        // BANK zone hysteresis, knob trave
 
 // --- GLTCH (zap_glitch.h) and SQSH (zap_squash.h). BY EAR, first try. ---
 constexpr float kGlitchChance = 0.7f;        // chance per hit at full knob
+constexpr float kGlitchFresh  = 0.3f;        // chance per pass that the figures are redrawn
+constexpr float kGlitchUnit   = 8192.f;      // samples, longest unit a figure is cut from
 // Knob position from which each kind joins, indexed by ZapGlitch::Kind:
-// Off, Stutter, Skip, Reverse, Octave, Stop, Gate, Buzz.
-constexpr float kGlitchAt[8] = { 0.f, 0.f, 0.15f, 0.30f, 0.45f, 0.60f, 0.72f, 0.86f };
-constexpr size_t kGlitchCells = 65536;       // per deck, floats, power of two (1.37 s)
+// Off, Stutter, Cross, Ghost, Bounce, Seq, Rise, Arp, Reverse, Strum, Stop, Gate, Buzz.
+constexpr float kGlitchAt[13] = { 0.f, 0.f, 0.08f, 0.12f, 0.18f, 0.28f, 0.35f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f };
+constexpr float kGhostGain = 0.4f;           // Ghost's hits beside the deck's own
+constexpr float kPingAt     = 0.25f;         // knob position from which a figure may jump
+constexpr float kPingChance = 0.4f;          // and how often it does
+constexpr float kPingDepth  = 0.7f;          // 0 = middle, 1 = hard left and right
+constexpr float kPingSlew   = 0.01f;         // per sample: about 2 ms from side to side
+constexpr size_t kGlitchCells = 262144;      // per deck, floats, power of two (5.46 s):
+                                             // the last hits of a slow RATE are still in it
 // Made stronger 2026-12-22 at Bastian's request (24 dB, drive 1.5, release
 // 50 ms, gain 1.6 before). The drive does most of it; the lower gain hands back
 // most of the loudness it adds.
@@ -60,6 +68,19 @@ constexpr float kSquashDrive  = 3.f;         // how far the levelled body sits i
 constexpr float kSquashAttS   = 0.0004f;
 constexpr float kSquashRelS0  = 0.15f;
 constexpr float kSquashRelS1  = 0.03f;
+
+// --- the developing rhythm (zap_evolve.h). BY EAR, first try. ---
+constexpr float kEvoDead   = 0.03f;          // VARY around noon: nothing changes
+constexpr float kEvoLin    = 0.25f;          // changes per pass = kEvoLin a + kEvoSquare a^2,
+constexpr float kEvoSquare = 3.f;            // a = |VARY|
+constexpr int   kEvoCycle  = 4;              // VARY left: home after every 4th pass
+constexpr float kEvoMove   = 0.45f;          // share of the changes that move a hit ...
+constexpr float kEvoSound  = 0.30f;          // ... or change a sound; the rest are rolls
+constexpr int   kEvoSticky = 3;              // hits on 4, 8, 12 move a third as often
+constexpr int   kEvoRolls  = 3;              // rolling steps at a time, at most
+constexpr float kRollMinS  = 0.020f;         // closest two strikes of a roll
+constexpr float kRollSoft  = 0.3f;           // accent of a roll's second strike (1 = weakest) ...
+constexpr float kRollFade  = 0.1f;           // ... and what each further one adds
 
 // --- FILT, the DJ filter, taken over from AIR (tag attic/air-2026-12-10) ---
 constexpr float kDjDead    = 0.05f;

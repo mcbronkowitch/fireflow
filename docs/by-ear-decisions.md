@@ -671,3 +671,13 @@ not heard; a later remark about it is a first listening, not a reversal.
 Not asked one by one: the balance of kick and hats, GLTCH's place on LINK, and
 the single constants tagged "BY EAR, first try" in `engine/zap/zap_config.h`. He
 heard them as part of the whole and asked for no change.
+
+**GLTCH reworked 2026-12-23 — kept.** He asked for more rhythm in it, *"so wie
+beim microcosm"*, and called the fast rolls good. Rolls (Stutter) are unchanged,
+down to their lengths. His verdict on the figures the same day: *"Das mit dem
+glitch ist cool"*. It was given on the whole; single figures, `kGlitchFresh`
+(0.3) and `kGlitchAt` were not asked about.
+
+**Not heard yet: the developing rhythm and the figures Ghost, Rise and Ping**
+(built 2026-12-23). He agreed to the control and the choice of effects from a
+prototype. The numbers `kEvo*`, `kRoll*`, `kGhostGain` and `kPing*` are a first try.

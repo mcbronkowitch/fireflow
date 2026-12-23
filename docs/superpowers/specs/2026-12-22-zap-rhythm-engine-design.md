@@ -1,9 +1,9 @@
 # ZAP — clicks-and-blips rhythm engine
 
 **Date:** 2026-12-22
-**Status:** design, waiting for Bastian's review. Not built in the repo. A
-working prototype of the engine ran in a scratch copy of `engine/`; every
-number below that is called "measured" came from it (section 12).
+**Status:** built and released in 2.24.0, measured on Rev A 2026-12-23
+([`zap-measured.md`](../../hardware/zap-measured.md)). Every number below that is
+called "measured" came from the prototype (section 12) unless it says otherwise.
 **Plan:** [`../plans/2026-12-22-zap-rhythm-engine.md`](../plans/2026-12-22-zap-rhythm-engine.md)
 **Supersedes:** [`2026-07-18-zap-percussion-engine-design.md`](2026-07-18-zap-percussion-engine-design.md).
 Section 10 lists what changed against it and why.
@@ -211,22 +211,45 @@ macro knob on which every kind of failure is **added** to the ones below it.
 Taken from Microcosm: hits trigger the glitch (Blocks), and the glitch replaces
 the dry signal (Interrupt).
 
-The voice runs into a ring of 65 536 samples. On a hit the stage may take over
-for one to four steps, with a chance of up to 70 % at full knob:
+**Reworked for rhythm on 2026-12-23.** Bastian liked the fast rolls and asked for
+more: *"dieses schnellen rolls sind schonmal ganz gut aber vielleicht können wir
+rythmisch noch etwas kreativer werden so wie beim microcosm"*. The first version
+played one slice at one spacing until it was over. Now it plays **figures**.
 
-| from knob | kind | what is heard |
+The voice runs into a ring of 262 144 samples, and the stage remembers where the
+last eight hits began. On a hit it may take over, with a chance of up to 70 % at
+full knob, and play a figure: up to 16 cells in a row. A cell is an earlier hit
+played back from its first sample (pitched, reversed, gated, looped, quieter) or
+the live deck let through. Taken from Microcosm: Seq (the last material in a new
+order), Arp, Strum (chains of recent onsets), Pattern (rhythmic taps against the
+playing).
+
+| from knob | figure | what is heard |
 |---|---|---|
 | 0 | Stutter | the hit repeats in halves, thirds, quarters, later sixths and eighths of a step |
-| 0.15 | Skip | a piece from one to four steps ago |
-| 0.30 | Reverse | the slice backwards |
-| 0.45 | Octave | the repeats at double or half speed |
-| 0.60 | Stop | a tape stop |
-| 0.72 | Gate | the repeats with holes |
-| 0.86 | Buzz | repeats at audio rate |
+| 0.08 | Cross | the hit answers itself in 3-3-2, 5-3, three over four or five over eight; the deck plays on in between |
+| 0.18 | Bounce | repeats that close up like a dropped ball, one time in three open out |
+| 0.28 | Seq | the last four hits in a new order, said twice: A B C D A B C E |
+| 0.40 | Arp | the hit as a run of fifths and octaves |
+| 0.50 | Reverse | the slice backwards |
+| 0.60 | Strum | the last three to six hits as one quick cascade |
+| 0.70 | Stop | a tape stop |
+| 0.80 | Gate | the repeats with holes |
+| 0.90 | Buzz | repeats at audio rate |
 
-Step 0 always hands the dry deck back, so the one stays the one and the loop
-always finds its way home. Every seam is declicked with the voice's own trick.
-At slow rates the unit halves until it fits the ring. Knob at 0: a wire.
+Skip and Octave of the first version are gone as kinds of their own: Seq and Arp
+do what they did, in rhythm.
+
+**A figure comes back.** Which step takes over and with what is drawn per place in
+the pattern, and the dice for the whole pattern are only thrown again on 30 % of
+the passes. So a fill is a part of the groove for a few bars. What it plays back
+is always the hits of now, so RAND and COLOR stay audible in it.
+
+Eight cells make a figure, each a half or a whole step (from knob 0.35), so it
+lasts four or eight steps. At slow rates the step halves until it is 8192 samples
+or less. Step 0 always hands the dry deck back, so the one stays the one and the
+loop always finds its way home. Every seam is declicked with the voice's own
+trick. Knob at 0: a wire.
 
 ### SQSH: levels hard, then clips
 
@@ -271,7 +294,7 @@ Bender's "Decimate" and the DJ filter as its "DJ Filter".
   `SuperModulator::pitch_phrase_value()`.
 - `Part::_fire_trigger()` pushes step, phrase value and step length before
   every strike.
-- `FxMem` gains `zap[PART_COUNT]` and `zap_cells`: 256 KB per deck, SDRAM. A
+- `FxMem` gains `zap[PART_COUNT]` and `zap_cells`: 1 MB per deck, SDRAM. A
   host that forgets it gets ZAP without GLTCH, not a crash. The ring is never
   cleared (an engine switch runs in the audio callback); the stage remembers
   how much of it it wrote itself.
@@ -295,7 +318,7 @@ Bender's "Decimate" and the DJ filter as its "DJ Filter".
   July claim that ZAP is "structurally the cheapest engine" is not proven by
   either number.
 - Code size at −O3 with the strike path built for size: 7640 B. The ring adds
-  512 KB of SDRAM.
+  2 MB of SDRAM.
 
 **The gate:** no ZAP workload above 945 000 cycles per block, and the engine
 section no higher than SYNTH's in the same image.

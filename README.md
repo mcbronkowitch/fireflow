@@ -41,11 +41,13 @@ input; BBD is the one deck with nothing to trigger — it has no notes, so its
 five modulation lanes drive the delay's clock, feedback and mix instead of
 pitch and timbre, and its own voice row retunes ATTACK/DECAY/RESONANCE/SUB/
 FILT into the delay's freeze, tail, feedback tilt, input level and loss-pole
-brightness. All five sit behind the same five modulation lanes and the same
+brightness; ZAP turns the deck into a rhythm part of clicks, blips and a low
+kick, eight kits with a small mutation on every hit. They all sit behind the same five modulation lanes and the same
 voice row, so no knob goes dead when you flip the engine.
 
 That voice-row **SOURCE** control is contextual — **TIMB** on Synth, **FRAME**
-on WAVE, **MATL** on BODY, **ORG** on Sampler, and **DRIVE** on BBD — while
+on WAVE, **MATL** on BODY, **ORG** on Sampler, **DRIVE** on BBD, and
+**CLANG** on ZAP — while
 **Detune A/B** remains an independent per-part setting.
 
 On the texture deck, **STEP** walks a `SliceMap` of transients marked while the
@@ -170,8 +172,8 @@ carries recordings from most milestones, next to the story of how they came
 about.
 
 **[Download the latest release](https://github.com/mcbronkowitch/fireflow/releases/latest)**
-— `.vcvplugin` builds for Windows, Apple Silicon and Linux, currently **2.22.0**
-(both modules: Synth, Sampler, WAVE, BODY, BBD and FEED, the independent
+— `.vcvplugin` builds for Windows, Apple Silicon and Linux, currently **2.24.0**
+(both modules: Synth, Sampler, WAVE, BODY, BBD, FEED and ZAP, the independent
 FORM/SONG phrase arranger, the STEP mod grid lock, the PACE modulation
 time-stretch, the redrawn 60 HP hardware plate with its excursion lamps, the
 STEP accent, PULL's chord gravity, and the MOD layer — hold MOD and every
@@ -211,7 +213,7 @@ the desktop clang path); the build, install and I/O details live in
 | **M5l** | PULL: chord gravity between the two decks — a bipolar centre knob draws one deck's melody onto the other's sounding chord | **done** (engine + both VCV panels; released in 2.21.8; no listening pass yet) |
 | **MOD layer** | Hold MOD and every wreathed knob shows and edits its own modulation depth instead of its sound value. The depth knobs are bipolar: right of noon the lane's continuous output, left of noon the same lane sampled and held on its own slots, noon off | **done** (engine + VCV `FireflowHW`; released in 2.21.7 and 2.21.10) |
 | **AIR** | Noise/formant texture engine (working title): filtered noise through a resonant bank — wind, breath, vowel colours without sample material | **withdrawn** (built 2026-12-09 as noise-driven combs with a vowel stage, dropped the next day on a listening decision; see [`docs/attic/2026-12-10-air-withdrawn.md`](docs/attic/2026-12-10-air-withdrawn.md)) |
-| **M5k** | ZAP: clicks-and-blips rhythm engine — one mono voice, eight kits, a small mutation on every hit, its own glitch and squash stage | planned (spec and plan ready; not implemented) |
+| **M5k** | ZAP: clicks-and-blips rhythm engine — one mono voice, eight kits, a small mutation on every hit, its own glitch and squash stage | **done** (engine + hosts; released in 2.24.0; measured on Rev A, see [`docs/hardware/zap-measured.md`](docs/hardware/zap-measured.md)) |
 | **M6** | Hardware prototype: bring-up on a Daisy Patch Submodule — panel, controls, LEDs, CV/gate I/O, preset persistence | planned after M5k (panel design **done**, see above; **bring-up under way on a test coupon** — built 2026-09-17, measured in five rounds up to 2026-09-28; the panel scan's part 1 is built and measured on the coupon, part 2, the panel's table, waits on the pin map of Rev A, one board since 2026-09-28) |
 
 Per-milestone detail and current status live in [`docs/roadmap.md`](docs/roadmap.md).

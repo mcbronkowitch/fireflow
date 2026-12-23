@@ -32,7 +32,7 @@ struct FxMem {
     //
     float* bbd[PART_COUNT][2] = {};
     // The ZAP part engine's GLTCH ring, one block of zap_cells floats per deck,
-    // a power of two (zap_cfg::kGlitchCells is what the hosts pass, 256 KB).
+    // a power of two (zap_cfg::kGlitchCells is what the hosts pass, 1 MB).
     // SDRAM on the Seed. nullptr -> GLTCH does nothing on that deck; ZAP
     // itself plays.
     float* zap[PART_COUNT] = {};
@@ -266,6 +266,13 @@ public:
     // re-points LINK and LVL's upper zone at them on a ZAP deck.
     void set_zap_glitch(int p, float n)            { _parts[p].zap().set_glitch(n); }
     void set_zap_squash(int p, float n)            { _parts[p].zap().set_squash(n); }
+    // The developing rhythm of a ZAP deck (spec 2026-12-23 zap-evolve): HOLD
+    // repeats what plays and makes it home; back returns there at the end of
+    // the running pass. changes counts the passes in which something moved.
+    void     set_zap_hold(int p, bool on) { _parts[p].set_zap_hold(on); }
+    void     zap_back(int p)              { _parts[p].zap_evolve().back(); }
+    bool     zap_held(int p) const        { return _parts[p].zap_evolve().held(); }
+    uint32_t zap_changes(int p) const     { return _parts[p].zap_evolve().changes(); }
     // Observer only, for tests (spec 2026-08-09 hw-control-reduction task 4
     // review): whether a host's bipolar-GRIT sign/mix mapping actually
     // reached the engine the way it claims to, not just whether the host

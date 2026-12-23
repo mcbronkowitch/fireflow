@@ -102,6 +102,7 @@ add_executable(spky_tests
     tests/test_zap_fx.cpp
     tests/test_zap_engine.cpp
     tests/test_zap_part.cpp
+    tests/test_zap_evolve.cpp
     tests/test_deck_bus.cpp
     engine/instrument.cpp
     bench/audition/init_patch.cpp

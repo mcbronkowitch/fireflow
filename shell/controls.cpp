@@ -89,6 +89,12 @@ KeyResult apply_key_edges(uint8_t edges, uint8_t held, const KeyMap& map, float*
             {
                 const int deck = map.fn[i] == KeyFn::RecA ? 0 : 1;
                 id = deck == 0 ? ffctl::REC_A : ffctl::REC_B;
+                if(shift && static_cast<int>(std::round(
+                       knobs[deck == 0 ? ffctl::ENGINE_A : ffctl::ENGINE_B])) == kEngineSlotZap)
+                {
+                    r.zap_back[deck] = true;
+                    continue;
+                }
                 if(shift)
                 {
                     // SHIFT + REC: clear the deck's take (spec

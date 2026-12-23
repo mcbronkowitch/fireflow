@@ -36,12 +36,12 @@ public:
     void set_accent(float a) override { _accent = clampf(a, 0.f, 1.f); }
     // The filter's two states count as sound: a kick frozen in them would ring
     // out when the deck comes back.
-    void silence() override { _voice.kill(); _glitch.kill(); _dj1 = _dj2 = 0.f; _auto_pending = false; }
+    void silence() override { _voice.kill(); _glitch.kill(); _dj1 = _dj2 = 0.f; _auto_pending = false; _roll_ctr = 0; }
 
     // Part pushes this in front of every fire: the running step and the phrase
-    // value it holds (times RANGE, before SMOOTH).
-    void set_step(int step, float v) { _step = step; _slot = zap_slot(step, v); }
-    void set_step_clock(float samples) { _glitch.set_step_samples(samples); }
+    // value it holds (times RANGE, before SMOOTH), and how many strikes it gets.
+    void set_step(int step, float v, int roll = 1) { _step = step; _slot = zap_slot(step, v); _roll = roll; }
+    void set_step_clock(float samples) { _step_len = samples; _glitch.set_step_samples(samples); }
 
     // VOICE row, under the ZAP captions.
     void set_attack(float n)    { _att_n = clampf(n, 0.f, 1.f); }     // ATK
@@ -54,6 +54,7 @@ public:
     // LINK and the upper zone of LVL, re-pointed by the control law.
     void set_glitch(float n) { _glitch.set_amount(n); }                // GLTCH
     void set_squash(float n) { _squash.set_amount(n); }                // SQSH
+    void set_figures_frozen(bool on) { _glitch.set_frozen(on); }       // HOLD
 
     int   active_voices() const { return _voice.active() || _glitch.kind() != ZapGlitch::Off ? 1 : 0; }
     float voice_env(int v) const { return v == 0 ? _voice.env() : 0.f; }
@@ -62,10 +63,14 @@ public:
     int  slot_for_test() const { return _slot; }
     int  bank_for_test() const { return _bank; }
     ZapGlitch::Kind glitch_for_test() const { return _glitch.kind(); }
+    float glitch_pan_for_test() const { return _glitch.pan(); }
+    uint32_t glitch_hits_for_test() const { return _glitch.hits_for_test(); }
     const ZapSound& sound_for_test() const { return _last; }   // as struck
 
 private:
     void _strike(float pitch_norm);
+    void _start_roll(float pitch_norm);
+    void _roll_strike();
     void _control_tick();
     void _dj_update();
     float _note_hz(float pitch_norm) const;
@@ -80,6 +85,10 @@ private:
     float _sr = 48000.f;
     int   _ctrl_ctr = 0;
     int   _slot = 0, _step = 0;
+    // The running roll: strikes left, samples between them and to the next one
+    // (0 = no roll).
+    int   _roll = 1, _roll_left = 0, _roll_gap = 0, _roll_ctr = 0;
+    float _roll_pitch = 0.f, _roll_accent = 0.f, _step_len = 0.f;
     int   _bank = 0;
     float _bank_n = 0.f;
 

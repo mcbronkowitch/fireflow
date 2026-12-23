@@ -10,6 +10,7 @@
 #include "parts/bbd_engine.h"
 #include "feed/feed_engine.h"
 #include "zap/zap_engine.h"
+#include "zap/zap_evolve.h"
 #include "synth/synth_engine.h"
 #include "sampler/sampler_engine.h"
 #include "fx/fx_util.h"
@@ -275,6 +276,10 @@ public:
     const FeedEngine& feed() const { return _feed; }
     ZapEngine& zap() { return _zap; }
     const ZapEngine& zap() const { return _zap; }
+    ZapEvolve& zap_evolve() { return _zap_evo; }
+    const ZapEvolve& zap_evolve() const { return _zap_evo; }
+    // HOLD: the rhythm and GLTCH's figures repeat (spec 2026-12-23 zap-evolve).
+    void set_zap_hold(bool on) { _zap_evo.set_hold(on); _zap.set_figures_frozen(on); }
 
     int active_voices() const {
         if (_engine_id == ENGINE_SYNTH) return _synth.active_voices();
@@ -592,6 +597,7 @@ private:
     BbdEngine      _bbd;
     FeedEngine     _feed;
     ZapEngine      _zap;
+    ZapEvolve      _zap_evo;                    // the PITCH lane points at it on a ZAP deck
     SamplerEngine  _sampler;
     EngineId       _engine_id = ENGINE_SYNTH;
     EngineId       _pending_engine = ENGINE_SYNTH;
