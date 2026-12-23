@@ -140,6 +140,7 @@ void Part::init(float sample_rate, uint32_t seed_base,
 // term itself is guaranteed to be the one shared expression; the base it
 // gets added to is not.
 float Part::_mod_term(int slot) const {
+    if (tuning()) return 0.f;                // the tuning aid: every lane rests
     float d = (slot == LANE_PITCH) ? 1.f : _depth;
     if (slot == LANE_SOURCE && _engine_id == ENGINE_SAMPLER)
         d = std::pow(d, sampler_cfg::kSourceModExp);
@@ -236,6 +237,26 @@ void Part::set_engine(EngineId e) {
     _engine_fade.set_on(false);   // fade out; process() swaps at the idle point
 }
 
+// The engine drones while the aid is on, as in FLOW: that is one held note, and
+// set_chord() moves it. Entering goes through the engine fade, so a long DECAY
+// does not ring on over the root; leaving lets the drone decay like any note.
+void Part::set_tuning(bool on) {
+    if (on == _root_hold) return;
+    const bool was = tuning();
+    _root_hold = on;
+    if (tuning()) {
+        _root_clear = true;
+        if (!_switching) {
+            _pending_engine = _engine_id;
+            _switching = true;
+            _engine_fade.set_on(false);
+        }
+    } else if (was) {
+        _engine->set_flow(!_step_on);
+        _engine->set_hold(_inhibit);
+    }
+}
+
 void Part::set_step(bool on, int steps) {
     // Die steigende Flanke ist die Geste, nicht der Zustand: der Host pusht
     // hier jeden Control-Tick denselben Wert.
@@ -243,11 +264,12 @@ void Part::set_step(bool on, int steps) {
     _step_seen = true;
     _step_on = on;
     _mod.set_step(on, steps);
-    bool skip = _engine->set_flow_redundant(!on);
+    const bool flow = !on || tuning();
+    bool skip = _engine->set_flow_redundant(flow);
 #ifdef SPKY_TESTING
     if (_test_always_push_flow) skip = false;
 #endif
-    if (!skip) _engine->set_flow(!on);
+    if (!skip) _engine->set_flow(flow);
 }
 
 void Part::trigger_manual() {
@@ -323,7 +345,10 @@ void Part::_control_tick() {
     // is a property of the song, not of the engine); _offset_norm() decides
     // whether it is applied.
     const uint32_t builds = _mod.pitch_phrase_builds();
-    if (builds != _seen_builds) {
+    // The tuning aid latches too: its TUNE positions are the root's only with the
+    // offset of the root that is set (pitch/root_tune.h), and nobody hears the jump.
+    const bool tune = tuning();
+    if (builds != _seen_builds || tune) {
         _seen_builds = builds;
         _song_offset = song_offset_for_root(_quant.root_semis());
     }
@@ -376,7 +401,13 @@ void Part::_control_tick() {
         int glide = static_cast<int>(kPullGlideFrac * static_cast<float>(len));
         if (glide > max_calls) glide = max_calls;
         if (_ticks_since_fire == 0) glide = 0;
-        _quant.set_gravity(_grav_mask, _grav_bound, glide);
+        // The tuning aid borrows the override: one pitch class, the root.
+        if (tune) {
+            const int r = ((_quant.root_semis() % 12) + 12) % 12;
+            _quant.set_gravity(static_cast<uint16_t>(1u << r), true);
+        } else {
+            _quant.set_gravity(_grav_mask, _grav_bound, glide);
+        }
     }
     const float pitch_quantized = _quant.process(pitch_raw, _pitch_floor_semis());
 
@@ -529,6 +560,10 @@ void Part::_control_tick() {
     // notes, so it has no harmony to offer the other deck.
     _chord_pc = (_note_deck() && _engine_id != ENGINE_ZAP) ? pc_mask12(chord, nch) : 0;
     nch = _flatten_for_sampler(chord, nch);
+    if (tune) {
+        chord[0] = _tg[LANE_PITCH];
+        nch = 1;
+    }
     _engine->set_chord(chord, nch);
 
     // Raster-rate push is safe because both receivers smooth on their own
@@ -602,7 +637,7 @@ void Part::_engine_swap() {
     // to A: the swap then lands on the engine that was playing all along.
     const bool changed = _pending_engine != _engine_id;
     _engine_id = _pending_engine;
-    ++_engine_epoch;
+    if (changed || !_root_clear) ++_engine_epoch;   // the tuning aid is no new engine
     _engine = _engine_for(_engine_id);
     _engine_wants_in = _engine->consumes_input();   // pairs with _engine
     // On a SAMPLER deck the PITCH lane is a read position, and on a BBD deck in
@@ -637,8 +672,15 @@ void Part::_engine_swap() {
     // FLOW keeps the frozen drone -- resuming it is the intended behaviour.
     // A landing on the same engine was never away, so its note rings on.
     if (_step_on && changed) _engine->silence();
-    _engine->set_flow(!_step_on);                          // re-sync state
-    _engine->set_hold(_inhibit);
+    // The tuning aid starts here: what still rings goes, and the FLOW edge
+    // makes the engine strike the root as its drone.
+    if (_root_clear && tuning()) {
+        _engine->set_flow(false);
+        _engine->silence();
+    }
+    _root_clear = false;
+    _engine->set_flow(!_step_on || tuning());              // re-sync state
+    _engine->set_hold(_inhibit && !tuning());
     _engine->set_gate(_last_gate);   // the freshly swapped-in engine
     if (_last_master_hz > 0.f) _engine->set_cycle(1.f / _last_master_hz);
     _switching = false;

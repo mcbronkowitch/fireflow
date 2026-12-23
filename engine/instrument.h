@@ -221,6 +221,18 @@ public:
     void set_fixed_slew(int p, bool on)      { _parts[p].mod().set_fixed_slew(on); }
     void set_depth(int p, float n)           { _parts[p].set_depth(n); }
     void set_tune(int p, float n)            { _parts[p].set_tune(n); }
+    // The tuning aid (spec 2026-12-23-shift-turn-and-root-tuning section 3):
+    // while on, the deck holds one steady root and the melody pauses. can_tune()
+    // is false on SAMPLER, BBD and ZAP, where it does nothing. root_tune_*() name
+    // the TUNE knob positions that put the melody's centre on a root of the
+    // deck's current key (pitch/root_tune.h).
+    void  set_tuning(int p, bool on) { _parts[p].set_tuning(on); }
+    bool  tuning(int p) const        { return _parts[p].tuning(); }
+    bool  can_tune(int p) const      { return _parts[p].can_tune(); }
+    float root_tune_at(int p, float pos) const {
+        const int off = song_offset_for_root(_parts[p].quant().root_semis());
+        return root_tune_knob(off, root_tune_pick(off, pos));
+    }
     void set_color(int p, float n)           { _parts[p].set_color(n); }
     void set_target_active(int p, int s, bool on) { _parts[p].set_target_active(s, on); }
     void set_target_base(int p, int s, float n)   { _parts[p].set_target_base(s, n); }

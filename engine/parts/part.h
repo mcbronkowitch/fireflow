@@ -5,6 +5,7 @@
 #include "mod/rng.h"
 #include "pitch/quantizer.h"
 #include "pitch/chord.h"
+#include "pitch/root_tune.h"
 #include "parts/engine_iface.h"
 #include "parts/test_tone_engine.h"
 #include "parts/bbd_engine.h"
@@ -31,9 +32,10 @@
 namespace spky {
 
 // The song offset a root folds to (spec 2026-10-18 root-and-wobl-knobs §2.1):
-// the root's signed distance from C, nearest way round, so a song moved into
-// the new key stays near the register TUNE puts it in. C..F# -> 0..+6,
-// G..B -> -5..-1; F# takes +6 rather than -6 (the spec author's call). Any
+// the root's signed distance from 0, nearest way round, so a song moved into
+// the new key stays near the register TUNE puts it in. 0..6 -> 0..+6,
+// 7..11 -> -5..-1; 6 takes +6 rather than -6 (the spec author's call). Root 0
+// is an A, the engine's pitch 0 (control/root_law.hpp names the notes). Any
 // int is accepted and reduced mod 12 first, matching the quantizer, which
 // also reads its root mod 12 (spec §3: root 12 == root 0, measured).
 constexpr int song_offset_for_root(int r) {
@@ -107,6 +109,13 @@ public:
 
     void set_depth(float d) { _depth = clampf(d, 0.f, 1.f); }
     void set_tune(float t)  { _tune = clampf(t, 0.f, 1.f); }
+    // The tuning aid (spec 2026-12-23-shift-turn-and-root-tuning section 3).
+    // While on, a deck that plays notes holds one steady root, the one nearest
+    // its melody's centre: the sequencer runs on silently, the lanes rest at
+    // their knobs, no chord. No effect on SAMPLER, BBD, ZAP.
+    void set_tuning(bool on);
+    bool can_tune() const { return _note_deck() && _engine_id != ENGINE_ZAP; }
+    bool tuning() const   { return _root_hold && can_tune(); }
     // COLOR (spec 2026-07-17 chord-layer): 0 = single note (bit-identical),
     // sweeps to a 4-note diatonic chord. Live on the FLOW surface.
     // The knob is stored, not pushed: process() combines it with the MOTION
@@ -195,7 +204,7 @@ public:
     void set_inhibit(bool on) {
         if (on == _inhibit) return;
         _inhibit = on;
-        _engine->set_hold(on);   // FLOW drone ducks out / fades back in
+        _engine->set_hold(on && !tuning());   // FLOW drone ducks out / fades back in
     }
     float max_voice_env() const;   // 0 when idle or on the test-tone engine
 
@@ -399,8 +408,8 @@ public:
 
         const bool fired = _mod.lane_fired(LANE_PITCH);
         if (fired) {
-            _note_suppressed = _inhibit;
-            if (!_inhibit) _gate_ctr = _gate_len;
+            _note_suppressed = _inhibit || tuning();
+            if (!_note_suppressed) _gate_ctr = _gate_len;
             // PULL: bind-or-free for the note that is about to fire. Drawn
             // HERE, in front of the fire's own _control_tick() below, so the
             // quantizer call in that tick already carries this note's
@@ -613,6 +622,8 @@ private:
 #endif
     bool           _step_snap = false;
     bool           _inhibit = false;
+    bool           _root_hold = false;   // set_tuning(), as the host asked
+    bool           _root_clear = false;  // the next swap point silences what still rings
     // NEW's bookkeeping. _seed_base is what init() was handed; _new_ctr counts
     // presses, so the redraw is deterministic AND progressive -- a fresh Part
     // pressed NEW three times always lands on the same third individual.
