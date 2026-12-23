@@ -63,6 +63,7 @@ public:
     int  slot_for_test() const { return _slot; }
     int  bank_for_test() const { return _bank; }
     ZapGlitch::Kind glitch_for_test() const { return _glitch.kind(); }
+    float glitch_pan_for_test() const { return _glitch.pan(); }
     uint32_t glitch_hits_for_test() const { return _glitch.hits_for_test(); }
     const ZapSound& sound_for_test() const { return _last; }   // as struck
 

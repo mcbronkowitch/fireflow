@@ -212,8 +212,9 @@ slot is free space by decision, not re-flowed.
 
 On a **Zap** deck two more knobs change their job (spec 2026-12-22
 zap-rhythm-engine, §7). LINK is `GLTCH`: it plays the deck's last hits back as
-small rhythmic figures (rolls, cross-rhythms, runs, cascades) instead of thinning
-the echo's. LVL is `SQSH`: it stays the level over its lower
+small rhythmic figures (rolls, cross-rhythms, quiet shadows between the hits,
+climbs, runs, cascades) instead of thinning the echo's; from a quarter of the
+knob on, some of them jump left and right. LVL is `SQSH`: it stays the level over its lower
 three fifths; above that it is a squash compressor on the hits instead of the
 glue compressor after the echo. The tooltip names the half the knob is in.
 

@@ -196,6 +196,30 @@ std::vector<int> strikes(Rig& g, int n, float step_len, int run, const std::func
 }
 }
 
+TEST_CASE("zap E14: Ping reaches the two channels, left plus right stays the mono figure") {
+    std::vector<float> ring(zap_cfg::kGlitchCells, 0.f);
+    // The same hits with and without the stage's ring; the drums sit in the middle.
+    Rig g;
+    g.e.init_buffers(ring.data(), ring.size()); g.e.set_glitch(1.f); g.e.set_step_clock(6000.f);
+    g.run(9600);
+    double lr = 0, diff = 0; float w = 0.f;
+    for (int s = 0; s < 640; ++s) {
+        g.strike(s % 16, 0.f);
+        const float centre = g.e.sound_for_test().p[ZP_PAN];
+        for (int i = 0; i < 6000; ++i) {
+            float l, r; g.e.process(l, r);
+            if (centre != 0.f) continue;
+            w = g.e.glitch_pan_for_test();
+            const float y = 0.5f * (l + r);
+            REQUIRE(std::fabs(l - y * (1.f - w)) < 1e-5f);
+            REQUIRE(std::fabs(r - y * (1.f + w)) < 1e-5f);
+            lr += double(y) * y; diff += double(l - r) * (l - r);
+        }
+    }
+    REQUIRE(lr > 0.1);
+    CHECK(diff > 0.05 * lr);
+}
+
 TEST_CASE("zap E11: a roll strikes n times in even distances, the first on the step") {
     for (int n = 1; n <= 4; ++n) {
         CAPTURE(n);

@@ -214,8 +214,9 @@ void ZapEngine::process(float& outL, float& outR) {
     _dj2 = 2.f * v2 - _dj2;
     _gain += _gain_k * (_level * zap_cfg::kDeckGain - _gain);
     const float y = (_cx * x + _c1 * v1 + _c2 * v2) * _gain;
-    outL = y * _gl;
-    outR = y * _gr;
+    const float w = _glitch.pan();
+    outL = y * _gl * (1.f - w);
+    outR = y * _gr * (1.f + w);
 }
 
 }  // namespace spky

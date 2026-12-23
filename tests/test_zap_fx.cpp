@@ -271,6 +271,44 @@ TEST_CASE("zap G11: Rise runs a whole octave, up or down, in eight even cells") 
     CHECK(down > 5);
 }
 
+TEST_CASE("zap G12: Ping throws repeats left and right and leaves the deck in the middle") {
+    Deck d(1.f);
+    long left = 0, right = 0, idle = 0; int jumps = 0, side = 0;
+    float lastL = 0.f, lastR = 0.f, jump = 0.f, off = 0.f, wide = 0.f;
+    for (int s = 0; s < 1600; ++s) {
+        d.g.hit(s % 16);
+        const auto k = d.g.kind();
+        for (int i = 0; i < kStep; ++i) {
+            const float y = d.g.process(d.tone()), w = d.g.pan();
+            const float l = y * (1.f - w), r = y * (1.f + w);
+            jump = std::max(jump, std::max(std::fabs(l - lastL), std::fabs(r - lastR)));
+            lastL = l; lastR = r;
+            wide = std::max(wide, std::fabs(w));
+            const int now = w < -0.5f ? -1 : w > 0.5f ? 1 : 0;
+            left += now < 0; right += now > 0;
+            if (now && now != side) { jumps += side != 0; side = now; }
+            idle = d.g.kind() == ZapGlitch::Off ? idle + 1 : 0;
+            if (idle > 1500) off = std::max(off, std::fabs(w));
+            if (k == d.g.kind() && (k == ZapGlitch::Ghost || k == ZapGlitch::Stop || k == ZapGlitch::Buzz) && i > 1500)
+                off = std::max(off, std::fabs(w));
+        }
+    }
+    MESSAGE("left ", left, ", right ", right, " samples, ", jumps, " jumps, largest sample step ", jump);
+    CHECK(left > 48000);
+    CHECK(right > 48000);
+    CHECK(double(left) / double(right) == doctest::Approx(1.0).epsilon(0.25));
+    CHECK(jumps > 300);
+    CHECK(wide <= zap_cfg::kPingDepth);
+    CHECK(off < 1e-4f);
+    CHECK(jump < 0.06f * (1.f + zap_cfg::kPingDepth));
+    // Below its place on the knob nothing jumps.
+    Deck low(zap_cfg::kPingAt);
+    for (int s = 0; s < 800; ++s) {
+        low.g.hit(s % 16);
+        for (int i = 0; i < 700; ++i) { low.g.process(low.tone()); REQUIRE(low.g.pan() == 0.f); }
+    }
+}
+
 TEST_CASE("zap S1: SQSH at 0 is a wire") {
     ZapSquash s; s.init(48000.f);
     for (int i = 0; i < 4800; ++i) { const float x = std::sin(0.05f * i); REQUIRE(s.process(x) == x); }

@@ -19,6 +19,9 @@ namespace spky {
 // figure on every pass until the dice for the whole pattern are thrown again
 // (kGlitchFresh per pass). What it plays back is always the hits of now.
 //
+// Any figure made of repeats may PING: its cells jump left and right, the deck
+// itself stays in the middle.
+//
 // Step 0 always hands back the dry signal: the one stays the one.
 class ZapGlitch {
 public:
@@ -55,12 +58,14 @@ public:
         _res_c = std::exp(-1.f / (zap_cfg::kDeclickS * sr));
         kill();
     }
-    void kill() { _left = _dur = 0; _res = _y = 0.f; _seam = _seam_next = false; }
+    void kill() { _left = _dur = 0; _res = _y = _pan = _pan_s = 0.f; _seam = _seam_next = false; }
     void set_amount(float a) { _a = clampf(a, 0.f, 1.f); }
     void set_step_samples(float n) { _step = n; }
     // HOLD: every pass draws the same figures.
     void set_frozen(bool on) { _frozen = on; }
     Kind kind() const { return _left > 0 ? _kind : Off; }
+    // Where Ping holds the sound right now, -kPingDepth .. kPingDepth.
+    float pan() const { return _pan_s; }
 
     // Called for every hit, before the voice is struck.
     __attribute__((noinline, cold)) void hit(int step) {
@@ -183,6 +188,12 @@ public:
         }
         default: _live(roll); _loop(now, hold - roll, roll, 1.f, 1.f); break;   // Stutter
         }
+        // Drawn last, so a figure's cells do not depend on it. Ghost sounds over
+        // the deck, and Stop and Buzz have nothing to jump between.
+        _ping = 0.f;
+        if (_a > zap_cfg::kPingAt && _kind != Ghost && _kind != Stop && _kind != Buzz
+            && _rng.next_unipolar() < zap_cfg::kPingChance)
+            _ping = _pick(2) ? zap_cfg::kPingDepth : -zap_cfg::kPingDepth;
         _left = static_cast<int>(_t);
         _next = 0; _dur = 0;
     }
@@ -199,6 +210,8 @@ public:
                 _pos = _c.speed < 0.f ? _c.len - 1.f : 0.f;
                 _was_open = true;
                 _seam = true;
+                _pan = 0.f;
+                if (!_c.live) _jump();
             }
             if (!_c.live) {
                 const float f = _pos < 0.f ? 0.f : _pos;
@@ -215,14 +228,16 @@ public:
                 if (_pos >= _c.len || _pos < 0.f) {           // the next repeat
                     _pos = _c.speed < 0.f ? _c.len - 1.f : 0.f;
                     _seam_next = true;
+                    _jump();
                 }
             }
             --_dur;
-            if (--_left == 0) _seam_next = true;
+            if (--_left == 0) { _seam_next = true; _pan = 0.f; }
         }
         if (_seam) { _res = _y - y; _seam = false; }
         if (_seam_next) { _seam = true; _seam_next = false; }
         y += _res; _res *= _res_c;
+        _pan_s += zap_cfg::kPingSlew * (_pan - _pan_s);
         _y = y;
         return y;
     }
@@ -288,7 +303,8 @@ private:
             if (speed > 0.f) c->len = static_cast<float>(c->dur) * speed + 1.f;
         }
     }
-    void _end() { if (_left > 0) { _left = 0; _dur = 0; _seam = true; } }
+    void _end() { if (_left > 0) { _left = 0; _dur = 0; _pan = 0.f; _seam = true; } }
+    void _jump() { _pan = _ping; _ping = -_ping; }
 
     Rng _rng, _dice;
     float* _mem = nullptr;
@@ -299,6 +315,7 @@ private:
     int   _last_step = 0, _n = 0, _next = 0, _dur = 0, _left = 0;
     float _sr = 48000.f, _step = 0.f, _a = 0.f, _t = 0.f, _pos = 0.f;
     float _res = 0.f, _res_c = 0.f, _y = 0.f;
+    float _ping = 0.f, _pan = 0.f, _pan_s = 0.f;    // the next side, where to, where now
     bool  _seam = false, _seam_next = false, _was_open = true, _frozen = false;
 };
 
