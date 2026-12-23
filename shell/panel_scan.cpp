@@ -1507,6 +1507,7 @@ void panel_scan_late()
 }
 #endif
 
+__attribute__((cold))   // the main loop's report: for size, not speed
 void run_panel_scan_report(bench::Board& hw)
 {
     hw.StartLog(false);

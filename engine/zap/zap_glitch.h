@@ -248,7 +248,8 @@ public:
     const Cell& cell_for_test(int i) const { return _cell[i]; }
 
 private:
-    int _pick(int n) { const int i = static_cast<int>(_rng.next_unipolar() * static_cast<float>(n)); return i >= n ? n - 1 : i; }
+    // Out of line: drawn from in many places, and only when something is drawn.
+    __attribute__((noinline, cold)) int _pick(int n) { const int i = static_cast<int>(_rng.next_unipolar() * static_cast<float>(n)); return i >= n ? n - 1 : i; }
     // xorshift is linear: seeds that differ by a step number draw related
     // numbers, and then the same steps always fire together. This is not.
     static uint32_t _mix(uint32_t h) {

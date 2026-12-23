@@ -98,14 +98,20 @@ SECTIONS
        hit is on the audio path, so it may not go to QSPI. */
     *(.text._ZN4spky9ZapEngine11set_targetsEPKff)                      /*  212, from Part::_control_tick */
     *(.text._ZN4spky9ZapEngine9set_chordEPKfi)                         /*  220, from Part::_control_tick */
-    *(.text.unlikely._ZN4spky9ZapEngine10_dj_updateEv)                 /*  356 */
-    *(.text.unlikely._ZN4spky9ZapEngine7_strikeEf)                     /* 1250 */
-    *(.text.unlikely._ZN4spky9ZapGlitch3hitEi)                         /* 2192, draws a figure */
+    *(.text.unlikely._ZN4spky9ZapEngine7_strikeEf)                     /* 1288 */
+    *(.text.unlikely._ZN4spky9ZapGlitch3hitEi)                         /* 2128, draws a figure */
     *(.text.unlikely._ZN4spky9ZapGlitch5_playEmffff)
     *(.text.unlikely._ZNK4spky9ZapGlitch9_hit_backEmf)
     *(.text.unlikely._ZN4spky9ZapGlitch4_addEf)
     *(.text.unlikely._ZN4spky9ZapGlitch5_loopEmffff)
-    *(.text.unlikely._ZN4spky9zap_fenceEiRNS_8ZapSoundE)               /*  828 */
+    *(.text.unlikely._ZN4spky9ZapGlitch5_pickEi)
+
+    /* The take images' own main-loop code (TAKES_IN_ITCM, take_card.cpp): in
+       here for room as well. Those images are the tightest in SRAM_EXEC and
+       have ITCM left; in every other image this matches nothing. The star
+       keeps the name out of itcm_placement.py's rule (d), which wants every
+       plain name present. */
+    *(.text.itcm_takes*)
 
     /* The link stamp (itcm_load.cpp): this build's copy, carried to ITCM in
        shell-qspi.bin and compared after the copy with the one in SRAM. */

@@ -432,7 +432,11 @@ Loaded load_slot(int p, int s, uint32_t b0)
     return fr == FR_OK && take_crc_ok(crc, g_meta) ? Loaded::Ok : Loaded::Bad;
 }
 
-__attribute__((cold))   // once per deck and power-up, see take_card_boot()
+// Main-loop code of the take images alone, placed in ITCM for its room: these
+// images have the least SRAM_EXEC of all and ITCM to spare (shell/itcm_hot.ld).
+#define TAKES_IN_ITCM __attribute__((section(".text.itcm_takes")))
+
+TAKES_IN_ITCM __attribute__((cold))   // once per deck and power-up, see take_card_boot()
 void load_deck(int p)
 {
     LoadLine& L = g_load_line[p];
@@ -678,7 +682,7 @@ void save_piece(int deck)
 }
 
 // 3. The slice map, the lock again, JUNK, the final header, f_sync.
-void save_finish(int deck)
+TAKES_IN_ITCM void save_finish(int deck)
 {
     const spky::Instrument* inst = g_inst_ro;
     g_meta           = TakeMeta{};
@@ -788,7 +792,7 @@ void take_card_boot(bench::Board& hw)
 #endif
 }
 
-void take_service_for(bench::Board& hw, uint32_t ms)
+TAKES_IN_ITCM void take_service_for(bench::Board& hw, uint32_t ms)
 {
     const uint32_t blocks = ms / kBlockMs;
     const uint32_t b0     = g_block_tick;

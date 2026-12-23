@@ -71,7 +71,8 @@ public:
 private:
     struct Home { float pitch[kSlots]; uint8_t rank[kSlots], roll[kSlots]; };
 
-    int _pick(int n) { const int i = static_cast<int>(_rng.next_unipolar() * static_cast<float>(n)); return i >= n ? n - 1 : i; }
+    // Out of line: drawn from in many places, and only when something is drawn.
+    __attribute__((noinline, cold)) int _pick(int n) { const int i = static_cast<int>(_rng.next_unipolar() * static_cast<float>(n)); return i >= n ? n - 1 : i; }
 
     // home <- the patterns, or the patterns <- home
     __attribute__((noinline, cold)) void _copy(bool to_home) {
@@ -142,7 +143,7 @@ private:
     uint32_t _changes = 0;
     bool     _hold = false, _back = false, _away = false;
     uint8_t  _roll[2][kSlots] = {};
-    Home     _home[2] = {};
+    Home     _home[2];                  // attach() writes it before anything reads it
 };
 
 }  // namespace spky
