@@ -151,7 +151,9 @@ caption **WOBL**), has a knob again since 2026-10-19 and boots at `0.15`, its
 old constant.
 
 **ROOT_A / ROOT_B** are the per-deck key knobs: 12 zones, C at the left stop
-to B at the right, and the tooltip shows the note name (C, C#, D ... B). A turn
+to B at the right, and the tooltip shows the note name (C, C#, D ... B). Since
+2026-12-23 the name is the note that sounds; before, C sounded an A, so a patch
+saved earlier needs its ROOT set once more. A turn
 moves the scale grid under the running melody; it does not re-latch the song.
 A song rebuilt afterwards starts from
 the new root. What rebuilds: a SONG knob detent (the control law calls
@@ -160,6 +162,13 @@ deck whose B pattern is still empty; a bare engine `set_song` does not rebuild. 
 and ROOT_B side by side at y = 78, WOBL under the right one at y = 104.5); on
 `FireflowHW` they are ordinary knobs at their frozen plate positions, and
 `HW_ONLY` holds only the SHIFT key.
+
+**Right-click on a knob.** A knob with a modulation depth has **Clear
+modulation**: the depth goes to its rest position, the knob stays. TUNE on a
+SYNTH, WAVE, BODY or FEED deck also lists the roots of the deck's key by name. A
+pick sets TUNE there, clears its modulation and sounds the root for two seconds;
+**Hold the root** keeps it sounding while you tune (not saved). On the hardware
+this is SHIFT + turning the knob.
 
 ## Engine-dependent captions
 

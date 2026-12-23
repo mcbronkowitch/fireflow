@@ -456,6 +456,13 @@ struct Fireflow : Module {
     std::atomic<bool> resyncReq { false };  // menu "Resync to bar" -> audio thread
     std::atomic<bool> modClearedReq { false };  // menu "Clear MOD layer" -> the lamp's receipt
     std::atomic<bool> zapBackReq[2] {{ false }, { false }};  // menu "Back to the held rhythm" -> audio thread
+    std::atomic<bool> modClearedOneReq { false };            // a knob's "Clear modulation" -> one blink
+    // TUNE's menu, the hardware's SHIFT + TUNE: hold the root, or let it ring
+    // for kRootRingS after a pick. Not saved.
+    std::atomic<bool> rootHold[2]    {{ false }, { false }};
+    std::atomic<bool> rootRingReq[2] {{ false }, { false }};
+    float rootRing[2] = {0.f, 0.f};                          // s left, audio thread only
+    static constexpr float kRootRingS = 2.f;
     bool pendingRestore = false;    // dataFromJson ran before onAdd; content reload deferred
 
     Fireflow() {
@@ -889,7 +896,15 @@ struct Fireflow : Module {
         if (recSnap != inst.rec_snap())
             inst.set_rec_snap(recSnap);
 
-        if (ctrlDiv.process()) pushParams();
+        if (ctrlDiv.process()) {
+            for (int p = 0; p < spky::PART_COUNT; ++p) {
+                if (rootRingReq[p].exchange(false)) rootRing[p] = kRootRingS;
+                else if (rootRing[p] > 0.f)
+                    rootRing[p] -= ctrlDiv.getDivision() * args.sampleTime;
+                inst.set_tuning(p, rootHold[p] || rootRing[p] > 0.f);
+            }
+            pushParams();
+        }
 
         const bool haveIn = inputs[IN_L].isConnected() || inputs[IN_R].isConnected();
         float inl = inputs[IN_L].getVoltage() * 0.2f;   // ±5V -> ±1
@@ -919,6 +934,7 @@ struct Fireflow : Module {
             in.clock_pulse = clockSeen;
             in.reset_pulse = resetSeen;
             in.mod_cleared = modClearedReq.exchange(false);
+            in.mod_cleared_one = modClearedOneReq.exchange(false);
             clockSeen = resetSeen = false;
             spkyled::fill(inst, ledPanel, dt, spkyled::kLedSteps, in, ledDuty);
             for (int i = 0; i < NUM_LIGHTS; ++i)
@@ -934,6 +950,7 @@ struct Fireflow : Module {
             smp[p] = SamplerPartState{};
             inst.sampler_clear(p);
             factoryTried[p] = false;
+            rootHold[p] = false;
         }
         // Rack resets params (including SONG_A/B) to their default
         // BEFORE calling onReset(). Without this re-arm, an
@@ -1743,6 +1760,58 @@ static void appendFireflowMenu(Menu* menu, Fireflow* m) {
 }
 
 // --- widget -------------------------------------------------------------------
+// The hardware's SHIFT + turn (spec 2026-12-23-shift-turn-and-root-tuning): a
+// knob's own modulation cleared, its value left alone. Rack has no SHIFT key, so
+// it sits in the knob's right-click menu, on both halves of a wreathed knob.
+static void clearKnobMod(Fireflow* m, const ffctl::ModTarget& t) {
+    m->params[t.depthId].setValue(ffctl::mod_clear_value(t));
+    m->modClearedOneReq = true;
+}
+
+// SHIFT + TUNE: TUNE onto a root of the deck's key, which then sounds alone.
+static void appendRootMenu(Menu* menu, Fireflow* m, int p, const ffctl::ModTarget& depth) {
+    static const char* const kNotes[12] = {"C", "C#", "D", "D#", "E", "F",
+                                           "F#", "G", "G#", "A", "A#", "B"};
+    const int off = spky::song_offset_for_root(
+        control::root_from_knob(m->params[p ? ROOT_B : ROOT_A].getValue()));
+    menu->addChild(createMenuLabel("Tune to the root"));
+    for (int k = 0; k < spky::root_tune_count(off); ++k) {
+        const int midi = 45 + spky::root_tune_semis(off, k);   // 0 is 110 Hz, A2
+        const float knob = spky::root_tune_knob(off, k);
+        menu->addChild(createMenuItem(
+            string::f("%s%d", kNotes[midi % 12], midi / 12 - 1), "",
+            [m, p, knob, depth]() {
+                m->params[p ? TUNE_B : TUNE_A].setValue(knob);
+                clearKnobMod(m, depth);
+                m->rootRingReq[p] = true;
+            }));
+    }
+    menu->addChild(createBoolMenuItem("Hold the root", "",
+        [m, p]() { return m->rootHold[p].load(); },
+        [m, p](bool on) { m->rootHold[p] = on; }));
+}
+
+static void appendKnobMenus(ModuleWidget* w, Fireflow* m) {
+    if (!m) return;   // the module browser
+    for (ParamWidget* pw : w->getParams()) {
+        auto* k = dynamic_cast<FfKnob*>(pw);
+        if (!k) continue;
+        for (const ffctl::ModTarget& t : ffctl::kModLayer) {
+            if (k->paramId != t.soundId && k->paramId != t.depthId) continue;
+            k->extraMenu = [m, t](Menu* menu) {
+                menu->addChild(new MenuSeparator);
+                menu->addChild(createMenuItem("Clear modulation", "",
+                                              [m, t]() { clearKnobMod(m, t); }));
+                const int p = t.soundId == TUNE_A ? 0 : t.soundId == TUNE_B ? 1 : -1;
+                // SYNTH, WAVE, BODY, FEED: the first four places of ENG.
+                if (p >= 0 && roundedEngineState(m, p ? ENGINE_B : ENGINE_A) < 4)
+                    appendRootMenu(menu, m, p, t);
+            };
+            break;
+        }
+    }
+}
+
 struct FireflowWidget : ModuleWidget {
     FireflowWidget(Fireflow* module) {
         setModule(module);
@@ -1842,6 +1911,7 @@ struct FireflowWidget : ModuleWidget {
             addChild(ring);
         }
 
+        appendKnobMenus(this, module);
         addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
         addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
         addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
@@ -2087,6 +2157,7 @@ struct FireflowHWWidget : ModuleWidget {
                 addChild(led);
             }
         }
+        appendKnobMenus(this, module);
         addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, 0)));
         addChild(createWidget<ScrewSilver>(Vec(box.size.x - 2 * RACK_GRID_WIDTH, 0)));
         addChild(createWidget<ScrewSilver>(Vec(RACK_GRID_WIDTH, RACK_GRID_HEIGHT - RACK_GRID_WIDTH)));
