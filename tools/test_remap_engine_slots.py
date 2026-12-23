@@ -204,9 +204,14 @@ wrong = [(w["name"], w["pair"], [w["rows_x1000"][r] for r in idx]) for w in pair
          if [rm.NEW_ORDER[rm.slot_of(w["rows_x1000"][r], 7)] for r in idx] != w["pair"]]
 check("all 324 swept workloads read as their own pair on the seven-slot pot",
       len(paired) == 324 and not wrong, "%d paired, wrong: %r" % (len(paired), wrong[:3]))
-values = sorted({w["rows_x1000"][r] for w in live["workloads"] for r in idx})
-check("every workload's ENGINE rows sit on a slot's own position, none on ZAP",
+# Entries of tools/add_zap_workloads.py came after the re-mapping; one of their
+# decks is on ZAP by design.
+zap = [w for w in live["workloads"] if "tools/add_zap_workloads.py" in w.get("source", "")]
+values = sorted({w["rows_x1000"][r] for w in live["workloads"] if w not in zap for r in idx})
+check("every re-mapped workload's ENGINE rows sit on a slot's own position, none on ZAP",
       set(values) <= {0, 167, 333, 500, 833, 1000}, repr(values))
+check("every ZAP workload has a deck on ZAP",
+      zap and all(any(w["rows_x1000"][r] == 667 for r in idx) for w in zap), "%d" % len(zap))
 steps = [s["value_x1000"] for g in live["gestures"] for s in g["steps"] if s["row"] in idx]
 check("so does every gesture step on an ENGINE row",
       len(steps) == 533 and set(steps) <= {0, 167, 333, 500, 833, 1000},

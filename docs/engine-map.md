@@ -1700,7 +1700,7 @@ the kind a later gate will walk into again:
 
 ---
 
-## 10. DPTH across the six engines
+## 10. DPTH across the engines
 
 Spec `docs/superpowers/specs/2026-08-19-voice-knobs-dpth-edge-design.md`, plan
 `docs/superpowers/plans/2026-08-19-voice-knobs-dpth-edge.md`. DPTH writes
@@ -1710,7 +1710,7 @@ EDGE — a bipolar trim on each engine's own "second filter" — the same day;
 EDGE was withdrawn 2026-08-20 after a listening pass (`docs/by-ear-decisions.md`),
 and this section no longer describes it.
 
-### LANE_MOTION, read six ways
+### LANE_MOTION, read seven ways
 
 This is a lane fact, not a DPTH fact — DPTH only gave the base a way to move;
 every engine already read this lane before the knob existed.
@@ -1723,6 +1723,7 @@ every engine already read this lane before the knob existed.
 | SAMPLER | scatter: grain position and spawn-interval jitter, but the base arrives HALVED (`sampler_cfg::kMotionBaseScale = 0.5f`) before `_spawn_one` ever sees it — see below | `part.cpp`, `sampler_engine.cpp` |
 | BBD | `_fb_lane`, the feedback amount: `clampf(t[LANE_MOTION], 0.f, 1.f) * 1.2f / bbd_drive_gain(_drive)` | `bbd_engine.cpp:263` |
 | FEED | `_depth_n`, the FM index | `feed_engine.cpp:65` |
+| ZAP | `_rand`, how far each hit is redrawn around its stored sound; no pan, no drift | `ZapEngine::set_targets` |
 
 Line numbers rot (see "How to read a citation" above) — the spec that first
 tabulated this cited `bbd_engine.cpp:213` and `feed_engine.cpp:61`; both had
@@ -1759,6 +1760,37 @@ withdrawal and the measurements that motivated it); nothing in `engine/`
 answers to `set_edge` any more, so there is nothing left to map.
 
 ---
+
+## 11. ZAP: what reaches it (2026-12-22)
+
+Spec `docs/superpowers/specs/2026-12-22-zap-rhythm-engine-design.md` §4-§7.
+
+| Lane or knob | On a ZAP deck |
+|---|---|
+| PITCH lane, unsmoothed phrase value | with the step: which of the twelve slots plays (`zap_slot`) |
+| PITCH lane, quantized | the note, for BLIP only; KICK, SNARE and HAT follow TUNE |
+| SOURCE | CLANG, FM and AM depth |
+| SIZE | modulates the DJ filter around FILT |
+| MOTION | RAND, see §10 |
+| LEVEL | level |
+| LINK | GLTCH; LINK's echo thinning is off |
+| LVL above 0.6 | SQSH; the glue compressor is off |
+| DETUNE | the bank. The law hands it over squared, the engine takes the root |
+
+**The slot is read before SMOOTH.** Taken from the lane's output, 44-45 % of the
+hits pick the wrong slot at SMOOTH 0.3, 0.6 and 0.97: at the fire the slew has
+not arrived. STEP 16, DENS 0.7, 100 phrases, share of the hits:
+
+| RANGE | KICK | SNARE | HAT | BLIP |
+|---|---|---|---|---|
+| 0 | 18.2 % | 11.3 % | 20.5 % | 50.0 % |
+| 0.5 | 18.8 % | 12.9 % | 22.2 % | 46.1 % |
+| 1 | 21.5 % | 20.5 % | 23.5 % | 34.5 % |
+
+**Level.** Through the real `Instrument`, STEP 16, DENS 0.7: peaks 0.16-0.19 in
+all eight banks without SQSH, SYNTH 0.21. At the top of LVL the 95th percentile
+of 10 ms windows is 0.146-0.185, SYNTH 0.172; bank 2 is too short for that
+measure.
 
 ## Control-law tick rate (2026-10-09)
 
@@ -1948,3 +1980,9 @@ before any saving; budget 960 000 cycles per 96-sample block, clicks from
   −34 k p50 on SAMPLER 90 and −14 k on SYNTH 127, and holds BODY/BBD/WAVE.
   The 20 worst workloads now sit at 835 k median p50 and 939 k worst, none at
   945 k, 8 of 20 above 880 k.
+- **ZAP (2026-12-23, [`hardware/zap-measured.md`](hardware/zap-measured.md)).**
+  34-68 k per deck where SYNTH costs 147-174 k, so a ZAP patch is never the
+  worst case (848 k at most, all 18 workloads). GLTCH at full knob costs 5-6 k
+  of it, SQSH about 1 k. A strike costs 17-18 k in its one block, booked under
+  modulation (`am`), not under the engine. The other engines did not move: all
+  326 old workloads render bit-identically before and after the merge.

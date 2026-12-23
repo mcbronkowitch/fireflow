@@ -1,9 +1,9 @@
 # ZAP — clicks-and-blips rhythm engine
 
 **Date:** 2026-12-22
-**Status:** design, waiting for Bastian's review. Not built in the repo. A
-working prototype of the engine ran in a scratch copy of `engine/`; every
-number below that is called "measured" came from it (section 12).
+**Status:** built and released in 2.24.0, measured on Rev A 2026-12-23
+([`zap-measured.md`](../../hardware/zap-measured.md)). Every number below that is
+called "measured" came from the prototype (section 12) unless it says otherwise.
 **Plan:** [`../plans/2026-12-22-zap-rhythm-engine.md`](../plans/2026-12-22-zap-rhythm-engine.md)
 **Supersedes:** [`2026-07-18-zap-percussion-engine-design.md`](2026-07-18-zap-percussion-engine-design.md).
 Section 10 lists what changed against it and why.
