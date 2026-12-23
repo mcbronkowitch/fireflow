@@ -1,8 +1,8 @@
 # SHIFT + turn clears a knob's modulation; SHIFT + TUNE tunes to the root
 
-**Status: built 2026-12-23** on branch `shift-tune` (off `zap-board`). Checked by
-tests and by compiling every firmware image. Not yet tried on the board, not yet
-heard.
+**Status: built 2026-12-23**, merged to `main` the same day. Checked by tests and
+by compiling every firmware image; the play image (`33a6105`) runs on Rev A. The
+gestures themselves are not yet tried on the board, and nothing is heard yet.
 
 Bastian, 2026-12-23: *"ich \[brauche\] eine Möglichkeit \[...\] dass der Grundton
 bei den Synth ausgegeben wird beim aufdrehen von Tone ohne Raster ist es sonst
@@ -74,7 +74,9 @@ is unticked; it is not saved with the patch.
 
 The aid's code runs only while tuning, so it is out of line and compiled for
 size. The panel's own logic (`controls`, `panel_step`, `keys`, `remote_cmd`) is
-now compiled for size too. Its cost per block on the board is not measured.
+now compiled for size too. What that costs per block is not measured on its own.
+The whole callback stays under the budget of 960 000 cycles: `cb_max` 767 942 in
+the first 45 s after boot on Rev A, no key pressed.
 
 SRAM_EXEC left, in bytes: play image 32 440, `reva_play_takes` 1 564,
 `reva_play_takes_stress` 1 312, `reva_sd_duplex` 520, `reva_sd_buffer` 108. The

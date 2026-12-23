@@ -1,6 +1,6 @@
 # ZAP evolves — rhythms that develop on demand, and five more effects
 
-**Status: built 2026-12-23** on branch `zap-board`, with the control as proposed
+**Status: built 2026-12-23**, merged to `main` the same day, with the control as proposed
 and with Ghost, Rise and Ping. Half and Tone were not chosen. How it sounds is
 still to be judged by ear.
 

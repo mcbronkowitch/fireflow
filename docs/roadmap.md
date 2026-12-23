@@ -3613,13 +3613,12 @@ the kick is off: the hard cut does not bother him. On Rev A a ZAP deck costs
 about a third of a SYNTH deck (`docs/hardware/zap-measured.md`). GLTCH was
 reworked into rhythmic figures on 2026-12-23 at his request and kept.
 
-Built the same day on branch `zap-board`, not merged, not heard yet: on a ZAP deck
+Built the same day, merged 2026-12-23, not heard yet: on a ZAP deck
 VARY develops the rhythm, REC is HOLD, SHFT + REC goes back, and GLTCH has three
 more figures, Ghost, Rise and Ping
 (`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`, plan of the same name).
 
-Built on branch `shift-tune` (off `zap-board`) on 2026-12-23, not merged, not
-heard, not yet tried on the board: ROOT's note names are the notes that sound (C
+Built and merged 2026-12-23, flashed on Rev A, not heard yet: ROOT's note names are the notes that sound (C
 used to play an A), SHIFT + a turned knob clears that knob's modulation, and
 SHIFT + TUNE puts a SYNTH, WAVE, BODY or FEED deck on its root and holds it. In
 Rack the same sits in the knobs' right-click menu
