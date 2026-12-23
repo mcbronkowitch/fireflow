@@ -36,12 +36,19 @@ ShiftTurn pot_shift_step(const ControlEntry& e, PotOwner& owner, PotFilter& filt
     }
     r.emitted = pot_filter(filter, raw, span, pot_hysteresis(e.sense), v_out);
     r.turned  = r.emitted && own != Own::Idle;
+    if(r.turned && is_root(e)) knobs[e.param] = knob_from_pot(e.param, *v_out);
     return r;
+}
+
+bool is_root(const ControlEntry& e)
+{
+    return e.param == ffctl::ROOT_A || e.param == ffctl::ROOT_B;
 }
 
 int tune_deck(const ControlEntry& e)
 {
-    return e.param == ffctl::TUNE_A ? 0 : e.param == ffctl::TUNE_B ? 1 : -1;
+    if(e.param == ffctl::TUNE_A || e.param == ffctl::ROOT_A) return 0;
+    return e.param == ffctl::TUNE_B || e.param == ffctl::ROOT_B ? 1 : -1;
 }
 
 void apply_law_events(const control::Events& ev, float* knobs, PotOwner* owners,
