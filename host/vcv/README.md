@@ -167,8 +167,9 @@ and ROOT_B side by side at y = 78, WOBL under the right one at y = 104.5); on
 modulation**: the depth goes to its rest position, the knob stays. TUNE on a
 SYNTH, WAVE, BODY or FEED deck also lists the roots of the deck's key by name. A
 pick sets TUNE there, clears its modulation and sounds the root for two seconds;
-**Hold the root** keeps it sounding while you tune (not saved). On the hardware
-this is SHIFT + turning the knob.
+**Hold the root** keeps it sounding while you turn TUNE or ROOT (not saved). ROOT
+has the twelve notes to pick from in the same way. On the hardware this is SHIFT +
+turning the knob.
 
 ## Engine-dependent captions
 

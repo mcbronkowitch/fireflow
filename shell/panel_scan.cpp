@@ -1033,7 +1033,7 @@ void panel_scan_init(bench::Board& hw)
 
 // SHIFT + turn (spec 2026-12-23-shift-turn-and-root-tuning section 4): the
 // knob's modulation goes, its value stays. On TUNE the value is set too, to a
-// root, and the deck sounds it.
+// root, and the deck sounds it. ROOT follows its pot, and the deck sounds it too.
 __attribute__((cold, noinline)) static void shift_turn(spky::Instrument& inst,
                                                        const ControlEntry& e, int idx,
                                                        uint16_t raw)
@@ -1045,7 +1045,7 @@ __attribute__((cold, noinline)) static void shift_turn(spky::Instrument& inst,
     const int deck = tune_deck(e);
     if(!t.turned || deck < 0 || !inst.can_tune(deck)) return;
     inst.set_tuning(deck, true);
-    g_knobs[e.param] = inst.root_tune_at(deck, v);
+    if(!is_root(e)) g_knobs[e.param] = inst.root_tune_at(deck, v);
 }
 
 void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)

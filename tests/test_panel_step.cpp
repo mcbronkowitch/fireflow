@@ -495,6 +495,7 @@ TEST_CASE("panel step: SHIFT + turn clears that knob's depth and no value") {
             CHECK(v == doctest::Approx(shell::span_normalize(40000, kSpan)));
             for (int i = 0; i < ffctl::NUM_PARAMS; ++i) {
                 CAPTURE(i);
+                if (shell::is_root(e) && i == e.param) continue;   // the case below
                 if (i != depth) { CHECK(k.v[i] == before.v[i]); continue; }
                 Knobs all = before;
                 ffctl::clear_mod_layer(all.v);     // the same rest as SHIFT + MOD
@@ -528,6 +529,37 @@ TEST_CASE("panel step: the value stands after SHIFT until the pot is turned agai
     CHECK(k.v[ffctl::TUNE_A] == 0.4f);
     shell::pot_row_step(e, o, f, 45000 + kT + 1, kSpan, k.v, &v);
     CHECK(k.v[ffctl::TUNE_A] == doctest::Approx(knob_at(ffctl::TUNE_A, 45000 + kT + 1)));
+}
+
+TEST_CASE("panel step: SHIFT + ROOT follows the pot, note by note") {
+    for (int id : {int(ffctl::ROOT_A), int(ffctl::ROOT_B)}) {
+        CAPTURE(id);
+        const shell::ControlEntry& e = reva_row(id);
+        CHECK(shell::is_root(e));
+        CHECK(shell::tune_deck(e) == (id == ffctl::ROOT_B ? 1 : 0));
+        Knobs k;
+        k.v[id] = 9.f;
+        shell::PotOwner o{};
+        shell::PotFilter f{};
+        float v = -1.f;
+        // SHIFT alone moves nothing, wherever the pot stands.
+        shell::pot_shift_step(e, o, f, 20000, kSpan, k.v, &v);
+        CHECK(k.v[id] == 9.f);
+        // Every one of the twelve notes comes up on the way.
+        bool seen[12] = {};
+        for (int raw = 500; raw < 65000; raw += 500) {
+            shell::pot_shift_step(e, o, f, static_cast<uint16_t>(raw), kSpan, k.v, &v);
+            CHECK(k.v[id] == doctest::Approx(knob_at(id, raw)));
+            CHECK(k.v[id] == std::round(k.v[id]));
+            seen[int(k.v[id])] = true;
+        }
+        for (bool s : seen) CHECK(s);
+        // SHIFT up, the pot at rest: the note stays.
+        const float last = k.v[id];
+        shell::pot_row_step(e, o, f, 64500, kSpan, k.v, &v);
+        CHECK(k.v[id] == last);
+    }
+    CHECK_FALSE(shell::is_root(reva_row(ffctl::TUNE_A)));
 }
 
 TEST_CASE("panel step: SHIFT + turn on STAGES leaves ATTACK's depth alone") {

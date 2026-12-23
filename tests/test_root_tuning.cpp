@@ -253,3 +253,26 @@ TEST_CASE("tuning aid: ENG turned under it") {
     CHECK(distinct(st) == 1);
     CHECK(in->part(PART_A).max_voice_env() > 0.05f);
 }
+
+TEST_CASE("tuning aid: ROOT turned under it sounds every new root") {
+    for (float tune : {0.5f, 0.4f, 0.55f}) {
+        CAPTURE(tune);
+        auto in = rig(ENGINE_SYNTH, true, 0);
+        in->set_tune(PART_A, tune);
+        render(*in, 1.f);
+        in->set_tuning(PART_A, true);
+        render(*in, 0.5f);
+        for (int knob = 0; knob < 12; ++knob) {
+            CAPTURE(knob);
+            const int root = control::root_from_knob(static_cast<float>(knob));
+            in->set_root(PART_A, root);
+            render(*in, 0.2f);
+            std::vector<float> st;
+            render(*in, 0.3f, &st);
+            CHECK(distinct(st) == 1);
+            const int semi = static_cast<int>(std::lround(st.back()));
+            CHECK(((semi - root) % 12 + 12) % 12 == 0);
+            CHECK(in->part(PART_A).max_voice_env() > 0.05f);
+        }
+    }
+}

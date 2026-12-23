@@ -3620,7 +3620,8 @@ more figures, Ghost, Rise and Ping
 
 Built and merged 2026-12-23, flashed on Rev A, not heard yet: ROOT's note names are the notes that sound (C
 used to play an A), SHIFT + a turned knob clears that knob's modulation, and
-SHIFT + TUNE puts a SYNTH, WAVE, BODY or FEED deck on its root and holds it. In
+SHIFT + TUNE puts a SYNTH, WAVE, BODY or FEED deck on its root and holds it.
+SHIFT + ROOT turns ROOT and sounds each new root. In
 Rack the same sits in the knobs' right-click menu
 (`docs/superpowers/specs/2026-12-23-shift-turn-and-root-tuning-design.md`).
 
