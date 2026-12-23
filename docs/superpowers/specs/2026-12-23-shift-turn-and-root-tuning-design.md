@@ -54,13 +54,22 @@ API: `Instrument::set_tuning(part, on)`, `can_tune(part)`,
 |---|---|
 | SHIFT + turn a knob | that knob's modulation depth goes to its rest position. The knob's value does not move. The MOD lamp blinks once. |
 | SHIFT + turn TUNE | the same, and TUNE goes to one of the four or five roots, spread evenly over the travel. The deck holds that root until SHIFT is let go. |
+| SHIFT + turn ROOT | ROOT follows its pot, and the deck sounds each new root until SHIFT is let go. |
 
 - The rest position is the one SHIFT + MOD uses: 0, and the init value for TIMB,
   DPTH and FILT.
 - It takes a real turn (`kPotTouch`), so a trembling pot clears nothing.
 - After SHIFT the value stands until the pot is turned again without SHIFT. Then
   the parameter jumps to the pot, as after any change of layer.
-- It works with MOD latched or not. A knob without a depth does nothing.
+- It works with MOD latched or not. A knob without a depth does nothing, except
+  ROOT.
+- With SHIFT + ROOT the running song moves along with the root at once. A plain
+  turn of ROOT moves only the scale grid; the song's offset waits for the next
+  rebuild. The register follows that offset (-5 to +6 semitones), so the held
+  note drops an octave between D# and E.
+  Measured: the right root at all twelve positions, steady, the same turning up
+  and down, at TUNE 0.4, 0.45, 0.5, 0.55 and 0.6667.
+- On a SAMPLER, BBD or ZAP deck SHIFT + ROOT turns ROOT without holding a note.
 
 ## 5. In Rack
 
@@ -68,7 +77,8 @@ Rack has no working SHIFT key. A right-click on a knob with a modulation depth
 has **Clear modulation**. On TUNE of a SYNTH, WAVE, BODY or FEED deck it also has
 the roots by name, for example C2 to C5: a pick sets TUNE, clears its modulation
 and sounds the root for two seconds. **Hold the root** keeps it sounding until it
-is unticked; it is not saved with the patch.
+is unticked; it is not saved with the patch. ROOT on the same decks has the twelve
+notes to pick from, and **Hold the root** as well.
 
 ## 6. Room on the chip
 
@@ -78,6 +88,5 @@ now compiled for size too. What that costs per block is not measured on its own.
 The whole callback stays under the budget of 960 000 cycles: `cb_max` 767 942 in
 the first 45 s after boot on Rev A, no key pressed.
 
-SRAM_EXEC left, in bytes: play image 32 440, `reva_play_takes` 1 564,
-`reva_play_takes_stress` 1 312, `reva_sd_duplex` 520, `reva_sd_buffer` 108. The
-next feature in the scan path has to make room first.
+SRAM_EXEC left, in bytes: play image 32 368, `reva_sd_duplex` 448,
+`reva_sd_buffer` 36. The next feature in the scan path has to make room first.

@@ -553,8 +553,9 @@ deck SHFT + REC clears the take.
 clears that knob's modulation depth and leaves its value alone; the MOD lamp
 blinks once. SHFT + TUNE also puts TUNE on a root of the deck's key, spread over
 the travel in four or five equal parts, and the deck holds that root until SHFT
-is let go (SYNTH, WAVE, BODY, FEED). The value stands until the pot is turned
-again without SHFT.
+is let go (SYNTH, WAVE, BODY, FEED). SHFT + ROOT turns ROOT and the deck sounds
+each new root the same way. The value stands until the pot is turned again
+without SHFT.
 
 **Lamps.** After `control_tick()` the firmware runs the shared LED law
 (`control/led_law.hpp`, through `led_tick()`) and turns its duties into the
