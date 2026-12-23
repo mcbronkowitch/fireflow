@@ -274,6 +274,14 @@ SYMBOL_RULES["reva_play"] = (SYMBOL_RULES["reva_play"][0],
                              SYMBOL_RULES["reva_play"][1] + TAKE_PATH)
 SYMBOL_RULES["reva_sd"] = (SYMBOL_RULES["reva_sd"][0], SYMBOL_RULES["reva_sd"][1] + TAKE_PATH)
 
+# The log gate (log_gate.cpp) stands in front of the USB transmit in every image
+# that has rules and a log: the linker drops it when --wrap is missing, and then
+# a closed port stops the foreground loop, and with it the panel-state save. The
+# default image has no log, so nothing there calls the transmit.
+LOG_GATE = ["__wrap_CDC_Transmit_FS"]
+SYMBOL_RULES = {k: (have if k == "default" else have + LOG_GATE, lack)
+                for k, (have, lack) in SYMBOL_RULES.items()}
+
 TOOLCHAIN_BIN = os.environ.get("DAISY_TOOLCHAIN_BIN",
                                r"C:\Program Files\DaisyToolchain\bin")
 GIT_USR_BIN = r"C:\Program Files\Git\usr\bin"

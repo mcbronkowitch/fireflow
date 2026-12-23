@@ -96,6 +96,22 @@ ENGINE A still on BBD: `boot ex=1,0 eng=5,1 take=1`, `chg=0`
 - The `boot` line went out once, before the host had the port open, and no
   capture held it; `f0be1105` latches it and repeats it beside every `src` line.
 
+- **No save while the USB port was closed, until 2026-12-23.** Bastian's panel
+  state was gone after a reflash, although 31 pots had moved in the hour before.
+  The saved record survives a reflash (`src=flash seq=1` after one), and a save
+  with a terminal open worked (`save seq=1 us=110433 ok=1`). The cause is
+  libDaisy's logger: after two lines went out it waits for each next one without
+  a limit (`Logger::TransmitSync`), so with the port opened once and closed again
+  the foreground loop stands in `PrintLine()`, and the save sits in that loop.
+  Measured by the loop's own count, the `src=` line every ten passes: over four
+  closings of 10 s, 16 s, 17 s and 352 s the passes before and after always added
+  up to one cycle, none ran in between. Audio is not affected. The fix is
+  `shell/log_gate.h`: a line nobody takes for 500 ms is dropped, and later ones
+  at once until the port is read again. On the board (build `1b6ac77`, the play
+  image, record seq 1 kept across the flash) the loop runs through three closings
+  of 9 s, 14 s and 15 s: the count no longer adds up to one cycle. A save made
+  while the port was closed is not seen yet; it needs a hand on a knob.
+
 ## Still owed
 
 - The status-register (WRSR) endurance and whether a same-value WRSR costs a

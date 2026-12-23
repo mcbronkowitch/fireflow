@@ -654,6 +654,7 @@ endif
 
 CPP_SOURCES = \
 	main.cpp \
+	log_gate.cpp \
 	cb_profile.cpp \
 	itcm_load.cpp \
 	wt_bank_d2.cpp \
@@ -784,12 +785,14 @@ include $(SYSTEM_FILES_DIR)/Makefile
 # line would name the target "/mux_plan.o" and silently do nothing.
 $(BUILD_DIR)/mux_plan.o: override OPT := -Os
 
-# The same for the panel's own logic: key debounce, pot ownership, key edges and
-# the remote command parser. Once per block at most, a few pots each. It pays for
+# The same for the panel's own logic: key debounce, pot ownership, key edges, the
+# remote command parser, the saved record and the boot take. Once per block at
+# most, a few pots each. It pays for the log gate (log_gate.h) and for
 # SHIFT + turn (spec 2026-12-23-shift-turn-and-root-tuning) in the SD images,
 # which have the least SRAM_EXEC left.
 $(BUILD_DIR)/controls.o $(BUILD_DIR)/panel_step.o $(BUILD_DIR)/keys.o \
-$(BUILD_DIR)/remote_cmd.o: override OPT := -Os
+$(BUILD_DIR)/remote_cmd.o $(BUILD_DIR)/remote_listen.o \
+$(BUILD_DIR)/persist_record.o $(BUILD_DIR)/boot_take.o: override OPT := -Os
 
 # The second exception: the shared control law (control/control_law.h), which
 # control_tick.cpp alone instantiates. At -O3 it cost the Rev A image 14.3 KB
@@ -937,6 +940,9 @@ endif
 # for its names to win over the main script's *(.text*). The edge makes an
 # edit to the list relink.
 LDFLAGS += -Wl,-T,qspi_cold.ld
+# Every line of the status log goes through log_gate.cpp, which gives it up when
+# no PC reads the port. Without it the foreground loop waits for good.
+LDFLAGS += -Wl,--wrap=CDC_Transmit_FS
 $(BUILD_DIR)/$(TARGET).elf: qspi_cold.ld
 # The ITCM hot set, read after qspi_cold.ld: its load address lies in the
 # QSPI_COLD region that script declares.
