@@ -1768,10 +1768,39 @@ static void clearKnobMod(Fireflow* m, const ffctl::ModTarget& t) {
     m->modClearedOneReq = true;
 }
 
+static const char* const kNotes[12] = {"C", "C#", "D", "D#", "E", "F",
+                                       "F#", "G", "G#", "A", "A#", "B"};
+
+// SYNTH, WAVE, BODY, FEED, the first four places of ENG, have a root to hold.
+static bool rootDeck(Fireflow* m, int p) {
+    return roundedEngineState(m, p ? ENGINE_B : ENGINE_A) < 4;
+}
+
+// The hardware's SHIFT held down: the deck sounds its root while TUNE and ROOT
+// are turned.
+static void appendHoldRoot(Menu* menu, Fireflow* m, int p) {
+    menu->addChild(createBoolMenuItem("Hold the root", "",
+        [m, p]() { return m->rootHold[p].load(); },
+        [m, p](bool on) { m->rootHold[p] = on; }));
+}
+
+// SHIFT + ROOT: a new root, which then sounds alone.
+static void appendRootMenu(Menu* menu, Fireflow* m, int p) {
+    menu->addChild(new MenuSeparator);
+    menu->addChild(createMenuLabel("Set the root and hear it"));
+    const int id = p ? ROOT_B : ROOT_A;
+    for (int k = 0; k < 12; ++k)
+        menu->addChild(createCheckMenuItem(kNotes[k], "",
+            [m, id, k]() { return std::lround(m->params[id].getValue()) == k; },
+            [m, id, p, k]() {
+                m->params[id].setValue(static_cast<float>(k));
+                m->rootRingReq[p] = true;
+            }));
+    appendHoldRoot(menu, m, p);
+}
+
 // SHIFT + TUNE: TUNE onto a root of the deck's key, which then sounds alone.
-static void appendRootMenu(Menu* menu, Fireflow* m, int p, const ffctl::ModTarget& depth) {
-    static const char* const kNotes[12] = {"C", "C#", "D", "D#", "E", "F",
-                                           "F#", "G", "G#", "A", "A#", "B"};
+static void appendTuneMenu(Menu* menu, Fireflow* m, int p, const ffctl::ModTarget& depth) {
     const int off = spky::song_offset_for_root(
         control::root_from_knob(m->params[p ? ROOT_B : ROOT_A].getValue()));
     menu->addChild(createMenuLabel("Tune to the root"));
@@ -1786,9 +1815,7 @@ static void appendRootMenu(Menu* menu, Fireflow* m, int p, const ffctl::ModTarge
                 m->rootRingReq[p] = true;
             }));
     }
-    menu->addChild(createBoolMenuItem("Hold the root", "",
-        [m, p]() { return m->rootHold[p].load(); },
-        [m, p](bool on) { m->rootHold[p] = on; }));
+    appendHoldRoot(menu, m, p);
 }
 
 static void appendKnobMenus(ModuleWidget* w, Fireflow* m) {
@@ -1796,6 +1823,13 @@ static void appendKnobMenus(ModuleWidget* w, Fireflow* m) {
     for (ParamWidget* pw : w->getParams()) {
         auto* k = dynamic_cast<FfKnob*>(pw);
         if (!k) continue;
+        if (k->paramId == ROOT_A || k->paramId == ROOT_B) {
+            const int p = k->paramId == ROOT_B ? 1 : 0;
+            k->extraMenu = [m, p](Menu* menu) {
+                if (rootDeck(m, p)) appendRootMenu(menu, m, p);
+            };
+            continue;
+        }
         for (const ffctl::ModTarget& t : ffctl::kModLayer) {
             if (k->paramId != t.soundId && k->paramId != t.depthId) continue;
             k->extraMenu = [m, t](Menu* menu) {
@@ -1803,9 +1837,7 @@ static void appendKnobMenus(ModuleWidget* w, Fireflow* m) {
                 menu->addChild(createMenuItem("Clear modulation", "",
                                               [m, t]() { clearKnobMod(m, t); }));
                 const int p = t.soundId == TUNE_A ? 0 : t.soundId == TUNE_B ? 1 : -1;
-                // SYNTH, WAVE, BODY, FEED: the first four places of ENG.
-                if (p >= 0 && roundedEngineState(m, p ? ENGINE_B : ENGINE_A) < 4)
-                    appendRootMenu(menu, m, p, t);
+                if (p >= 0 && rootDeck(m, p)) appendTuneMenu(menu, m, p, t);
             };
             break;
         }
