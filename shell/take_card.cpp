@@ -432,6 +432,7 @@ Loaded load_slot(int p, int s, uint32_t b0)
     return fr == FR_OK && take_crc_ok(crc, g_meta) ? Loaded::Ok : Loaded::Bad;
 }
 
+__attribute__((cold))   // once per deck and power-up, see take_card_boot()
 void load_deck(int p)
 {
     LoadLine& L = g_load_line[p];
@@ -769,6 +770,7 @@ bool save_step()
 
 // ---- Foreground ----
 
+__attribute__((cold))   // once per power-up; for size, the take images have no room left
 void take_card_boot(bench::Board& hw)
 {
     (void)hw;

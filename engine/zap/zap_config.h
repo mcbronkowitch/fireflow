@@ -46,10 +46,13 @@ constexpr float kBankHyst   = 0.012f;        // BANK zone hysteresis, knob trave
 
 // --- GLTCH (zap_glitch.h) and SQSH (zap_squash.h). BY EAR, first try. ---
 constexpr float kGlitchChance = 0.7f;        // chance per hit at full knob
+constexpr float kGlitchFresh  = 0.3f;        // chance per pass that the figures are redrawn
+constexpr float kGlitchUnit   = 8192.f;      // samples, longest unit a figure is cut from
 // Knob position from which each kind joins, indexed by ZapGlitch::Kind:
-// Off, Stutter, Skip, Reverse, Octave, Stop, Gate, Buzz.
-constexpr float kGlitchAt[8] = { 0.f, 0.f, 0.15f, 0.30f, 0.45f, 0.60f, 0.72f, 0.86f };
-constexpr size_t kGlitchCells = 65536;       // per deck, floats, power of two (1.37 s)
+// Off, Stutter, Cross, Bounce, Seq, Arp, Reverse, Strum, Stop, Gate, Buzz.
+constexpr float kGlitchAt[11] = { 0.f, 0.f, 0.08f, 0.18f, 0.28f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f };
+constexpr size_t kGlitchCells = 262144;      // per deck, floats, power of two (5.46 s):
+                                             // the last hits of a slow RATE are still in it
 // Made stronger 2026-12-22 at Bastian's request (24 dB, drive 1.5, release
 // 50 ms, gain 1.6 before). The drive does most of it; the lower gain hands back
 // most of the loudness it adds.

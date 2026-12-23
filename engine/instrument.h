@@ -32,7 +32,7 @@ struct FxMem {
     //
     float* bbd[PART_COUNT][2] = {};
     // The ZAP part engine's GLTCH ring, one block of zap_cells floats per deck,
-    // a power of two (zap_cfg::kGlitchCells is what the hosts pass, 256 KB).
+    // a power of two (zap_cfg::kGlitchCells is what the hosts pass, 1 MB).
     // SDRAM on the Seed. nullptr -> GLTCH does nothing on that deck; ZAP
     // itself plays.
     float* zap[PART_COUNT] = {};

@@ -318,7 +318,7 @@ by ear are a different list: [`docs/by-ear-decisions.md`](by-ear-decisions.md).
   another engine's DPTH reading by knob position alone is off by 2×.
 - **A host that forgets `FxMem::zap` gets ZAP without GLTCH, and nothing says
   so.** The glitch ring is host memory (`zap_cfg::kGlitchCells` floats per deck,
-  256 KB). Without it the engine plays dry and the knob does nothing; there is
+  1 MB). Without it the engine plays dry and the knob does nothing; there is
   no assert. A new host sets `fx_mem.zap[p]` and `fx_mem.zap_cells` before
   `init()`.
 - **On a ZAP deck LINK and the top of LVL mean something else.** LINK is GLTCH,

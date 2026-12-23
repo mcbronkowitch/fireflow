@@ -210,8 +210,9 @@ measurements are in the repo root's `docs/by-ear-decisions.md`). The knob
 slot is free space by decision, not re-flowed.
 
 On a **Zap** deck two more knobs change their job (spec 2026-12-22
-zap-rhythm-engine, §7). LINK is `GLTCH`: it cuts the deck itself into repeats
-instead of thinning the echo's. LVL is `SQSH`: it stays the level over its lower
+zap-rhythm-engine, §7). LINK is `GLTCH`: it plays the deck's last hits back as
+small rhythmic figures (rolls, cross-rhythms, runs, cascades) instead of thinning
+the echo's. LVL is `SQSH`: it stays the level over its lower
 three fifths; above that it is a squash compressor on the hits instead of the
 glue compressor after the echo. The tooltip names the half the knob is in.
 

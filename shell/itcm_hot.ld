@@ -49,7 +49,7 @@ SECTIONS
     *(.text._ZN4spky6VoiceTINS_8MorphOscEE7processERfS3_)              /* 1948 */
     *(.text._ZN4spky9BbdEngine7processERfS1_)                          /* 1814 */
     *(.text._ZN4spky10FeedEngine7processERfS1_)                        /* 1670 */
-    *(.text._ZN4spky9ZapEngine7processERfS1_)                          /* 2180, voice, GLTCH and SQSH inlined */
+    *(.text._ZN4spky9ZapEngine7processERfS1_)                          /* 2308, voice, GLTCH and SQSH inlined */
     *(.text._ZN4spky6VoiceTINS_5WtOscEE7processERfS3_)                 /* 2004 */
     *(.text._ZN4spky4Flux7processERfS1_)                               /* 1660 */
     *(.text._ZN4spky7BbdLine7ProcessEf)                                /* 1520 */
@@ -100,7 +100,11 @@ SECTIONS
     *(.text._ZN4spky9ZapEngine9set_chordEPKfi)                         /*  220, from Part::_control_tick */
     *(.text.unlikely._ZN4spky9ZapEngine10_dj_updateEv)                 /*  356 */
     *(.text.unlikely._ZN4spky9ZapEngine7_strikeEf)                     /* 1250 */
-    *(.text.unlikely._ZN4spky9ZapGlitch3hitEi)                         /*  924 */
+    *(.text.unlikely._ZN4spky9ZapGlitch3hitEi)                         /* 2192, draws a figure */
+    *(.text.unlikely._ZN4spky9ZapGlitch5_playEmffff)
+    *(.text.unlikely._ZNK4spky9ZapGlitch9_hit_backEmf)
+    *(.text.unlikely._ZN4spky9ZapGlitch4_addEf)
+    *(.text.unlikely._ZN4spky9ZapGlitch5_loopEmffff)
     *(.text.unlikely._ZN4spky9zap_fenceEiRNS_8ZapSoundE)               /*  828 */
 
     /* The link stamp (itcm_load.cpp): this build's copy, carried to ITCM in
