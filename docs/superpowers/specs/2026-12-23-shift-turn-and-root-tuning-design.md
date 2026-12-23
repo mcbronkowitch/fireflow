@@ -1,7 +1,7 @@
 # SHIFT + turn clears a knob's modulation; SHIFT + TUNE tunes to the root
 
 **Status: built 2026-12-23**, merged to `main` the same day. Checked by tests and
-by compiling every firmware image; the play image (`33a6105`) runs on Rev A. The
+by compiling every firmware image; the play image (`d7c1b45`) runs on Rev A. The
 gestures themselves are not yet tried on the board, and nothing is heard yet.
 
 Bastian, 2026-12-23: *"ich \[brauche\] eine Möglichkeit \[...\] dass der Grundton
