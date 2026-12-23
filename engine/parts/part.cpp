@@ -83,6 +83,7 @@ void Part::init(float sample_rate, uint32_t seed_base,
     _gate_len = static_cast<int>(sample_rate * 0.005f);
     _gate_ctr = 0;
     _inhibit = false;
+    _root_hold = _tuning = _root_clear = false;
     _note_suppressed = false;
     // Excitation bus (spec §6, Task 10): _src_tape/_src_deck/_src_audio are
     // PATCH state, same footing as _active/_base/_tdepth above -- neither
@@ -140,7 +141,6 @@ void Part::init(float sample_rate, uint32_t seed_base,
 // term itself is guaranteed to be the one shared expression; the base it
 // gets added to is not.
 float Part::_mod_term(int slot) const {
-    if (tuning()) return 0.f;                // the tuning aid: every lane rests
     float d = (slot == LANE_PITCH) ? 1.f : _depth;
     if (slot == LANE_SOURCE && _engine_id == ENGINE_SAMPLER)
         d = std::pow(d, sampler_cfg::kSourceModExp);
@@ -240,11 +240,12 @@ void Part::set_engine(EngineId e) {
 // The engine drones while the aid is on, as in FLOW: that is one held note, and
 // set_chord() moves it. Entering goes through the engine fade, so a long DECAY
 // does not ring on over the root; leaving lets the drone decay like any note.
-void Part::set_tuning(bool on) {
+__attribute__((cold)) void Part::set_tuning(bool on) {
     if (on == _root_hold) return;
-    const bool was = tuning();
+    const bool was = _tuning;
     _root_hold = on;
-    if (tuning()) {
+    _tuning = on && can_tune();
+    if (_tuning) {
         _root_clear = true;
         if (!_switching) {
             _pending_engine = _engine_id;
@@ -264,7 +265,7 @@ void Part::set_step(bool on, int steps) {
     _step_seen = true;
     _step_on = on;
     _mod.set_step(on, steps);
-    const bool flow = !on || tuning();
+    const bool flow = !on || _tuning;
     bool skip = _engine->set_flow_redundant(flow);
 #ifdef SPKY_TESTING
     if (_test_always_push_flow) skip = false;
@@ -317,6 +318,21 @@ float Part::max_voice_env() const {
     return m;
 }
 
+// The tuning aid's own half of the control tick, in place of PULL's: the lanes
+// rest at their knobs, and the quantizer's override holds one pitch class, the
+// root. The offset is latched too: TUNE's root positions are the root's only
+// with the offset of the root that is set (pitch/root_tune.h), and nobody hears
+// the jump. Returns the melody's centre, the pitch to quantize.
+__attribute__((cold)) float Part::_tuning_tick() {
+    const int r = ((_quant.root_semis() % 12) + 12) % 12;
+    _song_offset = song_offset_for_root(r);
+    for (int i = 0; i < LANE_COUNT; ++i)
+        if (i != LANE_PITCH) _tg[i] = _base[i];
+    _quant.set_gravity(static_cast<uint16_t>(1u << r), true);
+    return reflect_into(_base[LANE_PITCH] + _tune_norm() + _offset_norm(),
+                        _pitch_floor_norm());
+}
+
 // Everything the engine and FX read at their own control rate: the five lane
 // targets, the quantized pitch, the chord surface, the set_targets push, and
 // the five FX target values. Runs on the SynthEngine::kCtrlInterval-sample
@@ -345,10 +361,7 @@ void Part::_control_tick() {
     // is a property of the song, not of the engine); _offset_norm() decides
     // whether it is applied.
     const uint32_t builds = _mod.pitch_phrase_builds();
-    // The tuning aid latches too: its TUNE positions are the root's only with the
-    // offset of the root that is set (pitch/root_tune.h), and nobody hears the jump.
-    const bool tune = tuning();
-    if (builds != _seen_builds || tune) {
+    if (builds != _seen_builds) {
         _seen_builds = builds;
         _song_offset = song_offset_for_root(_quant.root_semis());
     }
@@ -369,7 +382,7 @@ void Part::_control_tick() {
     for (int i = 0; i < LANE_COUNT; ++i)
         if (i != LANE_PITCH) _tg[i] = target_raw(i);
 
-    const float pitch_raw = pitch_pre_quant();
+    float pitch_raw = pitch_pre_quant();
     // Called unconditionally, even when the sampler discards the result: the
     // quantizer carries a slew counter and a hysteresis note across calls, and
     // skipping it while a part is on the sampler would leave that state frozen
@@ -392,7 +405,9 @@ void Part::_control_tick() {
     // matching portamento instead of a 40 ms jerk. The
     // fire tick itself passes 0 -- a chord change landing on this deck's own
     // fire is a new note, not a bend.
-    {
+    if (_tuning) {
+        pitch_raw = _tuning_tick();
+    } else {
         constexpr float kPullGlideFrac = 0.25f;
         constexpr float kPullGlideMaxS = 1.2f;
         const int32_t len = _note_ticks > _ticks_since_fire ? _note_ticks : _ticks_since_fire;
@@ -401,13 +416,7 @@ void Part::_control_tick() {
         int glide = static_cast<int>(kPullGlideFrac * static_cast<float>(len));
         if (glide > max_calls) glide = max_calls;
         if (_ticks_since_fire == 0) glide = 0;
-        // The tuning aid borrows the override: one pitch class, the root.
-        if (tune) {
-            const int r = ((_quant.root_semis() % 12) + 12) % 12;
-            _quant.set_gravity(static_cast<uint16_t>(1u << r), true);
-        } else {
-            _quant.set_gravity(_grav_mask, _grav_bound, glide);
-        }
+        _quant.set_gravity(_grav_mask, _grav_bound, glide);
     }
     const float pitch_quantized = _quant.process(pitch_raw, _pitch_floor_semis());
 
@@ -560,7 +569,7 @@ void Part::_control_tick() {
     // notes, so it has no harmony to offer the other deck.
     _chord_pc = (_note_deck() && _engine_id != ENGINE_ZAP) ? pc_mask12(chord, nch) : 0;
     nch = _flatten_for_sampler(chord, nch);
-    if (tune) {
+    if (_tuning) {                           // the tuning aid: the root alone
         chord[0] = _tg[LANE_PITCH];
         nch = 1;
     }
@@ -638,6 +647,7 @@ void Part::_engine_swap() {
     const bool changed = _pending_engine != _engine_id;
     _engine_id = _pending_engine;
     if (changed || !_root_clear) ++_engine_epoch;   // the tuning aid is no new engine
+    _tuning = _root_hold && can_tune();
     _engine = _engine_for(_engine_id);
     _engine_wants_in = _engine->consumes_input();   // pairs with _engine
     // On a SAMPLER deck the PITCH lane is a read position, and on a BBD deck in
@@ -674,13 +684,13 @@ void Part::_engine_swap() {
     if (_step_on && changed) _engine->silence();
     // The tuning aid starts here: what still rings goes, and the FLOW edge
     // makes the engine strike the root as its drone.
-    if (_root_clear && tuning()) {
+    if (_root_clear && _tuning) {
         _engine->set_flow(false);
         _engine->silence();
     }
     _root_clear = false;
-    _engine->set_flow(!_step_on || tuning());              // re-sync state
-    _engine->set_hold(_inhibit && !tuning());
+    _engine->set_flow(!_step_on || _tuning);               // re-sync state
+    _engine->set_hold(_inhibit && !_tuning);
     _engine->set_gate(_last_gate);   // the freshly swapped-in engine
     if (_last_master_hz > 0.f) _engine->set_cycle(1.f / _last_master_hz);
     _switching = false;

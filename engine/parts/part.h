@@ -115,7 +115,7 @@ public:
     // their knobs, no chord. No effect on SAMPLER, BBD, ZAP.
     void set_tuning(bool on);
     bool can_tune() const { return _note_deck() && _engine_id != ENGINE_ZAP; }
-    bool tuning() const   { return _root_hold && can_tune(); }
+    bool tuning() const   { return _tuning; }
     // COLOR (spec 2026-07-17 chord-layer): 0 = single note (bit-identical),
     // sweeps to a 4-note diatonic chord. Live on the FLOW surface.
     // The knob is stored, not pushed: process() combines it with the MOTION
@@ -623,6 +623,7 @@ private:
     bool           _step_snap = false;
     bool           _inhibit = false;
     bool           _root_hold = false;   // set_tuning(), as the host asked
+    bool           _tuning = false;      // ... on an engine that can: _root_hold && can_tune()
     bool           _root_clear = false;  // the next swap point silences what still rings
     // NEW's bookkeeping. _seed_base is what init() was handed; _new_ctr counts
     // presses, so the redraw is deterministic AND progressive -- a fresh Part
@@ -682,6 +683,7 @@ private:
     // (what it does, why it is not idempotent, and how it stays
     // phase-aligned with SynthEngine's own control tick).
     void _control_tick();
+    float _tuning_tick();                    // the tuning aid's part of it
 
     // The four cold blocks lifted out of process() above. Each one keeps its
     // GUARD at the call site in process() and its BODY out of line in

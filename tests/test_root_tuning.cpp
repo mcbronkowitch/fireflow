@@ -231,3 +231,25 @@ TEST_CASE("tuning aid: CHOKE and PULL let it through, other engines ignore it") 
         if (e == ENGINE_ZAP) CHECK(distinct(m) > 2);
     }
 }
+
+TEST_CASE("tuning aid: ENG turned under it") {
+    auto in = rig(ENGINE_SYNTH, true, 0);
+    render(*in, 1.f);
+    in->set_tuning(PART_A, true);
+    render(*in, 0.5f);
+    REQUIRE(in->tuning(PART_A));
+    // ZAP has no root to hold: its rhythm plays on with SHIFT still down.
+    in->set_engine(PART_A, ENGINE_ZAP);
+    std::vector<float> m;
+    render(*in, 4.f, &m);
+    CHECK_FALSE(in->tuning(PART_A));
+    CHECK(distinct(m) > 2);
+    // And back on a deck that has one, it holds it again.
+    in->set_engine(PART_A, ENGINE_FEED);
+    render(*in, 0.5f);
+    CHECK(in->tuning(PART_A));
+    std::vector<float> st;
+    render(*in, 3.f, &st);
+    CHECK(distinct(st) == 1);
+    CHECK(in->part(PART_A).max_voice_env() > 0.05f);
+}
