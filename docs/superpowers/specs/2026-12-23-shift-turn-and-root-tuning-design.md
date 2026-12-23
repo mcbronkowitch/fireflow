@@ -38,7 +38,8 @@ nearest to the melody's centre.
   five such positions inside the pitch span, every other key four.
 - A new note starts and what still rings goes, through the engine's own fade.
 - The lanes rest at their knobs, COLOR's chord is one note, CHOKE and PULL are
-  overruled. DRIFT still detunes the deck: by a few cents, and the melody would
+  overruled. DRIFT still detunes the deck (at most 12.5 cents on A, 22.5 on B);
+  the melody would
   be detuned the same way.
 - The sequencer runs on silently. When the aid ends, the melody is where it would
   have been, around the new centre.
