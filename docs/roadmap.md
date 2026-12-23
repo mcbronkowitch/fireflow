@@ -3618,6 +3618,13 @@ VARY develops the rhythm, REC is HOLD, SHFT + REC goes back, and GLTCH has three
 more figures, Ghost, Rise and Ping
 (`docs/superpowers/specs/2026-12-23-zap-evolve-design.md`, plan of the same name).
 
+Built on branch `shift-tune` (off `zap-board`) on 2026-12-23, not merged, not
+heard, not yet tried on the board: ROOT's note names are the notes that sound (C
+used to play an A), SHIFT + a turned knob clears that knob's modulation, and
+SHIFT + TUNE puts a SYNTH, WAVE, BODY or FEED deck on its root and holds it. In
+Rack the same sits in the knobs' right-click menu
+(`docs/superpowers/specs/2026-12-23-shift-turn-and-root-tuning-design.md`).
+
 Spec: `docs/superpowers/specs/2026-12-22-zap-rhythm-engine-design.md`
 Plan: `docs/superpowers/plans/2026-12-22-zap-rhythm-engine.md`
 Superseded: `docs/superpowers/specs/2026-07-18-zap-percussion-engine-design.md`

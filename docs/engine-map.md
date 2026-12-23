@@ -619,6 +619,23 @@ the root while gravity is on, `pitch/quantizer.h:138`), and how often an offset 
 same sign pins part of a song at the span edge (0 or 36 semitones) when TUNE is far
 from centre.
 
+### Measured: where TUNE puts the root (2026-12-23)
+
+Pitch 0 is 110 Hz, an A, and `Quantizer::root_semis()` counts from there: root 0
+is A, root 3 is C. The ROOT knob starts at C and goes through
+`control::root_from_knob()`; until 2026-12-23 the hosts passed it straight on, so
+a knob on C sounded an A.
+
+A note deck's melody moves around semitone 18 + TUNE + song offset. With TUNE at
+noon that centre is the key's fourth. It is a root only when TUNE stands at
+12j - 18 semitones, in every key: knob positions 0, 0.2, 0.4, 0.6667 and 1. Each
+of these zones is 3 to 6 % of the travel wide. `engine/pitch/root_tune.h` holds
+the positions; the tuning aid (`Instrument::set_tuning()`) sounds them.
+
+The aid is a state of the part, not a lane: `_tuning_tick()` replaces PULL's half
+of `_control_tick()`, `_note_suppressed` silences the sequencer's notes, and the
+engine is driven as in FLOW. It works on SYNTH, WAVE, BODY and FEED.
+
 ### Measured: the RATE window, in steps per beat (2026-11-04)
 
 Deck B STEP 8, SYNC on, 120 BPM, PACE x1, 16 s, counting `lane_fired(PITCH)`
