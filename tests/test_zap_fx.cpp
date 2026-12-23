@@ -250,6 +250,27 @@ TEST_CASE("zap G10: Ghost lets the deck through and adds quiet hits off the beat
     }
 }
 
+TEST_CASE("zap G11: Rise runs a whole octave, up or down, in eight even cells") {
+    int up = 0, down = 0;
+    figures(ZapGlitch::Rise, 1.f, [&](Deck& d) {
+        REQUIRE(d.g.cells_for_test() == 8);
+        CHECK(d.g.cell_for_test(0).live);
+        float last = 1.f;
+        const bool climbs = d.g.cell_for_test(1).speed > 1.f;
+        (climbs ? up : down)++;
+        for (int c = 1; c < 8; ++c) {
+            const auto& cell = d.g.cell_for_test(c);
+            CHECK_FALSE(cell.live);
+            CHECK(std::abs(cell.dur - d.g.cell_for_test(0).dur) <= 1);
+            CHECK((cell.speed > last) == climbs);
+            last = cell.speed;
+        }
+        CHECK(last == doctest::Approx(climbs ? 2.f : 0.5f));
+    });
+    CHECK(up > 5);
+    CHECK(down > 5);
+}
+
 TEST_CASE("zap S1: SQSH at 0 is a wire") {
     ZapSquash s; s.init(48000.f);
     for (int i = 0; i < 4800; ++i) { const float x = std::sin(0.05f * i); REQUIRE(s.process(x) == x); }

@@ -25,11 +25,11 @@ public:
     // Stutter: rolls. Cross: the hit answers itself in a cross-rhythm, the deck
     // plays on in between. Ghost: the deck plays on, quiet earlier hits in its
     // gaps. Bounce: repeats that close up or open out. Seq: the
-    // last hits in a new order. Arp: the hit as a run of fifths and octaves.
+    // last hits in a new order. Rise: repeats that climb or fall by an octave. Arp: the hit as a run of fifths and octaves.
     // Strum: the last hits as one quick cascade. Stop: a tape stop. Gate: a roll
     // with holes. Buzz: a roll at audio rate.
-    enum Kind { Off, Stutter, Cross, Ghost, Bounce, Seq, Arp, Reverse, Strum, Stop, Gate, Buzz };
-    static constexpr int kKinds = 12;
+    enum Kind { Off, Stutter, Cross, Ghost, Bounce, Seq, Rise, Arp, Reverse, Strum, Stop, Gate, Buzz };
+    static constexpr int kKinds = 13;
     static constexpr int kCells = 16;
 
     struct Cell {
@@ -131,6 +131,13 @@ public:
                 if (i == 0 || (p & 7u) == 7u) _live(beat);
                 else _play(_hit_back(p & 3u, 8.f * beat), beat, (p & 12u) == 12u ? -1.f : 1.f, 0.9f, 1.f);
             }
+            break;
+        }
+        case Rise: {
+            const float by = _pick(3) ? 1.f / 7.f : -1.f / 7.f;    // octaves per cell
+            _live(beat);
+            for (int i = 1; i < 8; ++i)
+                _play(now, beat, std::pow(2.f, by * static_cast<float>(i)), 1.f, 1.f - 0.05f * static_cast<float>(i));
             break;
         }
         case Arp: {

@@ -49,8 +49,8 @@ constexpr float kGlitchChance = 0.7f;        // chance per hit at full knob
 constexpr float kGlitchFresh  = 0.3f;        // chance per pass that the figures are redrawn
 constexpr float kGlitchUnit   = 8192.f;      // samples, longest unit a figure is cut from
 // Knob position from which each kind joins, indexed by ZapGlitch::Kind:
-// Off, Stutter, Cross, Ghost, Bounce, Seq, Arp, Reverse, Strum, Stop, Gate, Buzz.
-constexpr float kGlitchAt[12] = { 0.f, 0.f, 0.08f, 0.12f, 0.18f, 0.28f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f };
+// Off, Stutter, Cross, Ghost, Bounce, Seq, Rise, Arp, Reverse, Strum, Stop, Gate, Buzz.
+constexpr float kGlitchAt[13] = { 0.f, 0.f, 0.08f, 0.12f, 0.18f, 0.28f, 0.35f, 0.40f, 0.50f, 0.60f, 0.70f, 0.80f, 0.90f };
 constexpr float kGhostGain = 0.4f;           // Ghost's hits beside the deck's own
 constexpr size_t kGlitchCells = 262144;      // per deck, floats, power of two (5.46 s):
                                              // the last hits of a slow RATE are still in it
