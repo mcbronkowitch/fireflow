@@ -107,7 +107,10 @@ ENGINE A still on BBD: `boot ex=1,0 eng=5,1 take=1`, `chg=0`
   closings of 10 s, 16 s, 17 s and 352 s the passes before and after always added
   up to one cycle, none ran in between. Audio is not affected. The fix is
   `shell/log_gate.h`: a line nobody takes for 500 ms is dropped, and later ones
-  at once until the port is read again.
+  at once until the port is read again. On the board (build `1b6ac77`, the play
+  image, record seq 1 kept across the flash) the loop runs through three closings
+  of 9 s, 14 s and 15 s: the count no longer adds up to one cycle. A save made
+  while the port was closed is not seen yet; it needs a hand on a knob.
 
 ## Still owed
 
