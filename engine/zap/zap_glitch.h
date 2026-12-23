@@ -23,12 +23,13 @@ namespace spky {
 class ZapGlitch {
 public:
     // Stutter: rolls. Cross: the hit answers itself in a cross-rhythm, the deck
-    // plays on in between. Bounce: repeats that close up or open out. Seq: the
+    // plays on in between. Ghost: the deck plays on, quiet earlier hits in its
+    // gaps. Bounce: repeats that close up or open out. Seq: the
     // last hits in a new order. Arp: the hit as a run of fifths and octaves.
     // Strum: the last hits as one quick cascade. Stop: a tape stop. Gate: a roll
     // with holes. Buzz: a roll at audio rate.
-    enum Kind { Off, Stutter, Cross, Bounce, Seq, Arp, Reverse, Strum, Stop, Gate, Buzz };
-    static constexpr int kKinds = 11;
+    enum Kind { Off, Stutter, Cross, Ghost, Bounce, Seq, Arp, Reverse, Strum, Stop, Gate, Buzz };
+    static constexpr int kKinds = 12;
     static constexpr int kCells = 16;
 
     struct Cell {
@@ -39,6 +40,7 @@ public:
         float open;             // share of the loop that sounds
         float gain;
         bool  live;             // the deck itself, the ring is not read
+        bool  mix;              // the deck plays on under the cell
     };
 
     // Host memory, a power of two of floats. nullptr -> the stage is a wire.
@@ -101,6 +103,15 @@ public:
             }
             break;
         }
+        case Ghost:
+            _live(0.5f * unit);
+            for (int i = 0; i < 7; ++i) {
+                if (!_pick(3)) { _live(unit); continue; }
+                _play(_hit_back(static_cast<uint32_t>(_pick(4)), 8.f * unit), unit, 1.f, 1.f, zap_cfg::kGhostGain);
+                _cell[_n - 1].mix = true;
+            }
+            _live(0.5f * unit);
+            break;
         case Bounce: {
             const int   n = 5 + _pick(4);
             const float r = _pick(3) ? 0.74f : 1.f / 0.74f;    // closing up, or opening out
@@ -190,6 +201,7 @@ public:
                 const float at = _c.speed < 0.f ? _c.len - f : f;
                 const bool open = at < _c.open * _c.len;
                 if (!open) y = 0.f;
+                if (_c.mix) y += x;
                 if (open != _was_open) { _was_open = open; _seam = true; }
                 _pos += _c.speed;
                 _c.speed *= _c.slew;
@@ -252,7 +264,7 @@ private:
         if (d < 1) return nullptr;
         _t += dur;
         Cell& c = _cell[_n++];
-        c.dur = d; c.len = static_cast<float>(d); c.speed = c.slew = c.open = c.gain = 1.f; c.live = true; c.from = 0u;
+        c.dur = d; c.len = static_cast<float>(d); c.speed = c.slew = c.open = c.gain = 1.f; c.live = true; c.mix = false; c.from = 0u;
         return &c;
     }
     void _live(float dur) { _add(dur); }

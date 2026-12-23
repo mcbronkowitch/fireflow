@@ -188,6 +188,68 @@ TEST_CASE("zap G8: a figure never reads past the write head, at either end of th
     }
 }
 
+// The figures of one kind a deck draws at `amount`, handed over one by one.
+namespace {
+template <class F> int figures(int kind, float amount, F&& look) {
+    Deck d(amount, 0x1234abcdu + static_cast<uint32_t>(kind) * 2654435761u);
+    int seen = 0;
+    for (int s = 0; s < 3000; ++s) {
+        d.g.hit(s % 16);
+        if (d.g.kind() == kind) { ++seen; look(d); }
+        d.g.kill();
+        for (int i = 0; i < 500; ++i) d.g.process(d.tone());
+    }
+    return seen;
+}
+}
+
+TEST_CASE("zap G9: the rolls at the bottom of the knob stay plain rolls") {
+    // Every kind joined above them; a Stutter is still the hit, looped.
+    const int seen = figures(ZapGlitch::Stutter, 1.f, [](Deck& d) {
+        REQUIRE(d.g.cells_for_test() == 2);
+        const auto &a = d.g.cell_for_test(0), &b = d.g.cell_for_test(1);
+        CHECK(a.live); CHECK_FALSE(b.live); CHECK_FALSE(b.mix);
+        CHECK(b.speed == 1.f); CHECK(b.open == 1.f); CHECK(b.gain == 1.f);
+        const float n = static_cast<float>(kStep) / b.len;
+        CHECK((n == 2.f || n == 3.f || n == 4.f || n == 6.f || n == 8.f));
+        CHECK(std::abs(static_cast<float>(a.dur) - b.len) <= 1.f);
+    });
+    CHECK(seen > 20);
+}
+
+TEST_CASE("zap G10: Ghost lets the deck through and adds quiet hits off the beat") {
+    int shadows = 0;
+    const int seen = figures(ZapGlitch::Ghost, 1.f, [&](Deck& d) {
+        int t = 0;
+        for (int c = 0; c < d.g.cells_for_test(); ++c) {
+            const auto& cell = d.g.cell_for_test(c);
+            CHECK((cell.live || (cell.mix && cell.gain == zap_cfg::kGhostGain)));
+            if (!cell.live) { ++shadows; CHECK(std::abs(t % kStep - kStep / 2) <= 1); }
+            t += cell.dur;
+        }
+    });
+    CHECK(seen > 20);
+    CHECK(shadows > 2 * seen);
+    // And it is heard: a new hit under a Ghost arrives whole, with the old
+    // tone beside it at kGhostGain.
+    for (uint32_t k = 0;; ++k) {
+        REQUIRE(k < 500u);
+        Deck d(0.17f, 0x1234abcdu + k * 2654435761u);
+        d.g.hit(0);
+        for (int i = 0; i < kStep; ++i) d.g.process(0.5f);
+        d.g.hit(1);
+        if (d.g.kind() != ZapGlitch::Ghost) continue;
+        float top = 0.f, bottom = 1.f;
+        for (int i = 0; i < 8 * kStep; ++i) {
+            const float y = d.g.process(0.5f);
+            if (i > 500) { top = std::max(top, y); bottom = std::min(bottom, y); }
+        }
+        CHECK(top == doctest::Approx(0.5f + 0.5f * zap_cfg::kGhostGain).epsilon(0.001));
+        CHECK(bottom == doctest::Approx(0.5f).epsilon(0.001));
+        break;
+    }
+}
+
 TEST_CASE("zap S1: SQSH at 0 is a wire") {
     ZapSquash s; s.init(48000.f);
     for (int i = 0; i < 4800; ++i) { const float x = std::sin(0.05f * i); REQUIRE(s.process(x) == x); }
