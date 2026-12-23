@@ -236,6 +236,7 @@ add_executable(spky_tests
     tests/test_persist_record.cpp
     shell/persist_policy.cpp
     tests/test_persist_policy.cpp
+    tests/test_log_gate.cpp
     shell/take_file.cpp
     tests/test_take_file.cpp
     shell/take_policy.cpp

@@ -507,6 +507,14 @@ invisible from reading the scripts, and each cost real time.
 
 ## Daisy Patch Submodule (the board itself, not the generators)
 
+- **libDaisy's logger blocks for good once a PC has read two lines.**
+  `StartLog(false)` only means it does not wait for the first one. Close the port
+  after that and the next `PrintLine()` never returns: the foreground loop stands
+  still, audio plays on, and nothing looks wrong. It cost the panel-state save on
+  every board that had been listened to once (found 2026-12-23,
+  `docs/hardware/persist-measured.md`). `shell/` puts `log_gate.cpp` in front of
+  the USB transmit (`-Wl,--wrap=CDC_Transmit_FS`); `bench/` does not.
+
 - **`bench/` prices a reverb and a math the board no longer ships.** Since
   2026-10-30 `shell/` builds the reverb tank at half rate and the engine with
   `-ffast-math -fno-finite-math-only` (`SHELL_REVERB_HALF=1`,
