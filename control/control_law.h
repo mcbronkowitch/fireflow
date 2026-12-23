@@ -91,6 +91,8 @@ struct Events {
     bool sampler_part[2] = {};  // the running engine is SAMPLER (level): the deck route stays open
                                 // on the hardware (spec 2026-11-07-sampler-records-other-deck-on-the-bar §4.1)
     bool rec_started[2] = {};   // REC began: the buffer no longer matches its source
+    bool rec_release[2] = {};   // the REC latch is to open: ENG moved into or out of ZAP, where the
+                                // same key means HOLD and not RECORD (spec 2026-12-23 zap-evolve)
 };
 
 // The host's seam inside one deck's block: called right after set_engine and
@@ -251,7 +253,7 @@ private:
         D_SHAPE, D_DENSITY, D_RANGE, D_DEPTH, D_TUNE,
         D_ATTACK, D_DECAY, D_RESONANCE, D_FILT, D_COLOR, D_SUB, D_DETUNE,
         D_FLUX_MIX, D_FLUX_RATE, D_LINK, D_LEVEL, D_COMP, D_PAN,
-        D_ZAP_GLITCH, D_ZAP_SQUASH,
+        D_ZAP_GLITCH, D_ZAP_SQUASH, D_ZAP_HOLD,
         D_ENGINE, D_EXCITE, D_SPEED_MODE, D_REVERSE, D_FEEDBACK, D_OVERLAP,
         D_VARIATION, D_SCAN, D_GRIT_MODE, D_GRIT_MIX, D_FORM, D_SONG, D_REV_MIX,
         D_ROOT,
@@ -295,6 +297,7 @@ private:
     template <class T> bool deck(int p, int d, T v) {
         return fresh(G_COUNT + p * D_COUNT + d, bits_of(v));
     }
+    static constexpr int kZapSlot = 4;   // the ENG knob's ZAP position
     void forget_deck(int p) {
         for (int d = 0; d < D_COUNT; ++d) _sentValid[G_COUNT + p * D_COUNT + d] = false;
     }
@@ -367,6 +370,7 @@ private:
         void set_comp(int p, float v)            { if (law.deck(p, D_COMP, v))      to.set_comp(p, v); }
         void set_zap_glitch(int p, float v)      { if (law.deck(p, D_ZAP_GLITCH, v)) to.set_zap_glitch(p, v); }
         void set_zap_squash(int p, float v)      { if (law.deck(p, D_ZAP_SQUASH, v)) to.set_zap_squash(p, v); }
+        void set_zap_hold(int p, bool v)         { if (law.deck(p, D_ZAP_HOLD, v))   to.set_zap_hold(p, v); }
         void set_pan(int p, float v)             { if (law.deck(p, D_PAN, v))       to.set_pan(p, v); }
         void set_root(int p, int v)              { if (law.deck(p, D_ROOT, v))      to.set_root(p, v); }
         void set_engine(int p, spky::EngineId e) { if (law.deck(p, D_ENGINE, int(e))) to.set_engine(p, e); }
@@ -522,6 +526,11 @@ private:
                                   + (opt.deck[p].test_tone ? 1 : 0);
                 const int running = static_cast<int>(inst.engine_id(p));
                 if (asked != _engAsked[p] || running != _engRunning[p]) forget_deck(p);
+                // HOLD on ZAP and RECORD on SAMPLER share the REC latch: carried
+                // from one to the other it would start a take, or freeze a rhythm.
+                const bool wasZap = _engAsked[p] / 2 == kZapSlot;
+                const bool isZap  = asked / 2 == kZapSlot;
+                if (_engAsked[p] >= 0 && wasZap != isZap) ev.rec_release[p] = true;
                 _engAsked[p] = asked;
             }
             inst.set_rate(p, mvp(RATE_A, p));
@@ -581,6 +590,7 @@ private:
             const float linkKnob = mv(p ? LINK_B : LINK_A);
             inst.set_link(p, zapDeck ? 0.f : linkKnob);
             inst.set_zap_glitch(p, zapDeck ? linkKnob : 0.f);
+            inst.set_zap_hold(p, zapDeck && prm(p ? REC_B : REC_A) > 0.5f);
             // STAGES itself is pushed further down, alongside samplerPart's
             // analogous re-point gate -- it needs this tick's dispatched
             // engine_id(p), which set_engine (below) hasn't set yet here.

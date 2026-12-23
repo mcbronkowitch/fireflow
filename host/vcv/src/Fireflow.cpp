@@ -35,6 +35,17 @@
 
 using namespace spkyvcv;
 
+struct RecQuantity : SwitchQuantity {   // REC: RECORD on the Sampler, HOLD on ZAP
+    bool hold() {
+        return module && std::lround(module->params[paramId == REC_B ? ENGINE_B : ENGINE_A].getValue()) == 4;
+    }
+    std::string getLabel() override { return hold() ? "Hold the rhythm" : SwitchQuantity::getLabel(); }
+    std::string getDisplayValueString() override {
+        if (!hold()) return SwitchQuantity::getDisplayValueString();
+        return getValue() > 0.5f ? "Held" : "Developing (VARY)";
+    }
+};
+
 // RATE tooltip: the division name while grid (COUPLE >= split) is on, free
 // Hz otherwise. The free branch is multiplied by PACE (spec 2026-08-12
 // modulation-pace): SuperModulator::set_pace scales _base_hz in both
@@ -444,6 +455,7 @@ struct Fireflow : Module {
     int ledDuty[NUM_LIGHTS] = {0};
     std::atomic<bool> resyncReq { false };  // menu "Resync to bar" -> audio thread
     std::atomic<bool> modClearedReq { false };  // menu "Clear MOD layer" -> the lamp's receipt
+    std::atomic<bool> zapBackReq[2] {{ false }, { false }};  // menu "Back to the held rhythm" -> audio thread
     bool pendingRestore = false;    // dataFromJson ran before onAdd; content reload deferred
 
     Fireflow() {
@@ -593,7 +605,7 @@ struct Fireflow : Module {
                     break;
                 case WK_LATCH:
                     if (c.id == REC_A || c.id == REC_B)
-                        configSwitch(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, "Record",
+                        configSwitch<RecQuantity>(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, "Record",
                                      {"Stopped", "Recording"});
                     else if (c.id == ENGINE_A || c.id == ENGINE_B) {
                         configSwitch(c.id, rangeOf(c.id).lo, rangeOf(c.id).hi, init, "Engine",
@@ -832,6 +844,8 @@ struct Fireflow : Module {
                 params[p ? FLUX_B : FLUX_A].setValue(0.f);
                 smp[p].exciteOtherDeck = true;
             }
+            if (ev.rec_release[p])           // HOLD on ZAP is not RECORD on Sampler
+                params[p ? REC_B : REC_A].setValue(0.f);
             if (ev.rec_started[p]) {         // the buffer no longer matches a source
                 smp[p].path.clear();
                 smp[p].factoryLoaded = false;
@@ -868,6 +882,8 @@ struct Fireflow : Module {
         resetSeen |= lastClockOut.reset_lamp;
         if (resyncReq.exchange(false))
             inst.reset_transport();
+        for (int p = 0; p < spky::PART_COUNT; ++p)
+            if (zapBackReq[p].exchange(false)) inst.zap_back(p);
         // The menu's "REC snaps to bar", on the audio thread. The rings are
         // always there, so the engine never refuses it and this fires once.
         if (recSnap != inst.rec_snap())
@@ -1396,29 +1412,29 @@ static bool isBbdSelected(Fireflow* module, int engineId) {
     return roundedEngineState(module, engineId) == 5;
 }
 
-// One definition of "this deck is running the Sampler", shared by the REC
-// pad's visibility rule (ctlVisible below) and the REC LED's (SamplerOnly
-// below). Duplicating the comparison would let the two drift, and this
+// One definition of "the REC key has a job on this deck" -- RECORD on the
+// Sampler, HOLD on ZAP -- shared by the pad's visibility rule (ctlVisible
+// below) and the REC LED's (RecDeckOnly below). Duplicating the comparison would let the two drift, and this
 // file's guards match on source text, so a second copy of an expression can
 // also silently redirect a mutation test elsewhere.
-static bool samplerDeck(Fireflow* m, int engineId) {
-    return roundedEngineState(m, engineId) == 6;
+static bool recDeck(Fireflow* m, int engineId) {
+    const int e = roundedEngineState(m, engineId);
+    return e == 4 || e == 6;
 }
 
 // A control is visible only where it does something. Two share the upper-left
 // VOICE coordinate -- ATTACK on four engines, STAGES on the BBD -- so only one
-// may ever draw there. REC has a coordinate of its own but no job outside the
-// Sampler: pushParams gates it on the exact Sampler engine id, and its LED is
-// already dark elsewhere, so the pad was the last thing still claiming
-// otherwise.
+// may ever draw there. REC has a coordinate of its own but no job outside ZAP
+// and the Sampler: the control law gates it on the engine, and its LED is dark
+// elsewhere.
 static bool ctlVisible(Fireflow* m, int id) {
     switch (id) {
         case ATTACK_A: return !isBbdSelected(m, ENGINE_A);
         case ATTACK_B: return !isBbdSelected(m, ENGINE_B);
         case STAGES_A: return  isBbdSelected(m, ENGINE_A);
         case STAGES_B: return  isBbdSelected(m, ENGINE_B);
-        case REC_A: return samplerDeck(m, ENGINE_A);
-        case REC_B: return samplerDeck(m, ENGINE_B);
+        case REC_A: return recDeck(m, ENGINE_A);
+        case REC_B: return recDeck(m, ENGINE_B);
         default:       return true;
     }
 }
@@ -1467,18 +1483,18 @@ struct ModDepth : W {
     }
 };
 
-// The LED half of the Sampler-only rule. It takes the deck's ENGINE PARAM id,
+// The LED half of the REC rule. It takes the deck's ENGINE PARAM id,
 // not the light's own id: a LightId is a different enum from a ParamId and the
 // two spaces must never meet (REC_A_L == 2 == DENSITY_A). See the captions
 // note further below (PanelText's `dynamic` flag) for what happened the last
 // time an id crossed enum spaces here.
 template <typename W>
-struct SamplerOnly : W {
+struct RecDeckOnly : W {
     Fireflow* fireflow = nullptr;
     int engineId = ENGINE_A;
 
     void step() override {
-        this->setVisible(samplerDeck(fireflow, engineId));
+        this->setVisible(recDeck(fireflow, engineId));
         W::step();
     }
 };
@@ -1610,6 +1626,13 @@ static void appendFireflowMenu(Menu* menu, Fireflow* m) {
             m->params[t.depthId].setValue(ffctl::mod_clear_value(t));
         m->modClearedReq = true;
     }));
+    // The hardware's SHIFT + REC on a ZAP deck (spec 2026-12-23 zap-evolve).
+    for (int p = 0; p < spky::PART_COUNT; ++p) {
+        if (roundedEngineState(m, p ? ENGINE_B : ENGINE_A) != 4) continue;
+        menu->addChild(createMenuItem(
+            p ? "Back to the held rhythm (deck B)" : "Back to the held rhythm (deck A)", "",
+            [m, p]() { m->zapBackReq[p] = true; }));
+    }
     // REC on the bar (spec 2026-11-07-sampler-records-other-deck-on-the-bar):
     // a REC press in the first beat after a bar line records from the line,
     // one in the last beat waits for the next. Off by default in Rack.
@@ -1797,7 +1820,7 @@ struct FireflowWidget : ModuleWidget {
             const auto& c = kLightCtls[i];
             Vec pos = mm2px(Vec(c.mm.x, c.mm.y));
             if (c.id == REC_A_L || c.id == REC_B_L) {   // record = red, Sampler-only
-                auto* led = createLightCentered<SamplerOnly<FfLight>>(
+                auto* led = createLightCentered<RecDeckOnly<FfLight>>(
                     pos, module, c.id);
                 led->fireflow = module;
                 led->engineId = (c.id == REC_A_L) ? ENGINE_A : ENGINE_B;
@@ -2053,7 +2076,7 @@ struct FireflowHWWidget : ModuleWidget {
             const auto& c = spkyhw::kLightCtls[i];
             Vec pos = mm2px(Vec(c.mm.x, c.mm.y));
             if (c.id == REC_A_L || c.id == REC_B_L) {
-                auto* led = createLightCentered<SamplerOnly<FfLight>>(pos, module, c.id);
+                auto* led = createLightCentered<RecDeckOnly<FfLight>>(pos, module, c.id);
                 led->fireflow = module;
                 led->engineId = (c.id == REC_A_L) ? ENGINE_A : ENGINE_B;
                 led->setAccent(spkyhw::kLightAccent[i]);

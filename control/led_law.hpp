@@ -234,6 +234,9 @@ constexpr float kInputFloor  = 1e-3f;
 constexpr float kFtimeFlash  = 0.05f;   // s
 constexpr float kSwitchPulse = 0.25f;   // s
 constexpr float kJackFlash   = 0.04f;   // s
+// kZapFlash: a ZAP deck's rhythm took a step (spec 2026-12-23 zap-evolve), on
+//   the REC lamp. By-eye candidate too; at most one per pass.
+constexpr float kZapFlash    = 0.08f;   // s
 
 // What the host knows and the law cannot read off the Instrument.
 struct LedInputs {
@@ -269,6 +272,9 @@ struct Panel {
     float clk_remain = 0.f;
     float rst_remain = 0.f;
     float mod_clear_remain = 0.f;   // the clear receipt still to blink
+
+    uint32_t zap_seen[2]   = {0, 0};
+    float    zap_remain[2] = {0.f, 0.f};
 };
 
 // A single-shot flash: lit while `remain` > 0, then it counts down by dt.
@@ -447,6 +453,16 @@ inline void fill(const spky::Instrument& inst, Panel& p, float dt,
     for (int part = 0; part < 2; ++part) {
         float v = 0.f;
         const bool sampler = inst.engine_id(part) == spky::ENGINE_SAMPLER;
+        // On ZAP the key is HOLD: lit while the rhythm is held, else one short
+        // flash whenever it has moved.
+        if (inst.engine_id(part) == spky::ENGINE_ZAP) {
+            const uint32_t moved = inst.zap_changes(part);
+            if (moved != p.zap_seen[part]) p.zap_remain[part] = kZapFlash;
+            p.zap_seen[part] = moved;
+            const bool flash = flash_step(p.zap_remain[part], dt);
+            duty_out[recId[part]] = inst.zap_held(part) || flash ? steps - 1 : 0;
+            continue;
+        }
         // A start or stop held for the next bar line (REC snap) wins over
         // "recording": an even 8 Hz blink at full light, dark in between.
         if (inst.sampler_rec_held(part))

@@ -1072,7 +1072,10 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
     // in the callback. A deck that is loading a take ignores it: the load
     // wins, and the clear can be repeated once it is done.
     for(int p = 0; p < 2; ++p)
+    {
         if(kr.rec_cleared[p] && !inst.sampler_loading(p)) inst.sampler_clear(p);
+        if(kr.zap_back[p]) inst.zap_back(p);
+    }
 #if SHELL_RGRAIN
     // The grain layer: after the scan's step, whose read and next select must
     // stay one block apart (a cost that changes from block to block ahead of

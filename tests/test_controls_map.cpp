@@ -354,6 +354,8 @@ TEST_CASE("controls: an ATTACK pot writes what FireflowHW shows -- STAGES on the
             const bool on_bbd = inst.engine_id(deck ? spky::PART_B : spky::PART_A) == spky::ENGINE_BBD;
             CHECK(on_bbd == (slot == 5));
             CHECK(on_bbd == (slot == shell::kEngineSlotBbd));
+            CHECK((inst.engine_id(deck ? spky::PART_B : spky::PART_A) == spky::ENGINE_ZAP)
+                  == (slot == shell::kEngineSlotZap));
             CHECK(shell::knob_target(*e, k) == (on_bbd ? stages : attack));
             on_bbd_slots += on_bbd;
         }
@@ -645,4 +647,31 @@ TEST_CASE("controls: the coupon has one lamp, MODBTN_L on bit 0") {
         if(shell::kCouponLedBit[i] >= 0) ++placed;
     CHECK(placed == 1);
     CHECK(shell::kCouponLedBit[ffctl::MODBTN_L] == 0);
+}
+
+TEST_CASE("controls: SHFT + REC on a ZAP deck goes back, the take stays") {
+    // Spec 2026-12-23-zap-evolve: the key means HOLD there, so with SHFT it
+    // is the way back, and the latch and the deck's take are left alone.
+    const shell::KeyMap& m = shell::kRevaKeyMap;
+    float k[ffctl::NUM_PARAMS];
+    for(int deck = 0; deck < 2; ++deck)
+        for(int slot = 0; slot <= 6; ++slot)
+            for(const float latch : {0.f, 1.f})
+            {
+                CAPTURE(deck); CAPTURE(slot); CAPTURE(latch);
+                const int rec = deck ? ffctl::REC_B : ffctl::REC_A;
+                init_knobs(k);
+                k[ffctl::ENGINE_A] = k[ffctl::ENGINE_B] = slot == 4 ? 0.f : 4.f;   // the other deck
+                k[deck ? ffctl::ENGINE_B : ffctl::ENGINE_A] = static_cast<float>(slot);
+                k[rec] = latch;
+                const uint8_t key = static_cast<uint8_t>(1u << deck);
+                const shell::KeyResult r =
+                    shell::apply_key_edges(key, static_cast<uint8_t>(key | (1u << 3)), m, k);
+                const bool zap = slot == shell::kEngineSlotZap;
+                CHECK(r.zap_back[deck] == zap);
+                CHECK(r.rec_cleared[deck] == !zap);
+                CHECK(k[rec] == (zap ? latch : 0.f));
+                CHECK_FALSE(r.zap_back[1 - deck]);
+                CHECK_FALSE(r.rec_cleared[1 - deck]);
+            }
 }

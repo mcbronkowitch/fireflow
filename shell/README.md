@@ -544,7 +544,9 @@ layer (`control/mod_clear.hpp`) -- every depth twin to 0, except TIMB/DPTH/FILT,
 which return to their init positions so the super modulators keep running --
 and releases every pot, so the cleared values stand until a pot is moved. VCV
 has the same clear as the context-menu item "Clear MOD layer". The coupon's
-one key is MOD.
+one key is MOD. On a deck whose ENGINE knob says ZAP, REC is HOLD and SHFT +
+REC goes back to the held rhythm; the deck's take is left alone. On every other
+deck SHFT + REC clears the take.
 
 **Lamps.** After `control_tick()` the firmware runs the shared LED law
 (`control/led_law.hpp`, through `led_tick()`) and turns its duties into the

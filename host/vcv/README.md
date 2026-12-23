@@ -163,7 +163,7 @@ and ROOT_B side by side at y = 78, WOBL under the right one at y = 104.5); on
 
 ## Engine-dependent captions
 
-Eleven controls change their caption with the deck's `ENG`. The words live in
+Twelve controls change their caption with the deck's `ENG`. The words live in
 `DYNAMIC_CAPTIONS` in `res/gen_panel.py` and reach both the SVG and Rack from
 there — the C++ holds no caption word at all.
 
@@ -180,6 +180,7 @@ there — the C++ holds no caption word at all.
 | DEPTH | `DPTH` | `SCAT` | `DPTH` | `SWAY` | `RPTS` | `DPTH` | `RAND` |
 | LINK | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `LINK` | `GLTCH` |
 | COMP | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `LVL` | `SQSH` |
+| REC | — | `REC` | — | — | — | — | `HOLD` |
 
 DETUNE joined the table with FEED (spec 2026-08-18). It had been a fixed
 `DTUN` plate, and on a FEED deck a fixed plate would lie: there the knob is
@@ -216,14 +217,31 @@ the echo's. LVL is `SQSH`: it stays the level over its lower
 three fifths; above that it is a squash compressor on the hits instead of the
 glue compressor after the echo. The tooltip names the half the knob is in.
 
+**A Zap deck's rhythm develops** (spec 2026-12-23 zap-evolve). `VARY` keeps its
+caption, but here it moves the rhythm and not the pitches: at the end of a pass
+one hit may move to a neighbouring step, change its sound or become a roll.
+
+- Centre: the rhythm stands still.
+- Right: it develops on and on, faster the further the knob is turned.
+- Left: it wanders away for three passes and is home again on the fourth.
+
+The kick on the one stays, and `DENS` keeps the number of hits. `HOLD` (the REC
+pad) keeps what plays now, `GLTCH`'s figures included, and makes it home. "Back to
+the held rhythm" in the context menu returns there at the end of the running
+pass; on the hardware that is SHFT + REC. The lamp at the pad is lit while the
+rhythm is held and flashes once whenever it has moved. A new phrase or another
+`STEPS` count is a new home. Neither the developed nor the held rhythm is saved
+with the patch.
+
 GRIT itself is bipolar (spec 2026-08-09 hw-control-reduction task 4): there is
 no separate mode pad any more. The knob's sign picks the mode -- left of
 centre is Reduce (bit-crush), right of centre is Drive (saturation) -- and its
 magnitude is the mix. A small dead zone around centre gives "off" a reachable
 resting spot on a real pot.
 
-`REC` is drawn only on a Sampler deck; it has never done anything on the other
-four.
+`REC` is drawn only where it does something: on a Sampler deck it records, on a
+Zap deck it is `HOLD`. Turning ENG into or out of Zap releases the latch, so a
+held rhythm never turns into a recording.
 
 ## Sampler
 

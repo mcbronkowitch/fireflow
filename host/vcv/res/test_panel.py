@@ -884,9 +884,9 @@ def test_both_panels_use_the_house_light():
     cpp = host_source()
     for stock in ("YellowLight", "RedLight", "MediumLight", "SmallLight"):
         check(stock not in cpp, f"a stock {stock} is still built")
-    check(cpp.count("SamplerOnly<FfLight>") == 2,
-          f"REC must be a sampler-only house light on both panels "
-          f"(found {cpp.count('SamplerOnly<FfLight>')} of 2)")
+    check(cpp.count("RecDeckOnly<FfLight>") == 2,
+          f"REC must be a REC-deck-only house light on both panels "
+          f"(found {cpp.count('RecDeckOnly<FfLight>')} of 2)")
 
     src = open(os.path.join(here, "..", "src", "generated_panel.hpp"),
                encoding="utf-8").read()
@@ -2952,7 +2952,7 @@ def test_attack_pitch_guard_rejects_representative_regressions():
 
 
 def rec_visibility_issues(cpp):
-    """REC may not be offered on an engine where pushParams ignores it."""
+    """REC may not be offered on an engine where the control law ignores it."""
     issues = []
     visible = cpp_scope(cpp, "static bool ctlVisible(Fireflow* m, int id)")
     widget = cpp_scope(cpp, "FireflowWidget(Fireflow* module)")
@@ -2960,10 +2960,10 @@ def rec_visibility_issues(cpp):
         issues.append("ctlVisible scope is missing")
     else:
         n = compact_cpp(visible)
-        for arm in ("caseREC_A:returnsamplerDeck(m,ENGINE_A);",
-                    "caseREC_B:returnsamplerDeck(m,ENGINE_B);"):
+        for arm in ("caseREC_A:returnrecDeck(m,ENGINE_A);",
+                    "caseREC_B:returnrecDeck(m,ENGINE_B);"):
             if arm not in n:
-                issues.append(f"ctlVisible has no Sampler arm: {arm}")
+                issues.append(f"ctlVisible has no REC arm: {arm}")
     if widget is None:
         issues.append("widget scope is missing")
     else:
@@ -2986,8 +2986,8 @@ def test_rec_visibility_guard_rejects_representative_regressions():
     here = os.path.dirname(os.path.abspath(__file__))
     cpp = host_source()
     mutations = [
-        ("case REC_B: return samplerDeck(m, ENGINE_B);",
-         "case REC_B: return samplerDeck(m, ENGINE_A);",
+        ("case REC_B: return recDeck(m, ENGINE_B);",
+         "case REC_B: return recDeck(m, ENGINE_A);",
          "part B ENG binding"),
         ("SlotVisible<FfPadLatch>", "FfPadLatch", "slot-visible latch"),
     ]
@@ -2998,19 +2998,19 @@ def test_rec_visibility_guard_rejects_representative_regressions():
 
 
 def rec_light_visibility_issues(cpp):
-    """The REC LED widgets must hide off-Sampler by asking about the deck's
+    """The REC LED widgets must hide where REC has no job by asking about the deck's
     ENGINE param id, never a light id: LightId and ParamId are different
     enums that both start at 0, and REC_A_L (LightId 2) collides numerically
     with DENSITY_A (ParamId 2) -- REC_B_L (3) with SMOOTH_A (3). Passing a
     light id into ctlVisible would silently ask about the wrong control, the
     same shape of bug the caption lookup shipped last week (see
-    dynamic_flag_issues). samplerDeck is the one shared predicate the pad's
-    ctlVisible arm and the LED's SamplerOnly mixin must both call, so the two
-    rules cannot drift apart the way test_sampler_deck_predicate_is_single_
+    dynamic_flag_issues). recDeck is the one shared predicate the pad's
+    ctlVisible arm and the LED's RecDeckOnly mixin must both call, so the two
+    rules cannot drift apart the way test_rec_deck_predicate_is_single_
     source_of_truth pins separately."""
     issues = []
     visible = cpp_scope(cpp, "static bool ctlVisible(Fireflow* m, int id)")
-    mixin = cpp_scope(cpp, "struct SamplerOnly : W")
+    mixin = cpp_scope(cpp, "struct RecDeckOnly : W")
     widget = cpp_scope(cpp, "FireflowWidget(Fireflow* module)")
     if visible is None:
         issues.append("ctlVisible scope is missing")
@@ -3020,27 +3020,27 @@ def rec_light_visibility_issues(cpp):
             if bad in n:
                 issues.append(f"ctlVisible must never be asked about a light id: {bad}")
     if mixin is None:
-        issues.append("SamplerOnly<W> scope is missing")
+        issues.append("RecDeckOnly<W> scope is missing")
     else:
         expected_mixin = compact_cpp("""
-struct SamplerOnly : W {
+struct RecDeckOnly : W {
     Fireflow* fireflow = nullptr;
     int engineId = ENGINE_A;
 
     void step() override {
-        this->setVisible(samplerDeck(fireflow, engineId));
+        this->setVisible(recDeck(fireflow, engineId));
         W::step();
     }
 }""")
         if compact_cpp(mixin) != expected_mixin:
-            issues.append("SamplerOnly<W> must call setVisible from samplerDeck, "
+            issues.append("RecDeckOnly<W> must call setVisible from recDeck, "
                           "parallel to SlotVisible/ctlVisible")
     if widget is None:
         issues.append("widget scope is missing")
     else:
         n = compact_cpp(widget)
-        if "SamplerOnly<FfLight>" not in n:
-            issues.append("REC lights must be built as SamplerOnly<FfLight>")
+        if "RecDeckOnly<FfLight>" not in n:
+            issues.append("REC lights must be built as RecDeckOnly<FfLight>")
         if "led->engineId=(c.id==REC_A_L)?ENGINE_A:ENGINE_B;" not in n:
             issues.append("each deck's REC light must bind its own ENGINE_* id")
     return issues
@@ -3060,7 +3060,7 @@ def test_rec_light_visibility_guard_rejects_representative_regressions():
         ("led->engineId = (c.id == REC_A_L) ? ENGINE_A : ENGINE_B;",
          "led->engineId = (c.id == REC_A_L) ? ENGINE_A : ENGINE_A;",
          "deck-B light bound to the wrong deck's ENGINE"),
-        ("SamplerOnly<FfLight>", "FfLight",
+        ("RecDeckOnly<FfLight>", "FfLight",
          "REC light built with the bare widget type"),
     ]
     for before, after, label in mutations:
@@ -3069,24 +3069,22 @@ def test_rec_light_visibility_guard_rejects_representative_regressions():
               f"REC light visibility guard accepted a {label} regression")
 
 
-def test_sampler_deck_predicate_is_single_source_of_truth():
-    """'This deck is running the Sampler' must be written exactly once --
-    samplerDeck -- so the REC pad's ctlVisible arm and the REC LED's
-    SamplerOnly mixin read the same rule instead of two copies that a later
-    edit can silently desync (the ablation-verdict-discipline lesson: an
-    unmeasured duplicate is how a residue gets mislabeled)."""
-    here = os.path.dirname(os.path.abspath(__file__))
+def test_rec_deck_predicate_is_single_source_of_truth():
+    """'REC has a job on this deck' -- HOLD on ZAP, RECORD on the Sampler --
+    must be written exactly once -- recDeck -- so the REC pad's ctlVisible arm
+    and the REC LED's RecDeckOnly mixin read the same rule instead of two
+    copies that a later edit can silently desync (the ablation-verdict-
+    discipline lesson: an unmeasured duplicate is how a residue gets
+    mislabeled)."""
     cpp = host_source()
-    check(cpp.count("static bool samplerDeck(Fireflow* m, int engineId)") == 1,
-          "samplerDeck must have exactly one definition")
-    # Slot 6 since ZAP took slot 4 (2026-12-22); 5 is the BBD's now.
-    matches = re.findall(r"roundedEngineState\([^)]*\)\s*==\s*6", cpp)
-    check(len(matches) == 1,
-          f"'roundedEngineState(...) == 6' must appear exactly once, found {len(matches)}")
-    scope = cpp_scope(cpp, "static bool samplerDeck(Fireflow* m, int engineId)")
-    if matches and scope is not None:
-        check(matches[0] in scope,
-              "the lone '== 6' Sampler comparison must live inside samplerDeck")
+    head = "static bool recDeck(Fireflow* m, int engineId)"
+    check(cpp.count(head) == 1, "recDeck must have exactly one definition")
+    # ZAP took slot 4 on 2026-12-22, the Sampler sits at 6; 5 is the BBD's.
+    scope = cpp_scope(cpp, head)
+    check(scope is not None and "returne==4||e==6;" in compact_cpp(scope),
+          "recDeck must name exactly ZAP (4) and the Sampler (6)")
+    stray = re.findall(r"roundedEngineState\([^)]*\)\s*==\s*6", cpp)
+    check(not stray, f"a second Sampler comparison outside recDeck: {stray}")
 
 
 def test_shuffle_host_wiring():

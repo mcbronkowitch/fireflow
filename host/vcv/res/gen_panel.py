@@ -307,6 +307,7 @@ DYNAMIC_CAPTIONS = [
     ("DEPTH",    "ENGINE",   ("DPTH", "DPTH",  "SWAY",  "DPTH",  "RAND",  "RPTS",  "SCAT")),
     ("LINK",     "ENGINE",   ("LINK", "LINK",  "LINK",  "LINK",  "GLTCH", "LINK",  "LINK")),
     ("COMP",     "ENGINE",   ("LVL",  "LVL",   "LVL",   "LVL",   "SQSH",  "LVL",   "LVL")),
+    ("REC",      "ENGINE",   ("REC",  "REC",   "REC",   "REC",   "HOLD",  "REC",   "REC")),
 ]
 # The generated header's words[] is this long: one word per ENG slot.
 DYN_WORDS_MAX = 7
@@ -784,7 +785,7 @@ for _base, _kind, _slot, _init in MOD_CENTER_TARGETS:
 # minus the controls that appear on no engine's default state. STAGES_A/B is
 # BBD-only and draws itself at runtime when the BBD is selected; REC_A/B joins
 # it for the same reason (spec 2026-08-03 rec-artifacts) -- REC does nothing
-# off the Sampler, its runtime widget already hides there (SlotVisible), and
+# off ZAP (HOLD) and the Sampler, its runtime widget already hides there (SlotVisible), and
 # the static preview should not paint a pad that has no job in its own view.
 RUNTIME_PANEL_PARAMS = PANEL_PARAMS + APPENDED_PANEL_PARAMS
 STATIC_PANEL_PARAMS = [
@@ -1052,7 +1053,7 @@ LIGHTS = [
 
 # SVG-only view: the static preview omits the two REC LED housings the same
 # way STATIC_PANEL_PARAMS omits the REC pad bed above -- REC has no job off
-# the Sampler, and the runtime SamplerOnly<...> widget already hides there.
+# ZAP and the Sampler, and the runtime RecDeckOnly<...> widget hides there.
 # LIGHTS itself (all four, in this order) is unchanged and still drives
 # kLightCtls in the generated header; only the SVG loop reads STATIC_LIGHTS.
 STATIC_LIGHTS = [c for c in LIGHTS if c.enum not in ("REC_A_L", "REC_B_L")]

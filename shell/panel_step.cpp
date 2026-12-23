@@ -26,6 +26,7 @@ void apply_law_events(const control::Events& ev, float* knobs, PotOwner* owners,
 {
     for(int p = 0; p < 2; ++p)
     {
+        if(ev.rec_release[p]) knobs[p ? ffctl::REC_B : ffctl::REC_A] = 0.0f;
         if(!ev.bbd_edge[p]) continue;
         knobs[p ? ffctl::FLUX_B : ffctl::FLUX_A] = 0.0f;
         if(flux_idx[p] >= 0) pot_release(owners[flux_idx[p]]);

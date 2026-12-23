@@ -1,10 +1,12 @@
 #include <doctest/doctest.h>
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <string>
 #include <vector>
 #include "control/control_law.h"
 #include "control_recorder.h"
+#include "instrument.h"
 #include "vcv/src/sampler_ui.hpp"
 
 using Law = control::ControlLawT<Rec>;
@@ -647,4 +649,67 @@ TEST_CASE("law cv: jacks at 0 send what a law without jacks sends") {
     a.law.on_restore(); b.law.on_restore();
     a.tick(); b.tick();
     CHECK(a.inst.calls == b.inst.calls);
+}
+
+// ---- REC on a ZAP deck: HOLD (spec 2026-12-23 zap-evolve) ----
+
+TEST_CASE("law: REC holds the rhythm on a ZAP deck and nowhere else") {
+    for (int p = 0; p < 2; ++p) {
+        CAPTURE(p);
+        const int rec = p ? REC_B : REC_A, eng = p ? ENGINE_B : ENGINE_A;
+        Rig r;
+        r.k[ENGINE_A] = r.k[ENGINE_B] = 0.f; r.tick();
+        r.k[rec] = 1.f; r.tick();
+        CHECK(r.inst.index("set_zap_hold", p) == -1);          // still off, so not sent
+        r.k[rec] = 0.f; r.k[eng] = 4.f; r.tick(); r.tick();
+        r.k[rec] = 1.f; r.tick();
+        CHECK(r.inst.last("set_zap_hold", p) == 1.f);
+        CHECK(r.inst.index("sampler_record", p) == -1);
+        r.k[rec] = 0.f; r.tick();
+        CHECK(r.inst.last("set_zap_hold", p) == 0.f);
+    }
+}
+
+TEST_CASE("law: moving ENG into or out of ZAP opens the REC latch, nothing else does") {
+    Rig r;
+    r.k[ENGINE_A] = 6.f; r.k[REC_A] = 1.f; r.tick();
+    CHECK_FALSE(r.tick().rec_release[0]);
+    r.k[ENGINE_A] = 5.f; CHECK_FALSE(r.tick().rec_release[0]);
+    r.k[ENGINE_A] = 4.f;
+    { const auto ev = r.tick(); CHECK(ev.rec_release[0]); CHECK_FALSE(ev.rec_release[1]); }
+    CHECK_FALSE(r.tick().rec_release[0]);
+    r.k[ENGINE_A] = 6.f; CHECK(r.tick().rec_release[0]);
+    // A restored patch keeps its latch: a held ZAP deck comes back held.
+    Rig s;
+    s.k[ENGINE_A] = 4.f; s.k[REC_A] = 1.f;
+    float held = 0.f;
+    for (int i = 0; i < 3; ++i) {
+        CHECK_FALSE(s.tick().rec_release[0]);
+        if (s.inst.index("set_zap_hold", 0) >= 0) held = s.inst.last("set_zap_hold", 0);
+    }
+    CHECK(held == 1.f);
+}
+
+TEST_CASE("law: a held ZAP deck turned to SAMPLER does not record") {
+    auto in = std::make_unique<spky::Instrument>();
+    std::vector<spky::SampleBuffer::Frame> buf(48000);
+    spky::FxMem m; m.sampler_buf[0] = buf.data(); m.sampler_frames = buf.size();
+    in->init(48000.f, m);
+    control::ControlLawT<spky::Instrument> law; law.on_restore();
+    float k[NUM_PARAMS]; for (int i = 0; i < NUM_PARAMS; ++i) k[i] = kInitParamDefaults[i];
+    const control::Options opt;
+    auto run = [&](float seconds) {
+        for (int i = 0; i < int(seconds * 500.f); ++i) {
+            if (law.tick(k, opt, *in).rec_release[0]) k[REC_A] = 0.f;      // what both hosts do
+            float l, r; for (int n = 0; n < 96; ++n) in->process(nullptr, nullptr, &l, &r, 1);
+        }
+    };
+    k[ENGINE_A] = 4.f; run(0.5f);
+    k[REC_A] = 1.f; run(0.1f);
+    REQUIRE(in->zap_held(0));
+    k[ENGINE_A] = 6.f; run(0.5f);
+    REQUIRE(in->engine_id(0) == spky::ENGINE_SAMPLER);
+    CHECK_FALSE(in->sampler_is_recording(0));
+    CHECK(in->sampler_empty(0));
+    CHECK_FALSE(in->zap_held(0));
 }
