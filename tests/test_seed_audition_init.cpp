@@ -290,7 +290,8 @@ TEST_CASE("Seed audition pushes ROOT per deck and WOBL from the snapshot")
     inst.set_root(spky::PART_B, 9);
     inst.set_reverb_mod(0.9f);
     audition::apply_init_patch(inst);
-    // The factory patch: C on both decks, WOBL at its old constant.
+    // The factory patch: A on both decks (the engine's 0), WOBL at its old
+    // constant.
     CHECK(inst.part(spky::PART_A).quant().root_semis() == 0);
     CHECK(inst.part(spky::PART_B).quant().root_semis() == 0);
     CHECK(std::fabs(inst.reverb_mod_for_test() - 0.15f) < 1e-6f);
@@ -302,8 +303,8 @@ TEST_CASE("Seed audition pushes ROOT per deck and WOBL from the snapshot")
     snapshot[spkyvcv::ROOT_B] = 9.6f;   // a pot between detents: rounds to 10
     snapshot[spkyvcv::REV_MOD] = 0.6f;
     audition::apply_init_patch(inst, snapshot.data());
-    CHECK(inst.part(spky::PART_A).quant().root_semis() == 7);
-    CHECK(inst.part(spky::PART_B).quant().root_semis() == 10);
+    CHECK(inst.part(spky::PART_A).quant().root_semis() == 10);   // G
+    CHECK(inst.part(spky::PART_B).quant().root_semis() == 1);    // A#
     CHECK(std::fabs(inst.reverb_mod_for_test() - 0.6f) < 1e-6f);
 }
 

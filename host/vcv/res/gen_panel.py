@@ -974,12 +974,14 @@ INIT_DEFAULTS = {
     "PAN_A": 0.000000000,
     "PAN_B": 0.000000000,
     # Not in NewInit.vcvm (they were reserved pots when it was saved); spec
-    # 2026-10-18 root-and-wobl-knobs §2. Both decks boot in C, where the
-    # song offset is 0, so the factory patch plays today's songs; WOBL boots
+    # 2026-10-18 root-and-wobl-knobs §2. Both decks boot in A (9), where the
+    # song offset is 0, so the factory patch plays today's songs. This read 0,
+    # "C", until 2026-12-23: the sound was A all along, the name was wrong
+    # (control/root_law.hpp). WOBL boots
     # at the 0.15 the control law pinned as a constant until this knob came
     # back, so the room does not move either.
-    "ROOT_A": 0.000000000,
-    "ROOT_B": 0.000000000,
+    "ROOT_A": 9.000000000,
+    "ROOT_B": 9.000000000,
     "REV_MOD": 0.150000000,
 }
 

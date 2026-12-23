@@ -713,14 +713,14 @@ struct Fireflow : Module {
         // inside init() from the root the quantizer still holds -- init()
         // does not reset it. So the CURRENT params' root goes in first,
         // rounded exactly as the control law rounds it. On Initialize Rack
-        // has already reset ROOT_A/B to C, so init() latches 0; without this
+        // has already reset ROOT_A/B to A, so init() latches 0; without this
         // push it latched the pre-Initialize root, and since the next tick's
         // set_root() only moves the grid, the factory patch played
         // transposed until its next rebuild (final review, finding 1). An SR
         // change or a patch open latches the patch's own root the same way.
         // Guarded by test_panel.py's test_reinit_pushes_the_root_before_init.
-        inst.set_root(spky::PART_A, (int)std::round(params[ROOT_A].getValue()));
-        inst.set_root(spky::PART_B, (int)std::round(params[ROOT_B].getValue()));
+        inst.set_root(spky::PART_A, control::root_from_knob(params[ROOT_A].getValue()));
+        inst.set_root(spky::PART_B, control::root_from_knob(params[ROOT_B].getValue()));
         inst.init(sr, fxmem);
         inst.set_rec_snap(recSnap);
         // A new rate, a patch open or Initialize is a discontinuity for the

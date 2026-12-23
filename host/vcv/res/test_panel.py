@@ -1279,7 +1279,7 @@ def test_reinit_pushes_the_root_before_init():
         return
     for deck, param in (("PART_A", "ROOT_A"), ("PART_B", "ROOT_B")):
         push = (f"inst.set_root(spky::{deck},"
-                f"(int)std::round(params[{param}].getValue()));")
+                f"control::root_from_knob(params[{param}].getValue()));")
         check(push in body, f"reinit() does not push {param}: want {push}")
         if push in body:
             check(body.index(push) < body.index(init),
@@ -3244,12 +3244,13 @@ def test_sampler_preset_init_snapshot():
         "MODD_PAN_B": 0.0,
         # Not in NewInit.vcvm -- these three were reserved pots when it was
         # saved. Typed here from spec 2026-10-18 root-and-wobl-knobs §2:
-        # both decks boot in C (0), so today's songs are unchanged, and WOBL
+        # both decks boot in A (9, spec 2026-12-23 shift-turn-and-root-
+        # tuning), where the song offset is 0, and WOBL
         # boots at the 0.15 the law pinned as a constant until then. The
         # loop below SKIPS names the generator does not know, so leaving
         # these out would have stayed green -- they are here on purpose.
-        "ROOT_A": 0.0,
-        "ROOT_B": 0.0,
+        "ROOT_A": 9.0,
+        "ROOT_B": 9.0,
         "REV_MOD": 0.15,
     }
     for name, want in approved.items():
