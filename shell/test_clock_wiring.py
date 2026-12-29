@@ -179,8 +179,8 @@ def function_body(text, signature):
 TICK_ORDER = [
     "gate_latch_take()",
     "g_clock.step(",
-    "inst.clock_pulse_counted()",
-    "inst.clock_pulse()",
+    "inst.clock_pulse_counted(",
+    "inst.clock_pulse(",
     "inst.restart(",
     "control_tick(g_knobs, inst,",
     "apply_clock_events(",
@@ -202,8 +202,8 @@ def pulse_counts(scan_text):
     body = "".join(strip_comment(l) for l in
                    function_body(scan_text, "void panel_scan_tick(").splitlines())
     return bool(re.search(r"if\s*\(\s*clk\.pulse\s*\)\s*clk\.counted\s*\?\s*"
-                          r"inst\.clock_pulse_counted\(\)\s*:\s*"
-                          r"inst\.clock_pulse\(\)\s*;", body))
+                          r"inst\.clock_pulse_counted\(clk\.pulse_age\)\s*:\s*"
+                          r"inst\.clock_pulse\(clk\.pulse_age\)\s*;", body))
 
 
 def step_uses_block_size(scan_text):
@@ -211,6 +211,15 @@ def step_uses_block_size(scan_text):
     m = re.search(r"g_clock\.step\(([^,]*),", body)
     return bool(m) and not re.search(r"\b96\b", m.group(1)) and \
         "AudioBlockSize()" in body
+
+
+def step_gets_edge_age(scan_text):
+    """The timer capture reaches the law: without it every edge is stamped with
+    its block again, 0..2 ms late, and nothing else would show it."""
+    body = "\n".join(strip_comment(l) for l in
+                     function_body(scan_text, "void panel_scan_tick(").splitlines())
+    m = re.search(r"g_clock\.step\(.*?;", body, re.S)
+    return bool(m) and "edge_age_samples(gates.clock_ticks" in m.group(0)
 
 
 # --- clock logic only in the law ------------------------------------------
@@ -296,6 +305,8 @@ def run_checks(scan, main, make, tick, sources):
         step_uses_block_size(scan)
     results["the law's counted flag picks clock_pulse_counted()"] = \
         pulse_counts(scan)
+    results["the law gets the captured age of the CLOCK edge"] = \
+        step_gets_edge_age(scan)
     results["the shared law is the only clock logic in shell/"] = \
         clock_calls_only_in_tick(sources)
     results["the clock law is compiled only under !SHELL_COUPON_PROBE"] = \
@@ -362,8 +373,11 @@ sabotage("a second clock_pulse() caller",
          sources=dict(SOURCES, **{"keys.cpp": SOURCES.get("keys.cpp", "") + "\nvoid x(){ inst.clock_pulse(); }\n"}))
 sabotage("the counted flag ignored",
          "the law's counted flag picks clock_pulse_counted()",
-         scan=SCAN.replace("clk.counted ? inst.clock_pulse_counted() : inst.clock_pulse()",
+         scan=SCAN.replace("clk.counted ? inst.clock_pulse_counted(clk.pulse_age) : inst.clock_pulse(clk.pulse_age)",
                            "inst.clock_pulse()", 1))
+sabotage("the edge's age dropped",
+         "the law gets the captured age of the CLOCK edge",
+         scan=SCAN.replace("edge_age_samples(gates.clock_ticks", "edge_age_samples(-1", 1))
 sabotage("a second clock_pulse_counted() caller",
          "the shared law is the only clock logic in shell/",
          sources=dict(SOURCES, **{"keys.cpp": SOURCES.get("keys.cpp", "") + "\nvoid x(){ inst.clock_pulse_counted(); }\n"}))

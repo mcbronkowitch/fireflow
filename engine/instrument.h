@@ -675,11 +675,13 @@ public:
     // zone exists so 12 o'clock on a real pot is reliably off.
     void set_pull(float p) { _pull = clampf(p, -1.f, 1.f); }
     static constexpr float kPullDead = 0.03f;
-    void clock_pulse()     { _center.clock_pulse(_pace); _bar_after_pulse(); }
+    // `age` (control::ClockOut::pulse_age): the clock edge came that many
+    // samples ago; the beat snaps there and stands where it has run to since.
+    void clock_pulse(uint32_t age = 0) { _pulse(age, false); }
     // The pulse control::ClockOut marks counted: the clock starting after a
     // RESET at its first edge lands one pace step after that restart instead
     // of rounding (Transport::clock_pulse_counted, spec 2026-10-19 §10).
-    void clock_pulse_counted() { _center.clock_pulse_counted(_pace); _bar_after_pulse(); }
+    void clock_pulse_counted(uint32_t age = 0) { _pulse(age, true); }
     // RST = bar resync: zero the downbeat, drop the grid offsets a live STEPS
     // turn left behind, and restart the loops at phase 0 — everything lands on
     // the fresh bar start together (no servo drag).
@@ -883,8 +885,9 @@ private:
     int64_t _bar_index() const {
         return static_cast<int64_t>(std::floor(_center.transport().beats() / double(kBarBeats)));
     }
-    // After a clock edge: a forward snap across a line logs it here.
-    void _bar_after_pulse() { const int64_t k = _bar_index(); if (k > _bar_max) _bar_log(_frame, k); }
+    // Both pulse doors, out of line: inlined twice into the firmware's block
+    // tick they cost SRAM the SD images do not have.
+    void _pulse(uint32_t age, bool counted);
     // After RST / RESET: the jump's frame is a line, whatever the count was.
     void _bar_after_reset(uint64_t frame) { _bar_log(frame, _bar_index()); }
     void _bar_tick(double b0, double b1);

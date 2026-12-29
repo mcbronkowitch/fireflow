@@ -394,6 +394,24 @@ only the Rev A play image prints SHELL_PLAY_V rows)
 endif
 endif
 
+# 1 adds the external-clock readout to the Rev A play image: SHELL_CLK lines,
+# one per block that saw a CLOCK or RESET edge (block, DWT stamp, the law's
+# tempo, the transport's correction), and SHELL_CLKE lines, the CLOCK pin's
+# own edges between two DWT stamps. Judged by read_clock.py. A measuring aid;
+# the shipping image keeps 0.
+SHELL_CLOCK_PROBE ?= 0
+
+ifneq ($(filter $(SHELL_CLOCK_PROBE),0 1),$(SHELL_CLOCK_PROBE))
+$(error SHELL_CLOCK_PROBE must be 0 or 1)
+endif
+
+ifeq ($(SHELL_CLOCK_PROBE),1)
+ifneq ($(SHELL_PANEL_SCAN)$(SHELL_COUPON_PROBE),10)
+$(error SHELL_CLOCK_PROBE=1 needs SHELL_PANEL_SCAN=1 without SHELL_COUPON_PROBE: \
+only the Rev A play image reads the CLOCK jack)
+endif
+endif
+
 # Panel-state persistence (spec 2026-10-28-panel-state-persistence-design.md):
 # the Rev A play image boots the pot positions plus the hidden state of its
 # last save, and saves rarely to the top two QSPI sectors. Default ON, and
@@ -785,6 +803,10 @@ include $(SYSTEM_FILES_DIR)/Makefile
 # line would name the target "/mux_plan.o" and silently do nothing.
 $(BUILD_DIR)/mux_plan.o: override OPT := -Os
 
+# And the CLOCK / RESET edge read, once per block: a handful of register reads
+# and one short loop (edge_age.h). The SD images have no room for it unrolled.
+$(BUILD_DIR)/gate_latch.o: override OPT := -Os
+
 # The same for the panel's own logic: key debounce, pot ownership, key edges, the
 # remote command parser, the saved record and the boot take. Once per block at
 # most, a few pots each. It pays for the log gate (log_gate.h) and for
@@ -995,6 +1017,7 @@ SWITCH_HEADERS := \
   $(shell python write_shell_panel_scan.py $(BUILD_DIR)/shell_panel_scan.h $(SHELL_PANEL_SCAN) $(SWITCH_OBJECTS)) \
   $(shell python write_shell_keys_nc.py $(BUILD_DIR)/shell_keys_nc.h $(SHELL_KEYS_NC) $(BUILD_DIR)/panel_scan.o) \
   $(shell python write_shell_raw_spread.py $(BUILD_DIR)/shell_raw_spread.h $(SHELL_RAW_SPREAD) $(BUILD_DIR)/panel_scan.o) \
+  $(shell python write_shell_clock_probe.py $(BUILD_DIR)/shell_clock_probe.h $(SHELL_CLOCK_PROBE) $(BUILD_DIR)/panel_scan.o) \
   $(shell python write_shell_persist.py $(BUILD_DIR)/shell_persist.h $(SHELL_PERSIST) $(BUILD_DIR)/panel_scan.o $(BUILD_DIR)/control_tick.o $(BUILD_DIR)/persist_flash.o) \
   $(shell python write_shell_persist_stress.py $(BUILD_DIR)/shell_persist_stress.h $(SHELL_PERSIST_STRESS) $(BUILD_DIR)/panel_scan.o $(BUILD_DIR)/control_tick.o $(BUILD_DIR)/persist_flash.o) \
   $(shell python write_shell_itcm.py $(BUILD_DIR)/shell_itcm.h $(SHELL_ITCM) $(SWITCH_OBJECTS)) \

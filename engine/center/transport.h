@@ -33,11 +33,15 @@ public:
     // that fires on EVERY pulse, up to half a real beat, into the hard grid
     // servo (kLockCap 0.35). At pace == 1 the whole expression is bit-identical
     // to the round(_beats) it replaced.
-    void clock_pulse(float pace) {
+    // `ago`: the edge came that many control ticks before now. The snap happens
+    // there, and the beat stands where it has run to since; without it the
+    // beat sat late by the time from the edge to the block that saw it.
+    void clock_pulse(float pace, double ago = 0.0) {
         if (!(pace > 0.f) || !std::isfinite(pace)) return;
-        _beats  = _anchor + double(pace)
-                          * std::round((_beats - _anchor) / double(pace));
-        _anchor = _beats;
+        const double run = _beats_in(ago);
+        _anchor = _anchor + double(pace)
+                          * std::round((_beats - run - _anchor) / double(pace));
+        _beats  = _anchor + run;
         _fresh  = false;
     }
     // The pulse that starts a clock whose first edge came with a restart
@@ -47,11 +51,11 @@ public:
     // or from ~1.5x of the source a whole beat off. Counted only if a reset
     // came since the last pulse -- with no STEP deck the restart leaves the
     // transport alone, and a stale anchor is no 1 -- otherwise rounded.
-    void clock_pulse_counted(float pace) {
-        if (!_fresh) { clock_pulse(pace); return; }
+    void clock_pulse_counted(float pace, double ago = 0.0) {
+        if (!_fresh) { clock_pulse(pace, ago); return; }
         if (!(pace > 0.f) || !std::isfinite(pace)) return;
-        _beats  = _anchor + double(pace);
-        _anchor = _beats;
+        _anchor = _anchor + double(pace);
+        _beats  = _anchor + _beats_in(ago);
         _fresh  = false;
     }
     // PACE moved: re-anchor so the grid follows the knob instead of lagging it.
@@ -59,14 +63,15 @@ public:
     void reset()       { _beats = 0.0; _anchor = 0.0; _fresh = true; }
     // A fractional number of control ticks at the current tempo: a back-dated
     // restart puts the bar where it would stand that long after its 1.
-    void advance(double ticks) {
-        _beats += ticks * static_cast<double>(_bpm) / (60.0 * static_cast<double>(_cr));
-    }
+    void advance(double ticks) { _beats += _beats_in(ticks); }
 
     double beats() const     { return _beats; }
     float beat_phase() const { return static_cast<float>(_beats - std::floor(_beats)); }
 
 private:
+    double _beats_in(double ticks) const {
+        return ticks * static_cast<double>(_bpm) / (60.0 * static_cast<double>(_cr));
+    }
     double _beats = 0.0;
     double _anchor = 0.0;
     bool   _fresh = false;   // reset() since the last pulse

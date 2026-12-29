@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // CLOCK (Gate In 1, B10 = PG13) and RESET (Gate In 2, B9 = PG14) edges,
 // latched by the EXTI edge detector and read once per audio block, with no
 // interrupt (spec docs/superpowers/specs/2026-10-19-clock-and-reset-jacks-design.md
@@ -22,12 +24,19 @@
 // tempos and restart songs. shell/Makefile builds this file into that image
 // alone, and shell/test_clock_wiring.py guards every call site.
 
+// When the CLOCK edge came: PG13 is also HRTIM_EEV10 (AF2, ST's pin data), so
+// the same falling edge captures two HRTIM counters in hardware, and
+// edge_age.h turns them into the time since the edge. Again no interrupt, and
+// nothing the audio callback's length can delay. RESET has no such pin function
+// (PG14) and stays stamped with its block.
+
 namespace shell {
 
 struct GateEdges
 {
     bool clock;   // at least one CLOCK edge since the last take
     bool reset;   // at least one RESET edge since the last take
+    int32_t clock_ticks;   // since the newest CLOCK edge, at kEdgeTickHz; -1 = unknown
 };
 
 // Once at boot, after the board is up (DaisyPatchSM::Init() has made B9/B10

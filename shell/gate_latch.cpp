@@ -10,6 +10,8 @@
 #include "daisy_patch_sm.h"
 #include "stm32h7xx_hal.h"
 
+#include "edge_age.h"
+
 namespace shell {
 
 namespace {
@@ -27,6 +29,44 @@ static_assert(DaisyPatchSM::B9.port == daisy::PORTG && DaisyPatchSM::B9.pin == 1
 constexpr uint32_t kClockLine = 1u << DaisyPatchSM::B10.pin;
 constexpr uint32_t kResetLine = 1u << DaisyPatchSM::B9.pin;
 constexpr uint32_t kLines     = kClockLine | kResetLine;
+
+// The edge timer: HRTIM timers A and B, free-running at 240 MHz / 4 (APB2's
+// timer clock; CKPSC 7 is the slowest prescaler), each captured by external
+// event 10. Nothing else in the firmware or in libDaisy uses the HRTIM, and no
+// output pin is enabled.
+void edge_timer_init()
+{
+    __HAL_RCC_HRTIM1_CLK_ENABLE();
+    HRTIM1->sCommonRegs.EECR2 = HRTIM_EECR2_EE10SNS_1;      // the pin, falling edge
+    for(int t = 0; t < 2; ++t)
+    {
+        HRTIM_Timerx_TypeDef& tim = HRTIM1->sTimerxRegs[t];
+        tim.TIMxCR  = HRTIM_TIMCR_CONT | HRTIM_TIMCR_CK_PSC;
+        tim.PERxR   = t == 0 ? kEdgePeriodA : kEdgePeriodB;
+        tim.CPT1xCR = HRTIM_CPT1CR_EXEV10CPT;
+    }
+    HRTIM1->sMasterRegs.MCR |= HRTIM_MCR_TACEN | HRTIM_MCR_TBCEN;
+
+    // PG13 to AF2. The input path stays on in that mode, so EXTI line 13 and
+    // the pin's level read as before.
+    GPIOG->AFR[1] = (GPIOG->AFR[1] & ~GPIO_AFRH_AFSEL13)
+                    | (uint32_t(GPIO_AF2_HRTIM1) << GPIO_AFRH_AFSEL13_Pos);
+    GPIOG->MODER = (GPIOG->MODER & ~GPIO_MODER_MODE13) | GPIO_MODER_MODE13_1;
+}
+
+int32_t edge_timer_age()
+{
+    HRTIM_Timerx_TypeDef& a = HRTIM1->sTimerxRegs[0];
+    HRTIM_Timerx_TypeDef& b = HRTIM1->sTimerxRegs[1];
+    // Once more if an edge landed between the reads.
+    for(int i = 0; i < 2; ++i)
+    {
+        const uint32_t cap_a = a.CPT1xR, cap_b = b.CPT1xR;
+        const uint32_t now_a = a.CNTxR, now_b = b.CNTxR;
+        if(a.CPT1xR == cap_a) return edge_age_ticks(cap_a, now_a, cap_b, now_b);
+    }
+    return -1;
+}
 
 } // namespace
 
@@ -67,6 +107,8 @@ void gate_latch_init()
     EXTI->EMR1 &= ~kLines;
     EXTI->IMR1 |= kLines;
 
+    edge_timer_init();
+
     // CPUPR1 is write-1-to-clear.
     EXTI->PR1 = kLines;
 }
@@ -82,7 +124,8 @@ GateEdges gate_latch_take()
     // and the write stays pending for the next block.
     const uint32_t pr = EXTI->PR1 & kLines;
     if(pr != 0u) EXTI->PR1 = pr;
-    return GateEdges{(pr & kClockLine) != 0u, (pr & kResetLine) != 0u};
+    const bool clock = (pr & kClockLine) != 0u;
+    return GateEdges{clock, (pr & kResetLine) != 0u, clock ? edge_timer_age() : -1};
 }
 
 } // namespace shell

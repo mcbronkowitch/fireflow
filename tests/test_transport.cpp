@@ -137,3 +137,20 @@ TEST_CASE("transport: an external clock survives a paced transport") {
     t.clock_pulse(1.32f);
     CHECK(t.beats() - before == doctest::Approx(1.32).epsilon(0.02));
 }
+
+TEST_CASE("transport: a pulse that came earlier snaps there") {
+    Transport t;
+    t.init(500.f);
+    t.set_bpm(120.f);                         // 0.004 beats per tick
+    for (int i = 0; i < 260; ++i) t.tick();   // 1.04 beats
+    t.clock_pulse(1.f, 0.5);                  // the edge was half a tick ago
+    CHECK(std::fabs(t.beats() - 1.002) < 1e-9);
+    // The grid is anchored at the edge, not at the call: 0.503 beats after the
+    // call is 0.505 after the edge and rounds up.
+    t.advance(0.4995 / 0.004);
+    t.clock_pulse(1.f, 0.0);
+    CHECK(std::fabs(t.beats() - 2.0) < 1e-9);
+    t.reset();
+    t.clock_pulse_counted(0.25f, 0.5);
+    CHECK(std::fabs(t.beats() - 0.252) < 1e-9);
+}
