@@ -146,7 +146,7 @@ own row"); `--file capture.txt --stops` judges 5.2, `--file capture.txt
 | 6.3 | Ownership, the coupon's checks 1-4 on the full panel: boot plays the init patch wherever the pots stand; a nudge below the threshold changes nothing; a real turn jumps, then follows; MOD latch/unlatch releases its pots without a jump | all four. Bastian: "ich teste das später am großen Board nochmal ausführlich" | P6b-2 spec; `p6b2-led-and-touch-measured.md` | |
 | 6.4 | `kDepthDead` = 0.04 by hand on a real 9 mm pot: noon reads reliably as off | Bastian. The alternative is 0.03 (re-run `gen_panel.py`; init pre-images 0.712 / 0.568 → 0.709 / 0.5635) | `docs/by-ear-decisions.md` | |
 | 6.5 | `kPullDead` = 0.03 on a real pot | Bastian | `docs/by-ear-decisions.md` | |
-| 6.6 | ROOT: 12 zones C..B, with the end zones half as wide | each zone reachable | root/WOBL spec | |
+| 6.6 | ROOT: 12 zones E..D#, with the end zones half as wide | each zone reachable | root/WOBL spec | |
 | 6.7 | Ergonomics of the four keys: reach, accidental presses (grip-test item 5, moved here) | Bastian | `grip-test.md` | |
 
 ## 7. Lamps, audio I/O and noise

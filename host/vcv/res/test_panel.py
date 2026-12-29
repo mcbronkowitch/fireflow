@@ -1235,7 +1235,7 @@ def test_root_tooltip_names_the_note():
     """ROOT is a 12-detent KNOBI (spec 2026-10-18 root-and-wobl-knobs §6).
     configControls() gives an unknown KNOBI the generic "Steps" label, so
     ROOT needs its own branch: a configSwitch named "Root" over the twelve
-    note names, C at the left stop, B at the right, sharps, English -- and
+    note names, E at the left stop, D# at the right, sharps, English -- and
     the snapshot default, like every other control."""
     cpp = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "..", "src", "Fireflow.cpp"), encoding="utf-8").read()
@@ -1245,7 +1245,7 @@ def test_root_tooltip_names_the_note():
     if cpp.count(head) != 1:
         return
     branch = compact_cpp(cpp.split(head, 1)[1].split(";", 1)[0])
-    notes = '{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}'
+    notes = '{"E","F","F#","G","G#","A","A#","B","C","C#","D","D#"}'
     check(branch.startswith(")configSwitch(c.id,"),
           "the ROOT branch is not a configSwitch")
     check(',init,"Root",' + notes in branch,
@@ -3244,13 +3244,12 @@ def test_sampler_preset_init_snapshot():
         "MODD_PAN_B": 0.0,
         # Not in NewInit.vcvm -- these three were reserved pots when it was
         # saved. Typed here from spec 2026-10-18 root-and-wobl-knobs §2:
-        # both decks boot in A (9, spec 2026-12-23 shift-turn-and-root-
-        # tuning), where the song offset is 0, and WOBL
+        # both decks boot in A (5 since the knob starts at E, 2026-12-29), where the song offset is 0, and WOBL
         # boots at the 0.15 the law pinned as a constant until then. The
         # loop below SKIPS names the generator does not know, so leaving
         # these out would have stayed green -- they are here on purpose.
-        "ROOT_A": 9.0,
-        "ROOT_B": 9.0,
+        "ROOT_A": 5.0,
+        "ROOT_B": 5.0,
         "REV_MOD": 0.15,
     }
     for name, want in approved.items():

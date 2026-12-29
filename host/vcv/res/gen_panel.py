@@ -713,7 +713,7 @@ APPENDED_PANEL_PARAMS = [
     # joins SCALE in the excluded faces, WOBL has no MOD_CENTER_TARGETS row).
     # Accepted, dev alpha (memory fireflow-dev-alpha-no-patch-compat).
     #
-    # ROOT is a 12-detent KNOBI like SCALE (C at the left stop, B at the
+    # ROOT is a 12-detent KNOBI like SCALE (E at the left stop, D# at the
     # right; _KNOBI_TOP below), and the two sit in the outer slots of the
     # ROW_DUO2 row PULL already shares: each under the DUO control it reads
     # with -- ROOT_A under SCALE (L), ROOT_B under DRIFT (R). The label is
@@ -974,14 +974,14 @@ INIT_DEFAULTS = {
     "PAN_A": 0.000000000,
     "PAN_B": 0.000000000,
     # Not in NewInit.vcvm (they were reserved pots when it was saved); spec
-    # 2026-10-18 root-and-wobl-knobs §2. Both decks boot in A (9), where the
+    # 2026-10-18 root-and-wobl-knobs §2. Both decks boot in A (5), where the
     # song offset is 0, so the factory patch plays today's songs. This read 0,
-    # "C", until 2026-12-23: the sound was A all along, the name was wrong
-    # (control/root_law.hpp). WOBL boots
+    # "C", until 2026-12-23: the sound was A all along, the name was wrong;
+    # then 9, until the knob started at E (control/root_law.hpp). WOBL boots
     # at the 0.15 the control law pinned as a constant until this knob came
     # back, so the room does not move either.
-    "ROOT_A": 9.000000000,
-    "ROOT_B": 9.000000000,
+    "ROOT_A": 5.000000000,
+    "ROOT_B": 5.000000000,
     "REV_MOD": 0.150000000,
 }
 
@@ -1431,8 +1431,8 @@ _KNOBI_TOP = {"SCALE": "float(spky::SCALE_LIST_COUNT - 1)",
               "FLUXRATE_A": "float(spky::kFluxRateCount - 1)",
               "FLUXRATE_B": "float(spky::kFluxRateCount - 1)",
               "STEPS_A": "16.f", "STEPS_B": "16.f",
-              # 12 zones, C..B; the quantizer takes the root modulo 12, so a
-              # 13th "C an octave up" detent could not exist (spec 2026-10-18
+              # 12 zones, E..D#; the quantizer takes the root modulo 12, so a
+              # 13th "E an octave up" detent could not exist (spec 2026-10-18
               # root-and-wobl-knobs §3).
               "ROOT_A": "11.f", "ROOT_B": "11.f"}
 

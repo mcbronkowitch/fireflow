@@ -28,6 +28,10 @@ every host. The factory patch has ROOT on A and sounds as before.
 A patch saved earlier plays three semitones higher until its ROOT is set again.
 There is no migration (dev alpha).
 
+**Changed 2026-12-29:** the knob now runs from E at the left stop to D# at the
+right (Bastian plays with a guitarist). The octave drop between D# and E
+(section 4) sits at the ends of the travel now, so the register rises all the way.
+
 ## 3. The tuning aid
 
 While it is on, a SYNTH, WAVE, BODY or FEED deck sounds one held note: the root
