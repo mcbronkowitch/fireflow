@@ -3254,7 +3254,9 @@ that sent nothing. They are parameters now (spec
 `claude/root-wobl-knobs`):
 
 - `P_ROOT` split into `P_ROOT_A` / `P_ROOT_B` (the latter appended at the end of
-  the table, like PAN). 12 zones, C at the left stop, B at the right. Turning
+  the table, like PAN). 12 zones, C at the left stop, B at the right (since
+  2026-12-29 E at the left, D# at the right, `control/root_law.hpp`: E is the
+  lowest register, so the knob rises all the way). Turning
   ROOT moves the scale grid under the running melody and re-latches nothing. A
   note deck latches a **song offset** (its root folded to the nearest signed
   distance from C, -5..+6 semitones) at every full phrase rebuild (a SONG knob

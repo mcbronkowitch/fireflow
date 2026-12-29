@@ -65,25 +65,25 @@ int distinct(const std::vector<float>& v) {
 
 } // namespace
 
-TEST_CASE("root: a ROOT on C sounds as a C") {
-    // Middle C is 261.63 Hz. Before the note names were mapped, the same knob
-    // gave 220 Hz, an A.
+TEST_CASE("root: ROOT at the left stop sounds as an E, down to the guitar's low string") {
+    // The low E string is 82.41 Hz. TUNE at its lowest root puts the deck there.
     auto in = rig(ENGINE_SYNTH, false, control::root_from_knob(0.f));
     in->set_voice_sub(PART_A, 0.f);
     in->set_voice_detune(PART_A, 0.f);
-    in->set_tune(PART_A, in->root_tune_at(PART_A, 0.6f));
+    in->set_tune(PART_A, in->root_tune_at(PART_A, 0.f));
     in->set_tuning(PART_A, true);
     render(*in, 1.f);
     const auto x = render(*in, 1.f);
     double best = 0, hz = 0;
     for (int c = -500; c <= 500; c += 5) {
-        const double f = 261.6256 * std::pow(2.0, c / 1200.0);
+        const double f = 82.4069 * std::pow(2.0, c / 1200.0);
         const double m = level_at(x, f);
         if (m > best) { best = m; hz = f; }
     }
-    CHECK(std::fabs(1200.0 * std::log2(hz / 261.6256)) <= 15.0);
-    CHECK(control::root_from_knob(9.f) == 0);    // A, the engine's 0
-    CHECK(control::root_from_knob(11.4f) == 2);  // B, rounded
+    CHECK(std::fabs(1200.0 * std::log2(hz / 82.4069)) <= 15.0);
+    CHECK(control::root_from_knob(5.f) == 0);    // A, the engine's 0
+    CHECK(control::root_from_knob(8.f) == 3);    // C
+    CHECK(control::root_from_knob(10.6f) == 6);  // D#, rounded
 }
 
 TEST_CASE("root tune: every position puts the melody's centre on the root") {
@@ -262,6 +262,7 @@ TEST_CASE("tuning aid: ROOT turned under it sounds every new root") {
         render(*in, 1.f);
         in->set_tuning(PART_A, true);
         render(*in, 0.5f);
+        int last = 0;
         for (int knob = 0; knob < 12; ++knob) {
             CAPTURE(knob);
             const int root = control::root_from_knob(static_cast<float>(knob));
@@ -272,6 +273,9 @@ TEST_CASE("tuning aid: ROOT turned under it sounds every new root") {
             CHECK(distinct(st) == 1);
             const int semi = static_cast<int>(std::lround(st.back()));
             CHECK(((semi - root) % 12 + 12) % 12 == 0);
+            // One semitone up per zone over the whole travel, no octave jump.
+            if (knob > 0) CHECK(semi == last + 1);
+            last = semi;
             CHECK(in->part(PART_A).max_voice_env() > 0.05f);
         }
     }

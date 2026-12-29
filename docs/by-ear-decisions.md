@@ -681,3 +681,10 @@ glitch ist cool"*. It was given on the whole; single figures, `kGlitchFresh`
 **Not heard yet: the developing rhythm and the figures Ghost, Rise and Ping**
 (built 2026-12-23). He agreed to the control and the choice of effects from a
 prototype. The numbers `kEvo*`, `kRoll*`, `kGhostGain` and `kPing*` are a first try.
+
+## ROOT starts at E (2026-12-29) — heard and accepted
+
+Bastian plays with a guitarist and asked for E at the left stop of ROOT, in the
+low register. The knob runs E to D# (`control/root_law.hpp`, `kRootLeft`). On
+Rev A, build `ab5d04c+`, they confirmed that the held E at the left stop matches
+the guitar. Do not put it back to C.

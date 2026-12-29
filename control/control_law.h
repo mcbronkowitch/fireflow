@@ -1037,7 +1037,7 @@ private:
         // set_root() is change-only anyway, and the song offset latches the
         // root only at a full rebuild, so a turn snaps the running melody to
         // the new key and nothing else. root_from_knob(): the knob names a
-        // note, C first; the engine counts from A.
+        // note, E first; the engine counts from A.
         inst.set_root(spky::PART_A, control::root_from_knob(prm(ROOT_A)));
         inst.set_root(spky::PART_B, control::root_from_knob(prm(ROOT_B)));
 

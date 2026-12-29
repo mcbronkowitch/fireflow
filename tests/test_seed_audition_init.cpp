@@ -299,8 +299,8 @@ TEST_CASE("Seed audition pushes ROOT per deck and WOBL from the snapshot")
     std::array<float, spkyvcv::NUM_PARAMS> snapshot{};
     std::copy(std::begin(spkyvcv::kInitParamDefaults),
               std::end(spkyvcv::kInitParamDefaults), snapshot.begin());
-    snapshot[spkyvcv::ROOT_A] = 7.f;
-    snapshot[spkyvcv::ROOT_B] = 9.6f;   // a pot between detents: rounds to 10
+    snapshot[spkyvcv::ROOT_A] = 3.f;
+    snapshot[spkyvcv::ROOT_B] = 5.6f;   // a pot between detents: rounds to 6
     snapshot[spkyvcv::REV_MOD] = 0.6f;
     audition::apply_init_patch(inst, snapshot.data());
     CHECK(inst.part(spky::PART_A).quant().root_semis() == 10);   // G

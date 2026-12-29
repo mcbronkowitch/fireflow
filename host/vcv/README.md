@@ -150,10 +150,11 @@ pinned to `0.40`, and the reverb's **REV_SMEAR** (diffuser-LFO wash) to
 caption **WOBL**), has a knob again since 2026-10-19 and boots at `0.15`, its
 old constant.
 
-**ROOT_A / ROOT_B** are the per-deck key knobs: 12 zones, C at the left stop
-to B at the right, and the tooltip shows the note name (C, C#, D ... B). Since
-2026-12-23 the name is the note that sounds; before, C sounded an A, so a patch
-saved earlier needs its ROOT set once more. A turn
+**ROOT_A / ROOT_B** are the per-deck key knobs: 12 zones, E at the left stop
+to D# at the right, and the tooltip shows the note name (E, F, F# ... D#). E is
+the lowest key, five semitones below A, and the register rises over the whole
+travel. The knob started at C until 2026-12-29, so a patch saved earlier needs
+its ROOT set once more. A turn
 moves the scale grid under the running melody; it does not re-latch the song.
 A song rebuilt afterwards starts from
 the new root. What rebuilds: a SONG knob detent (the control law calls

@@ -622,8 +622,8 @@ from centre.
 ### Measured: where TUNE puts the root (2026-12-23)
 
 Pitch 0 is 110 Hz, an A, and `Quantizer::root_semis()` counts from there: root 0
-is A, root 3 is C. The ROOT knob starts at C and goes through
-`control::root_from_knob()`; until 2026-12-23 the hosts passed it straight on, so
+is A, root 3 is C. The ROOT knob starts at E and goes through
+`control::root_from_knob()` (at C until 2026-12-29); until 2026-12-23 the hosts passed it straight on, so
 a knob on C sounded an A.
 
 A note deck's melody moves around semitone 18 + TUNE + song offset. With TUNE at
