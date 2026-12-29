@@ -8,43 +8,35 @@
   Everything below the comment is public.
 -->
 
-## FireFlow 2.24.0
+## FireFlow 2.24.1
 
-**New engine: ZAP.** A deck can now be a rhythm machine made of clicks, blips
-and a real low kick. Turn ENG to Zap (fifth position).
+**ZAP: rhythms that develop.** On a ZAP deck VARY now moves the rhythm instead
+of the pitches. At the end of a pass one hit may move to a neighbouring step,
+change its sound or become a roll.
 
-- Twelve sounds per bank in four families: kick, snare, hat, blip. The beat
-  proposes the family, the phrase may swap it, and RANGE sets how often. The
-  kick is always on the one; DENS turned down leaves almost only the kick.
-- Eight banks on the BANK knob, each with its own character: reference, dust,
-  rubber, chip, bell, laser, ratchet, wreck.
-- RAND lets every hit stray a little from its stored sound.
-- GLTCH (the LINK knob) cuts the deck into stutters, skips, reversed slices,
-  tape stops and buzzes.
-- SQSH (the LVL knob) is the level up to 60 % of its travel and a hard squash
-  compressor above that.
+- Centre holds the rhythm still. Right develops it on and on, faster the
+  further you turn. Left wanders for three passes and is home again on the
+  fourth.
+- The kick on the one stays, and DENS keeps the number of hits.
+- REC is HOLD on a ZAP deck: it keeps the rhythm that plays now and makes it
+  home. "Back to the held rhythm" in the context menu returns there at the end
+  of the pass. The held rhythm is not saved with the patch.
 
-**ENG has a new order:** Synth, Wave, Body, Feed, Zap, BBD, Sampler. Saved
-patches may open with a different engine.
+**ZAP: GLTCH plays figures.** Besides rolls it now plays the deck's last hits
+back as cross-rhythms, bounces, runs and cascades, as quiet shadows between the
+hits, and as repeats that climb or fall. From a quarter of the knob on, some of
+them jump left and right.
 
-**Timing.**
+**ROOT names the note you hear.** The knob's C used to sound an A. The names are
+right now, and the knob runs from E at the left stop to D# at the right, rising
+all the way. **Patches you saved need their ROOT set once more.**
 
-- RATE plays one step per beat at noon. Slower and faster rates sit left and
-  right of it.
-- PACE moves in powers of two, from x1/32 to x4, so the echo stays on the notes'
-  grid.
-- TIDE reaches x1/8 at the left stop.
+**Tuning.** Right-click TUNE on a Synth, Wave, Body or Feed deck to put it on a
+root of its key and hear that root for two seconds; right-click ROOT to pick a
+note the same way. "Hold the root" keeps it sounding while you turn.
 
-**Sampler.** A new menu option, "REC snaps to bar", starts and stops a recording
-on the bar line. While a deck records the other deck, its monitor plays only the
-audio input, so the other deck is no longer heard twice.
-
-**FireflowHW.** MOD1 to MOD4 of each deck are CV inputs for FILT, TIMB, DEC and
-LVL; 5 V is the knob's whole travel.
-
-**Also.** "Clear MOD layer" in the context menu resets all modulation depths.
-With PULL up, a long note glides to a new chord instead of jumping. Several
-engines need less CPU.
+**Clear one modulation.** Right-click a knob and choose "Clear modulation": its
+depth goes back to rest, the knob stays where it is.
 
 This is a development alpha. Saved patches may break between releases.
 
