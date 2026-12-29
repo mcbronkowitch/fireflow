@@ -756,3 +756,54 @@ TEST_CASE("clock law: lamps show every edge") {
         CHECK(e.out.reset_lamp == e.rst);
     }
 }
+
+// ------------------------------------------------- the edge's own time ----
+
+TEST_CASE("clock law: clock_age stamps the edge where it came") {
+    // 130 BPM is not block-exact: by block the tempo steps, by the edge's own
+    // time (whole samples) it holds within one sample over the window.
+    const double P = period_of(130.0);
+    control::ClockLaw law;
+    law.init(kSr);
+    double next = 700.4;
+    int pulses = 0;
+    for (uint64_t t = kBlock; pulses < 40; t += kBlock) {
+        const bool edge = next <= double(t);
+        const uint32_t age = edge ? uint32_t(double(t) - next) : 0u;
+        const auto o = law.step(kBlock, edge, false, 0.5f, 0.f, age);
+        CHECK(o.pulse_age == (o.pulse ? age : 0u));
+        if (o.pulse && ++pulses >= kFull)
+            CHECK(std::fabs(o.measured_bpm - 130.0) < tol(130.0, 2, kFull));
+        if (edge) next += P;
+    }
+}
+
+TEST_CASE("clock law: a restart on a pulse carries the edge's age") {
+    control::ClockLaw law;
+    law.init(kSr);
+    // Not running: RESET with the first edge, the edge is the 1.
+    auto o = law.step(kBlock, true, true, 0.5f, 0.f, 40);
+    CHECK(o.restart);
+    CHECK(o.restart_age == 40u);
+    for (int i = 0; i < 249; ++i) law.step(kBlock, false, false, 0.5f, 0.f);
+    o = law.step(kBlock, true, false, 0.5f, 0.f, 40);              // 24000 later: 120 BPM
+    CHECK(o.pulse);
+    CHECK(o.counted);
+    CHECK(o.measured_bpm == doctest::Approx(120.f));
+    // Armed long before the next edge: that edge is the 1.
+    for (int i = 0; i < 100; ++i) law.step(kBlock, false, false, 0.5f, 0.f);
+    CHECK_FALSE(law.step(kBlock, false, true, 0.5f, 0.f).restart);
+    for (int i = 0; i < 148; ++i) law.step(kBlock, false, false, 0.5f, 0.f);
+    o = law.step(kBlock, true, false, 0.5f, 0.f, 17);
+    CHECK(o.restart);
+    CHECK(o.restart_age == 17u);
+}
+
+TEST_CASE("clock law: an age before the previous edge is no negative period") {
+    control::ClockLaw law;
+    law.init(kSr);
+    law.step(kBlock, true, false, 0.5f, 0.f, 5000);                // before the start
+    const auto o = law.step(kBlock, true, false, 0.5f, 0.f, 5000); // before edge 1
+    CHECK_FALSE(o.pulse);
+    CHECK_FALSE(law.running());
+}

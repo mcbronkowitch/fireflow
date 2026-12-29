@@ -48,6 +48,8 @@ IMAGES = [
     # value the Makefile refuses (plan 2026-11-07, Task 8).
     ("reva_play_no_snap", ["SHELL_PANEL_SCAN=1", "SHELL_KEYS_NC=1", "SHELL_REC_SNAP=0"]),
     ("reva_play_snap2_refused", ["SHELL_PANEL_SCAN=1", "SHELL_KEYS_NC=1", "SHELL_REC_SNAP=2"]),
+    # The external-clock readout (read_clock.py).
+    ("reva_play_clock_probe", ["SHELL_PANEL_SCAN=1", "SHELL_KEYS_NC=1", "SHELL_CLOCK_PROBE=1"]),
     # The persistence probe image (plan 2026-10-28, Task 6): forced saves.
     ("reva_play_stress", ["SHELL_PANEL_SCAN=1", "SHELL_KEYS_NC=1", "SHELL_PERSIST_STRESS=1"]),
     # The play image without the boot-only listener (SHELL_BOOTCMD=0): the play

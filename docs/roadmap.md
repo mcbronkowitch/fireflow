@@ -4491,7 +4491,13 @@ No sound result is claimed: nothing was run in Rack and nothing on a board.
     `SRAM_EXEC` with the fix: 205 908 B used, 56 972 B free. Remaining, by
     design: a clock started without a RESET still rounds at edge 2.
     `docs/gotchas.md` has the entry.
-  - **Spec §8.8, P7 on Rev A, not a gate:** the CLK lamp flashing with a clock
+  - **2026-12-29, CLOCK measured on Rev A and stamped at the edge itself**
+    (`docs/hardware/clock-measured.md`): the latch works (500 edges, none
+    lost), and the edge time now comes from an HRTIM capture instead of the
+    block, so the 0..2 ms lateness and jitter are gone. `ClockLaw::step()` takes
+    `clock_age`, `clock_pulse()` snaps at the edge. RESET is still by block.
+  - **Spec §8.8, P7 on Rev A, not a gate (partly answered above; edge polarity,
+    threshold and a 1 ms trigger still open):** the CLK lamp flashing with a clock
     patched (CPUIMR1 is unmasked with the NVIC line disabled, so the pending bit
     should latch under either reading of the reference manual; no board has
     shown it yet), the edge polarity (falling at the pin should be rising at the

@@ -4,6 +4,7 @@
 #include "shell_coupon_probe.h"
 #include "shell_keys_nc.h"
 #include "shell_raw_spread.h"
+#include "shell_clock_probe.h"
 #include "shell_remote.h"
 #include "shell_bootcmd.h"
 #include "shell_remote_measure.h"
@@ -79,6 +80,7 @@
 #endif
 #if !SHELL_COUPON_PROBE
 #include "control/clock_law.hpp"
+#include "edge_age.h"
 #include "gate_latch.h"
 #include "generated_panel_map.h"
 #endif
@@ -156,6 +158,28 @@ uint16_t g_cal_zero = 0;
 uint16_t g_cal_rail = 0;
 #endif
 volatile uint32_t g_sweeps = 0;
+
+#if SHELL_CLOCK_PROBE
+// The clock readout (shell/Makefile, SHELL_CLOCK_PROBE): one record per block
+// that saw a CLOCK or RESET edge, written by the callback, printed by the
+// foreground. One writer, one reader; a record is complete before the count
+// that publishes it moves. 32 edges are over 4 s at 400 BPM.
+struct ClockRec
+{
+    uint32_t blk;      // blocks since boot
+    uint32_t cyc;      // DWT at the take: the block's own time
+    float    before;   // beat_phase() (paced beats) before the pulse
+    float    after;    // and after it: the difference is the correction
+    float    bpm;      // the law's tempo after this edge, 0 = the knob's
+    float    fpb;      // samples per paced beat the transport ran at
+    int32_t  ticks;    // edge to take, 60 MHz ticks, -1 = unknown
+    uint8_t  flags;    // 1 clock edge, 2 reset edge, 4 pulse, 8 lost, 16 restart
+};
+constexpr uint32_t kClockRecs = 32;
+ClockRec           g_clkp[kClockRecs];
+volatile uint32_t  g_clkp_n   = 0;
+uint32_t           g_clkp_blk = 0;
+#endif
 
 #if SHELL_RAW_SPREAD
 // The raw-count readout (fault R3, reva-bring-up.md 5.3/5.5/5.7): per mux
@@ -1218,17 +1242,44 @@ void panel_scan_tick(bench::Board& hw, spky::Instrument& inst)
     const bool  reset_lamp   = false;
 #else
     // CLOCK and RESET (spec 2026-10-19-clock-and-reset-jacks section 6): this
-    // block's latched edges into the shared clock law, stamped at the block's
-    // end; its pulse and restart go to the engine before the control law
+    // block's latched edges into the shared clock law, CLOCK stamped when it came
+    // (the timer capture, edge_age.h), RESET at the block's end; its pulse and restart go to the engine before the control law
     // runs, as VCV does per sample. Pulse first: a reset in the same block
     // counts as arriving before its pulse, so that pulse is the 1. The pulse
     // that starts a clock whose first edge came with a RESET is counted, not
     // rounded (section 10).
     const GateEdges         gates = gate_latch_take();
     const control::ClockOut clk   = g_clock.step(g_block_samples, gates.clock, gates.reset,
-                                                 g_knobs[ffctl::TEMPO], inst.beat_phase());
-    if(clk.pulse) clk.counted ? inst.clock_pulse_counted() : inst.clock_pulse();
+                                                 g_knobs[ffctl::TEMPO], inst.beat_phase(),
+                                                 edge_age_samples(gates.clock_ticks,
+                                                                  hw.AudioSampleRate(),
+                                                                  g_block_samples));
+#if SHELL_CLOCK_PROBE
+    const uint32_t clkp_cyc    = cycles_now();
+    const float    clkp_before = inst.beat_phase();
+    const float    clkp_fpb    = inst.frames_per_beat();
+#endif
+    if(clk.pulse) clk.counted ? inst.clock_pulse_counted(clk.pulse_age) : inst.clock_pulse(clk.pulse_age);
     if(clk.restart) (void)inst.restart(clk.restart_age);
+#if SHELL_CLOCK_PROBE
+    ++g_clkp_blk;
+    if(gates.clock || gates.reset || clk.lost)
+    {
+        ClockRec& r = g_clkp[g_clkp_n % kClockRecs];
+        r.blk    = g_clkp_blk;
+        r.cyc    = clkp_cyc;
+        r.before = clkp_before;
+        r.after  = inst.beat_phase();
+        r.bpm    = clk.measured_bpm;
+        r.fpb    = clkp_fpb;
+        r.ticks  = gates.clock_ticks;
+        r.flags  = static_cast<uint8_t>((gates.clock ? 1 : 0) | (gates.reset ? 2 : 0)
+                                       | (clk.pulse ? 4 : 0) | (clk.lost ? 8 : 0)
+                                       | (clk.restart ? 16 : 0));
+        std::atomic_signal_fence(std::memory_order_seq_cst);
+        g_clkp_n = g_clkp_n + 1u;
+    }
+#endif
     const float measured_bpm = clk.measured_bpm;
     const bool  clock_lamp   = clk.clock_lamp;
     const bool  reset_lamp   = clk.reset_lamp;
@@ -1529,6 +1580,56 @@ void panel_scan_late()
     if(n == 0) return;
     const uint32_t t0 = cycles_now();
     while(cycles_now() - t0 < n) {}
+}
+#endif
+
+#if SHELL_CLOCK_PROBE
+// The report loop's 500 ms, spent watching the CLOCK pin itself (PG13). The
+// callback can only stamp an edge with its block; this loop sees the level
+// change between two reads and prints both DWT stamps around it
+// (SHELL_CLKE lo= hi=). An edge that falls while the callback or a print runs
+// has a wide lo..hi and the reader drops it; the rest are good to under a
+// microsecond, with no interrupt (gate_latch.cpp, THE TRAP). v= is the level
+// at the pin, which is inverted: v=0 is the rising edge at the jack.
+static void clock_probe_window(bench::Board& hw)
+{
+    static uint32_t printed = 0;
+    static bool     level   = true;
+    const uint32_t  t0      = cycles_now();
+    uint32_t        prev    = t0;
+    bool            first   = true;   // the time since the last window is unwatched
+    while(cycles_now() - t0 < 500u * 1000u * kCoreMhz)
+    {
+        const uint32_t before = cycles_now();
+        const bool     now_l  = (GPIOG->IDR & (1u << 13)) != 0u;
+        const uint32_t after  = cycles_now();
+        if(now_l != level)
+        {
+            level = now_l;
+            if(!first)
+                hw.PrintLine("SHELL_CLKE v=%d lo=%u hi=%u", now_l ? 1 : 0,
+                             static_cast<unsigned>(prev), static_cast<unsigned>(after));
+        }
+        first = false;
+        prev  = before;
+        const uint32_t n = g_clkp_n;
+        if(n - printed > kClockRecs - 2u)
+        {
+            hw.PrintLine("SHELL_CLK dropped=%u", static_cast<unsigned>(n - printed));
+            printed = n;
+        }
+        while(printed != n)
+        {
+            const ClockRec r = g_clkp[printed % kClockRecs];
+            hw.PrintLine("SHELL_CLK n=%u blk=%u cyc=%u f=%d bpm=%d fpb=%d b=%d a=%d t=%d",
+                         static_cast<unsigned>(printed), static_cast<unsigned>(r.blk),
+                         static_cast<unsigned>(r.cyc), static_cast<int>(r.flags),
+                         static_cast<int>(r.bpm * 10000.f), static_cast<int>(r.fpb * 100.f),
+                         static_cast<int>(r.before * 1.0e6f),
+                         static_cast<int>(r.after * 1.0e6f), static_cast<int>(r.ticks));
+            ++printed;
+        }
+    }
 }
 #endif
 
@@ -2185,6 +2286,8 @@ void run_panel_scan_report(bench::Board& hw)
         if(takes_ready) take_card_boot(hw);
         take_report(hw, takes_pass++);
         take_service_for(hw, 500);
+#elif SHELL_CLOCK_PROBE
+        clock_probe_window(hw);
 #else
         hw.Delay(500);
 #endif

@@ -307,6 +307,14 @@ void Instrument::_snap_leave(int p) {
     s.set_monitor(false);
 }
 
+void Instrument::_pulse(uint32_t age, bool counted) {
+    if (counted) _center.clock_pulse_counted(_pace, age);
+    else         _center.clock_pulse(_pace, age);
+    // A forward snap across a bar line logs the line here, at the edge.
+    const int64_t k = _bar_index();
+    if (k > _bar_max) _bar_log(_frame - (age < _frame ? age : _frame), k);
+}
+
 // The bar clock's per-tick half (instrument.h, last_bar_frame()). b0 and b1
 // are the beat count before and after this tick; the tick's value is read as
 // standing at its own frame, so the count runs linearly from b0 at

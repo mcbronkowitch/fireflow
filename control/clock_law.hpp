@@ -79,6 +79,8 @@ struct ClockOut {
     // after the restart, where rounding would snap a stale tempo under ~0.5x
     // or from ~1.5x of the source a whole beat off (spec §10).
     bool     counted      = false;
+    // With pulse: samples since the edge itself, for inst.clock_pulse(pulse_age).
+    uint32_t pulse_age    = 0;
     bool     restart      = false;  // the host calls inst.restart(restart_age)
     uint32_t restart_age  = 0;      // samples since the edge the restart belongs to
     bool     lost         = false;  // running -> gone on this call (firmware releases TEMPO)
@@ -111,16 +113,23 @@ public:
     // tempo_knob: raw TEMPO param 0..1, compared for change only.
     // beat_phase: inst.beat_phase(), for the armed-at-loss restart on the next
     // wrap (a value below the previous call's) when no CLOCK edge returns first.
+    // clock_age: how many samples before the end of this call the CLOCK edge
+    // came, for a host that knows (the board's timer capture, shell/
+    // gate_latch.h). The edge is stamped there instead of at the end, so the
+    // tempo and the beat lose the block's 0..2 ms. 0 = not known, the end.
     ClockOut step(uint32_t samples, bool clock_edge, bool reset_edge,
-                  float tempo_knob, float beat_phase) {
+                  float tempo_knob, float beat_phase, uint32_t clock_age = 0) {
         ClockOut o;
         _now += samples;
+        // Never before the start, nor before the edge it follows.
+        const uint64_t room = _haveEdge ? _now - _lastEdge : _now;
+        const uint32_t age  = !clock_edge ? 0u : clock_age < room ? clock_age : uint32_t(room);
         o.clock_lamp = clock_edge;
         o.reset_lamp = reset_edge;
 
         // Loss first: an edge in the same call comes after the gap, so it is
         // the first edge of a new clock.
-        if (_running && double(_now - _lastValid) > double(kClockTimeoutPeriods) * _period) {
+        if (_running && double(_now - age - _lastValid) > double(kClockTimeoutPeriods) * _period) {
             _running = false;
             o.lost = true;
             forget_edges();
@@ -128,7 +137,8 @@ public:
             _haveKnobRef = true;
         }
 
-        if (clock_edge) o.pulse = on_edge(o.counted);
+        if (clock_edge) o.pulse = on_edge(_now - age, o.counted);
+        if (o.pulse) o.pulse_age = age;
 
         // Knob takeover: while the clock is gone, a held tempo yields to the
         // first knob value that differs from the one at the loss.
@@ -138,10 +148,11 @@ public:
         }
 
         // Reset. In the same call as a pulse it counts as arriving first, so
-        // that pulse is the 1. Without a running clock it is the 1 itself.
+        // that pulse is the 1. Without a running clock it is the 1 itself, or
+        // the CLOCK edge of the same call is (age is 0 without one).
         if (reset_edge) {
             if (o.pulse || !_running) {
-                restart(o, 0);
+                restart(o, age);
             } else if (_now - _lastValid <= _resetWindow) {
                 restart(o, uint32_t(_now - _lastValid));
             } else {
@@ -154,8 +165,8 @@ public:
             // edges still). It needs no range check: the loss forgot every
             // edge, so the first one back is a reference with no interval yet,
             // and it fires and disarms, so no later edge reaches this branch.
-            if (o.pulse) restart(o, 0);
-            else if (!_running && clock_edge) restart(o, 0);
+            if (o.pulse) restart(o, age);
+            else if (!_running && clock_edge) restart(o, age);
             else if (!_running && beat_phase < _prevPhase) restart(o, 0);
         }
         _prevPhase = beat_phase;
@@ -204,23 +215,23 @@ private:
         _bpm = float(60.0 * double(_sr) / _period);
     }
 
-    // One CLOCK edge at _now. Returns whether it is a valid pulse; counted is
+    // One CLOCK edge at `at`. Returns whether it is a valid pulse; counted is
     // set on the pulse that makes the clock run when a restart's 1 lies within
     // the reset window of the reference edge, on either side.
-    bool on_edge(bool& counted) {
+    bool on_edge(uint64_t at, bool& counted) {
         if (!_haveEdge) {               // the first edge: a reference, no period
             _haveEdge = true;
-            _lastEdge = _now;
+            _lastEdge = at;
             return false;
         }
         const uint64_t ref = _lastEdge;
-        const double interval = double(_now - _lastEdge);
-        _lastEdge = _now;               // out-of-range edges are references too
+        const double interval = double(at - _lastEdge);
+        _lastEdge = at;                 // out-of-range edges are references too
         if (interval <= 0.0) return false;
         const double bpm = 60.0 * double(_sr) / interval;
         if (bpm < kClockBpmMin || bpm > kClockBpmMax) return false;   // no clock
 
-        _lastValid = _now;
+        _lastValid = at;
         if (!_running) {                // the second valid edge: running
             _running = true;
             if (_haveOne) {

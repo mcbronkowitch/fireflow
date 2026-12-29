@@ -596,8 +596,11 @@ pin is rising at the jack, a P7 check), unmasks CPUIMR1 and leaves
 interrupt. Once per block `gate_latch_take()` reads `EXTI->PR1` and clears the
 bits it read, so a trigger that rose and fell between two blocks (1 ms
 included) is still caught. `gate_latch_arm()` clears the pending bits as the
-last statement before `StartAudio`, so boot glitches are no edges. An edge is
-stamped at the block that sees it, so edge times are quantized to 2 ms.
+last statement before `StartAudio`, so boot glitches are no edges. A CLOCK edge
+is stamped when it came: PG13 is also `HRTIM_EEV10` (AF2), so the same edge
+captures two HRTIM counters in hardware, and `edge_age.h` turns them into the
+time since the edge. No interrupt. RESET has no such pin and is stamped at its
+block, 0..2 ms late. Measured: `docs/hardware/clock-measured.md`.
 Why not `GateIn::Trig()` or libDaisy's EXTI layer, and the trap that waits if
 anything enables `EXTI15_10_IRQn`: `docs/gotchas.md`.
 
@@ -670,6 +673,7 @@ written up under `docs/hardware/`:
 | `SHELL_PANEL_SCAN=1` (± `SHELL_COUPON_PROBE=1`) | the playing image: the scan drives the engine through the board's control table | Rev A: `read_play.py` (coupon: the `SHELL_PLAY` line by eye) | `reva-bring-up.md` §5, §6, §10 |
 | `+ SHELL_KEYS_NC=1` (Rev A only) | the panel keys read closed at rest: Rev A #1 as assembled, a workaround until Rev B | `read_play.py` (`keys=`, `presses=`) | `reva-bring-up.md` 6.1, fault R1 |
 | `+ SHELL_RAW_SPREAD=1` (Rev A only) | adds `SHELL_PLAY_R` lines once per 20-sweep (one-second) window: per row the min and max of the raw 16-bit word in that window | `read_play.py --raw` (worst spread per row and per sense pin, 5.7's touch rule) | `reva-bring-up.md` 5.3, 5.5, 5.7, fault R3 |
+| `+ SHELL_CLOCK_PROBE=1` (Rev A only) | adds `SHELL_CLK` lines (one per block with a CLOCK or RESET edge: block, DWT stamp, the law's tempo, the beat phase before and after the pulse, the edge's age) and `SHELL_CLKE` lines (the CLOCK pin's own edges between two DWT stamps) | `read_clock.py` (source jitter, tempo steps, beat correction per pulse) | `clock-measured.md` |
 | `SHELL_PERSIST=1` (default; effective on Rev A only) | panel-state persistence: boot plays the init patch plus the newest saved record, then the boot take writes every pot's position once (ENGINE rows first) and releases them; a save goes to the top two QSPI sectors after 15 s unchanged, at most once per 5 min. Inert on the coupon, in the non-playing images and under `SHELL_BOOT_PATCH` ≠ 0; `SHELL_PERSIST=0` is today's init-patch boot exactly. Prints `SHELL_PERSIST src=flash\|init seq=N` and `SHELL_PERSIST chg=N` (passes whose vector changed, since boot) on the first report pass and every 10th after it (about every 5 s), `SHELL_PERSIST boot ex=a,b eng=a,b take=0\|1` latched about a second in and repeated beside every src line, `SHELL_PERSIST save seq=N us=T ok=0\|1` per save (T from DWT cycles), and `SHELL_PERSIST take=partial seen=N/M` once only if the boot take fell back to the rows it had after three sweeps (a missed row: a bug) | the `SHELL_PERSIST` lines by eye | spec `2026-10-28-panel-state-persistence-design.md` |
 | `+ SHELL_PERSIST_STRESS=1` (Rev A, with persistence effective) | the board probes' image: a save forced every 2 s with an erase on every save (100 saves = 100 erase+write cycles, alternating sectors), each save line adding `cb_max=` (since the first second), `win=` (worst callback cycles since the previous save line) and `gap=` (worst interval between callback entries in DWT cycles; a 2 ms block is 960 000). Wears the two sectors and the status register on purpose: bounded runs only | the `SHELL_PERSIST save` lines | plan `2026-10-28-panel-state-persistence.md` Task 6 |
 | `+ C_USER_FLAGS=-DSHELL_CB_WINDOW=1` (clean build; with `SHELL_PANEL_SCAN=1`, not with `SHELL_PERSIST_STRESS=1`) | adds `SHELL_PLAY_WIN win= gap= over= n=` after every `SHELL_PLAY_LAW` line, for the window since the previous frame: the worst callback in DWT cycles, the worst interval between two callback entries, the blocks above 930 000 (the low end of the deadline band, `docs/gotchas.md`) and the blocks counted. Unlike `cb_max` it shows every late block, not only a new record since boot; for aligning a recording's clicks with the log | the `SHELL_PLAY_WIN` lines | clicks session 2026-10-28 |

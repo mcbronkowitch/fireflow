@@ -45,6 +45,8 @@ import bisect, collections, fnmatch, re, struct, sys
 QSPI_LO, QSPI_HI = 0x90100000, 0x907FE000
 BANK_HI = 0x90110000            # the wavetable bank ends here, qspi_cold.ld starts
 PERSIST_LO, PERSIST_HI = 0x907FE000, 0x90800000
+# MuxScan::init() is the one MuxScan function that is boot code (panel_scan_init()
+# and main() before StartAudio); the call graph still guards it.
 HOT_PATTERNS = [
     "spky::*::process*", "spky::*::tick*", "spky::*::follow*", "spky::*::_control_tick*",
     "spky::*Engine::*",          # every part engine: switched at runtime
@@ -52,7 +54,7 @@ HOT_PATTERNS = [
     "spky::Instrument::set_*", "spky::Instrument::process*",
     "control::*", "spkymod::*", "spkyvcv::*",
     "shell::panel_scan_tick*", "shell::panel_scan_block_end*", "shell::pot_row_step*",
-    "shell::apply_law_events*", "shell::MuxScan::*", "shell::key_update*", "shell::pot_filter*",
+    "shell::apply_law_events*", "shell::MuxScan::[!i]*", "shell::key_update*", "shell::pot_filter*",
     "shell::control_tick*", "shell::knob_from_pot*", "shell::knob_target*",
     "*IRQHandler*", "*Callback*", "daisy::AudioHandle::*", "daisy::SaiHandle::*",
     "daisy::DmaHandle*", "HAL_DMA_*", "HAL_SAI_*",
