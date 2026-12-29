@@ -792,5 +792,6 @@ invisible from reading the scripts, and each cost real time.
   `shell/test_clock_wiring.py` (`shell_clock_wiring_guard`) fails on an
   `EXTI15_10_IRQHandler` in `shell/` or any enable of that NVIC line. Whether
   `PR1` latches an edge while the line is masked in `IMR1` was not settled from
-  the reference manual; the unmask sidesteps the question, and the P7 bring-up
-  has to show the CLK lamp flash.
+  the reference manual; the unmask sidesteps the question, and it does latch
+  that way: 500 clock edges on Rev A, none lost (2026-12-29,
+  `docs/hardware/clock-measured.md`).

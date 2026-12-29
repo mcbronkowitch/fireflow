@@ -110,7 +110,8 @@ ENGINE A still on BBD: `boot ex=1,0 eng=5,1 take=1`, `chg=0`
   at once until the port is read again. On the board (build `1b6ac77`, the play
   image, record seq 1 kept across the flash) the loop runs through three closings
   of 9 s, 14 s and 15 s: the count no longer adds up to one cycle. A save made
-  while the port was closed is not seen yet; it needs a hand on a knob.
+  while the port was closed is confirmed: on 2026-12-29 the board booted record
+  `seq=3`, two saves on from the last one a PC had read.
 
 ## Still owed
 
