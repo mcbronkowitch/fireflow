@@ -4502,7 +4502,7 @@ No sound result is claimed: nothing was run in Rack and nothing on a board.
     deck was still being pulled in, left every later pulse on the same odd
     fraction of a beat until a RESET. The clock grid now counts from the bar's 0
     and a STEPS turn keeps whole steps only (`docs/gotchas.md`,
-    `tests/test_restart.cpp` "clock grid"). Runs on Rev A; Bastian: it sits. That
+    `tests/test_restart.cpp` "clock grid"). Released in 2.24.2, runs on Rev A; Bastian: it sits. That
     also settles CLOCK's edge polarity.
   - **Spec §8.8, P7 on Rev A, not a gate (partly answered above; RESET's edge
     polarity, threshold and a 1 ms trigger still open):** the CLK lamp flashing with a clock
