@@ -172,7 +172,7 @@ not a merge gate. Gate In 1 = CLOCK (B10), Gate In 2 = RESET (B9).
 | # | Check | Pass | Source | Result |
 |---|---|---|---|---|
 | 8.1 | The CLK lamp flashes with a clock patched. Whether EXTI's pending bit latches with the line unmasked and the NVIC line disabled is unconfirmed on a board | flashes. **If never:** the latch is the first suspect. Never enable `EXTI15_10_IRQn` (interrupt storm) | clock spec; `docs/gotchas.md` | |
-| 8.2 | Edge polarity: falling at the pin is rising at the jack | the lamp and the beat follow the rising jack edge | clock spec | |
+| 8.2 | Edge polarity: falling at the pin is rising at the jack | the lamp and the beat follow the rising jack edge | clock spec | 2026-12-30: CLOCK passes by ear, the beat sits on the source's kick (`clock-measured.md`); RESET not checked |
 | 8.3 | Input threshold (VCV uses 0.1 / 1 V; the board is whatever GateIn and the input circuit give) | measured, recorded | clock spec | |
 | 8.4 | A 1 ms trigger is caught | caught | clock spec | |
 | 8.5 | 2 ms edge jitter, by ear and on the CLK lamp | Bastian | clock spec | |

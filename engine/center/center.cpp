@@ -259,9 +259,15 @@ void Center::update(SuperModulator& a, SuperModulator& b, Part& pa, Part& pb) {
 // count) while set_step() preserves the local step position — left alone, the
 // hard servo drags the tempo by up to kLockCap until the phase reconverges
 // (Rack report 2026-07-17: live STEPS turns briefly sped up / slowed down).
-// Rebase the per-bank target offset onto the lane's current phase, so the
-// servo error restarts at 0: position kept, tempo untouched. The offset
-// persists — the loop free-runs against the bar — until RST resyncs it.
+// Rebase the per-bank target offset onto the lane's current step, so the
+// servo only keeps the error it already had: position kept, tempo untouched.
+// The offset persists — the loop free-runs against the bar — until RST
+// resyncs it.
+// WHOLE steps only: taken as it stands, the offset froze whatever the servo
+// was still pulling out at that moment (a clock just patched in, PACE or RATE
+// just turned), and every later note sat that fraction of a step beside the
+// clock (probe 2026-12-30: 0.42 steps, for good). One step is an eighth of a
+// division, the cycle divided by 8 / clock_scale, in FLOW as in STEP.
 void Center::_rebase_grid(const SuperModulator& m, int i) {
     const float cs = m.clock_scale();
     if (cs == _grid_cs[i]) return;
@@ -269,6 +275,8 @@ void Center::_rebase_grid(const SuperModulator& m, int i) {
     const double t = _transport.beats()
                      * static_cast<double>(kDivisions[m.division()].cpb * cs);
     float off = m.pitch_phase() - static_cast<float>(t - std::floor(t));
+    const float steps = 8.f / cs;
+    off = std::round(off * steps) / steps;
     off -= std::floor(off);                         // keep in [0,1)
     _grid_off[i] = off;
 }

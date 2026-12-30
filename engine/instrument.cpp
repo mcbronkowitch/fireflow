@@ -369,7 +369,6 @@ void Instrument::set_pace(float norm) {
     const float m = pace_mult(norm);
     if (m == _pace) return;              // Fireflow pushes every knob per tick
     _pace = m;
-    _center.set_pace_anchor();           // the clock grid follows the knob
     _apply_tempo();
 }
 
