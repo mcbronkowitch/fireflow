@@ -4498,8 +4498,14 @@ No sound result is claimed: nothing was run in Rack and nothing on a board.
     lost), and the edge time now comes from an HRTIM capture instead of the
     block, so the 0..2 ms lateness and jitter are gone. `ClockLaw::step()` takes
     `clock_age`, `clock_pulse()` snaps at the edge. RESET is still by block.
-  - **Spec §8.8, P7 on Rev A, not a gate (partly answered above; edge polarity,
-    threshold and a 1 ms trigger still open):** the CLK lamp flashing with a clock
+  - **2026-12-30, every pulse is a whole beat.** Turning PACE, or STEPS while a
+    deck was still being pulled in, left every later pulse on the same odd
+    fraction of a beat until a RESET. The clock grid now counts from the bar's 0
+    and a STEPS turn keeps whole steps only (`docs/gotchas.md`,
+    `tests/test_restart.cpp` "clock grid"). Runs on Rev A; Bastian: it sits. That
+    also settles CLOCK's edge polarity.
+  - **Spec §8.8, P7 on Rev A, not a gate (partly answered above; RESET's edge
+    polarity, threshold and a 1 ms trigger still open):** the CLK lamp flashing with a clock
     patched (CPUIMR1 is unmasked with the NVIC line disabled, so the pending bit
     should latch under either reading of the reference manual; no board has
     shown it yet), the edge polarity (falling at the pin should be rising at the

@@ -401,3 +401,52 @@ TEST_CASE("start from stop: edge 2 lands one pace step after the RESET") {
         }
     }
 }
+
+// A clock pulse is a whole beat and a STEP deck's step starts on it, whatever
+// was turned before (Bastian, 2026-12-30: every sync pulse is exactly 1, 2, 3
+// or 4). RATE at noon is one step per paced beat, so at PACE x1 every pulse is
+// a step's start.
+namespace {
+
+// 48 pulses at 120 BPM, 250 blocks apart, the first 130 blocks after boot.
+// turn(inst, block) runs before each block; the last 8 pulses are judged.
+template <class Turn>
+void check_pulses_on_steps(float pace0, Turn turn) {
+    Instrument inst;
+    setup(inst, /*a_step=*/false, /*b_step=*/true, /*sync=*/true, /*couple=*/1.f);
+    inst.set_rate(PART_B, division_knob(kLaneRateNoon));
+    inst.set_pace(pace0);
+    for (int b = 0; b < 48 * 250; ++b) {
+        turn(inst, b);
+        if (b % 250 == 130) {
+            inst.clock_pulse();
+            if (b / 250 >= 40) {
+                CAPTURE(b / 250);
+                const double beats = inst.transport_beats_for_test();
+                CHECK(beats == std::floor(beats));
+                const float at = inst.lane_phase_for_test(PART_B, LANE_PITCH)
+                               * float(inst.lane_slots_for_test(PART_B, LANE_PITCH));
+                CHECK(std::fabs(at - std::round(at)) < 0.02f);
+            }
+        }
+        run(inst, kBlock);
+    }
+}
+
+} // namespace
+
+TEST_CASE("clock grid: PACE turned between two pulses leaves the pulses on the beat") {
+    // The turn at block 2580 is 200 blocks after pulse 9: x1/16 has the beat
+    // on a fraction there, and the old anchor kept it for good.
+    check_pulses_on_steps(0.1f, [](Instrument& in, int b) {
+        if (b == 2580) in.set_pace(0.5f);
+    });
+}
+
+TEST_CASE("clock grid: STEPS turned while the deck is still being pulled in") {
+    // 40 blocks after the first pulse the servo still has most of its half
+    // step to go; the rebased offset must not freeze it.
+    check_pulses_on_steps(0.5f, [](Instrument& in, int b) {
+        if (b == 170) in.set_step(PART_B, true, 5);
+    });
+}

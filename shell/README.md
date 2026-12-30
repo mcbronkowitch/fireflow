@@ -591,7 +591,7 @@ pins into tempos and restarts; the coupon images link no `gate_latch` symbol
 
 **The edges are latched, not polled.** `gate_latch_init()` routes EXTI lines 13
 and 14 to port G, selects the falling edge (`GateIn` inverts: falling at the
-pin is rising at the jack, a P7 check), unmasks CPUIMR1 and leaves
+pin is rising at the jack; CLOCK confirmed by ear, 2026-12-30), unmasks CPUIMR1 and leaves
 `EXTI15_10_IRQn` **disabled in the NVIC**, written first. Nothing takes an
 interrupt. Once per block `gate_latch_take()` reads `EXTI->PR1` and clears the
 bits it read, so a trigger that rose and fell between two blocks (1 ms
@@ -643,7 +643,7 @@ The cycle cost of the law is not measured.
 
 **For P7** (spec §8.8): the CLK lamp flashing with a clock patched (whether the
 pending bit latches with the line unmasked and the NVIC line off is unconfirmed
-on a board), the edge polarity, the input threshold, a 1 ms trigger caught, and
+on a board), RESET's edge polarity, the input threshold, a 1 ms trigger caught, and
 the 2 ms edge jitter by ear and on the CLK lamp. If the lamp never flashes,
 the latch is the first suspect.
 

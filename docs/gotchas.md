@@ -464,9 +464,21 @@ by ear are a different list: [`docs/by-ear-decisions.md`](by-ear-decisions.md).
   that calls plain `clock_pulse()` on every pulse brings the quarter back
   (both source guards pin the line), and `clock_pulse_counted()` counts only if
   the transport was reset since its last pulse, because with no STEP deck
-  `restart()` leaves the transport alone and the anchor is no 1. A clock
+  `restart()` leaves the transport alone and there is no 1 to count from. A clock
   started without a RESET still rounds at edge 2 and can repeat or skip one
   beat there, by design. (2026-10-19.)
+
+- **The clock grid counts from the bar's 0, and that needs PACE to stay a
+  ladder of powers of two.** `Transport::clock_pulse()` rounds to a multiple of
+  pace, so at PACE x1 and above every pulse is a whole beat. Until 2026-12-30
+  the grid was anchored where the beat stood when PACE last turned, and
+  `Center::_rebase_grid()` took over the servo's leftover error on a STEPS turn:
+  after either, tempo and spacing were right but every pulse sat on the same
+  odd fraction (probe: 0.325 beats, 0.42 steps) until a RESET. A continuous
+  PACE would need the anchor back (spec `2026-08-12-modulation-pace-design.md`
+  section 3.2); a new grid offset must be whole steps
+  (`tests/test_restart.cpp`, "clock grid"). COUPLE in its free zone still
+  follows no beat, by design. (2026-12-30.)
 
 ## Hardware generators (`pcbnew`, `hardware/coupon/scripts/`)
 

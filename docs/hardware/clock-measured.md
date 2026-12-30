@@ -47,9 +47,19 @@ buffer within 0.03 ms of the source's edge (same test file, which goes red if
 either side moves). Not included, and not measured: the codec's own filter
 delay, 17.4 or 20 samples in the PCM3060 datasheet, about 0.4 ms.
 
+## The edge (2026-12-30, by ear)
+
+The falling edge at the pin is the right one. Source: a Qu-Bit Bloom v1, whose
+Clock Out is a 50 % square, so a swapped edge would sit half a beat off; with
+Bloom's kick on its own clock FireFlow sits on the kick (Bastian).
+
+A trap on the way: pressing Bloom's RESET had moved its sequence off its own
+Clock Out, and FireFlow followed the clock 167 ms (0.246 beat, sd 0.9 ms) behind
+the kick. A kick from the source's sequencer proves nothing about the edge
+unless that sequencer is on the clock it sends.
+
 ## Not shown
 
-- Which edge at the jack counts. The source is a 50 % square, so a swapped edge
-  would look the same here; by ear it is half a beat off.
+- RESET's edge. It goes through the same kind of input, but nothing was patched.
 - The output against the jack in one recording (needs clock and audio on two
   inputs), the input threshold, a 1 ms trigger.

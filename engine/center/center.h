@@ -65,7 +65,6 @@ public:
     // age: audio samples since the edge.
     void clock_pulse(float pace, uint32_t age) { _transport.clock_pulse(pace, _ticks(age)); }
     void clock_pulse_counted(float pace, uint32_t age) { _transport.clock_pulse_counted(pace, _ticks(age)); }
-    void set_pace_anchor()        { _transport.set_pace_anchor(); }
     // RST = bar resync: zero the downbeat AND drop any grid offsets a live
     // STEPS turn left behind, so the servo pulls the loops back onto the bar.
     void reset_transport()        { _transport.reset(); _grid_off[0] = _grid_off[1] = 0.f; }

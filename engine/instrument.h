@@ -624,7 +624,7 @@ public:
     // other (PACE is a power-of-two ladder, divisions.h). The free-running
     // counter this replaced started wherever FLUX was switched on and sat a
     // fixed, arbitrary offset off the beat. A PACE change jumps the phase
-    // once, as it re-anchors the transport's grid; an external clock pulse
+    // once, as _pace divides the running count; an external clock pulse
     // moves it with the beat it snaps.
     float flux_repeat_phase(int p) const {
         if (!flux_engaged(p)) return 0.f;
