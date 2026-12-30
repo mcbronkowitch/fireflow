@@ -1,4 +1,5 @@
 #include <doctest/doctest.h>
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 #include "pitch/chord.h"
@@ -193,4 +194,159 @@ TEST_CASE("chord: FREE-style off-grid root keeps its detune character") {
     CHECK(out[0] == doctest::Approx(12.4f / 36.f));
     semis(out, n, s);
     CHECK(s[2] == doctest::Approx(15.4f));         // third rides the offset
+}
+
+TEST_CASE("chord: a root below 0 is struck with its own chord, not with the chord on 0") {
+    // A note deck's melody reaches NOTE_FLOOR_SEMIS. build() laid the chord
+    // with that floor but handed out the tones without it: the upper tones sat
+    // on 0 while the root stayed where it was, up to an octave below. A STEP
+    // voice latches what build() hands out, so the wrong chord rang for the
+    // whole note (2026-12-30).
+    const int kFloor = Quantizer::NOTE_FLOOR_SEMIS;
+    const int kRoot  = 7;                          // E, the ROOT knob's left stop
+    for (float color : { 0.25f, 0.5f, 0.75f, 0.95f })
+        for (int r = kFloor; r <= 0; ++r) {
+            if (!ChordBuilder::allowed(r, DORIAN, kRoot)) continue;
+            ChordBuilder cb; cb.init();
+            cb.set_color(color);
+            float struck[ChordBuilder::kMaxNotes], held[ChordBuilder::kMaxNotes];
+            const float root = static_cast<float>(r) / 36.f;
+            const int n = cb.build(root, DORIAN, kRoot, struck, kFloor);
+            REQUIRE(cb.apply(root, DORIAN, kRoot, held, kFloor) == n);
+            for (int i = 0; i < n; ++i) {
+                CAPTURE(r); CAPTURE(color); CAPTURE(i);
+                const int s = static_cast<int>(std::lround(struck[i] * 36.f));
+                CHECK(ChordBuilder::allowed(s, DORIAN, kRoot));
+                CHECK(struck[i] == held[i]);       // the strike is what the surface holds
+            }
+        }
+}
+
+TEST_CASE("chord: a held chord takes the quality of the degree its root moves to") {
+    ChordBuilder cb; cb.init();
+    cb.set_color(0.5f);
+    float out[ChordBuilder::kMaxNotes], s[ChordBuilder::kMaxNotes];
+    cb.build(12.f / 36.f, DORIAN, 0, out);         // C minor, laid {7, 12, 15}
+    int n = cb.apply(17.f / 36.f, DORIAN, 0, out); // the IV: major, same lay
+    REQUIRE(n == 3);
+    semis(out, n, s);
+    CHECK(s[0] == doctest::Approx(12.f));
+    CHECK(s[1] == doctest::Approx(17.f));
+    CHECK(s[2] == doctest::Approx(21.f));          // A; the old intervals gave Ab
+    for (float color : { 0.25f, 0.5f, 0.75f, 0.95f })
+        for (int r = 0; r <= 36; ++r) {
+            if (!ChordBuilder::allowed(r, DORIAN, 0)) continue;
+            ChordBuilder c2; c2.init();
+            c2.set_color(color);
+            c2.build(12.f / 36.f, DORIAN, 0, out);
+            n = c2.apply(static_cast<float>(r) / 36.f, DORIAN, 0, out);
+            for (int i = 0; i < n; ++i) {
+                CAPTURE(r); CAPTURE(color); CAPTURE(i);
+                CHECK(ChordBuilder::allowed(static_cast<int>(std::lround(out[i] * 36.f)), DORIAN, 0));
+            }
+        }
+}
+
+TEST_CASE("chord: a slot that left and came back does not keep its old octave") {
+    ChordBuilder cb; cb.init();
+    float out[ChordBuilder::kMaxNotes];
+    // Two chords, so that the lay search has moved a slot off its nominal octave.
+    cb.set_color(0.75f);
+    cb.build(12.f / 36.f, DORIAN, 0, out);
+    cb.build(21.f / 36.f, DORIAN, 0, out);
+    const float laid = out[3];
+    cb.set_color(0.5f);  cb.apply(21.f / 36.f, DORIAN, 0, out);
+    cb.set_color(0.75f); cb.apply(21.f / 36.f, DORIAN, 0, out);
+    const float regrown = out[3];
+    REQUIRE(std::fabs(laid - regrown) * 36.f == doctest::Approx(12.f));   // the setup bites
+    REQUIRE(cb.apply(22.f / 36.f, DORIAN, 0, out) == 4);
+    // One degree up is one or two semitones, never an octave.
+    CHECK(std::fabs(out[3] - regrown) * 36.f < 3.f);
+}
+
+TEST_CASE("chord: a held chord is respelled when only the scale or the root turns") {
+    ChordBuilder cb; cb.init();
+    cb.set_color(0.5f);
+    float out[ChordBuilder::kMaxNotes], s[ChordBuilder::kMaxNotes];
+    cb.build(12.f / 36.f, DORIAN, 0, out);         // C minor {7, 12, 15}
+    int n = cb.apply(12.f / 36.f, SCALE_MASKS[SCALE_LYDIAN], 0, out);
+    REQUIRE(n == 3);
+    semis(out, n, s);
+    CHECK(s[2] == doctest::Approx(16.f));          // the scale turned: a major third
+    cb.build(12.f / 36.f, DORIAN, 0, out);
+    n = cb.apply(12.f / 36.f, DORIAN, 10, out);    // C is the second degree of Bb Dorian
+    REQUIRE(n == 3);
+    semis(out, n, s);
+    CHECK(s[2] == doctest::Approx(15.f));
+    n = cb.apply(12.f / 36.f, DORIAN, 7, out);     // ... and the fourth of G Dorian: major
+    semis(out, n, s);
+    CHECK(s[2] == doctest::Approx(16.f));
+}
+
+TEST_CASE("chord: a held chord keeps its lay when its root moves a step") {
+    // Each slot stays in the octave the lay search gave it, so one degree up is
+    // one or two semitones in every voice and never an octave.
+    int displaced = 0;
+    for (int from = 0; from <= 24; ++from)
+        for (int to = 0; to <= 24; ++to) {
+            if (!ChordBuilder::allowed(from, DORIAN, 0) || !ChordBuilder::allowed(to, DORIAN, 0))
+                continue;
+            ChordBuilder cb; cb.init();
+            cb.set_color(0.75f);
+            float a[ChordBuilder::kMaxNotes], b[ChordBuilder::kMaxNotes];
+            cb.build(static_cast<float>(from) / 36.f, DORIAN, 0, a);
+            const int n = cb.build(static_cast<float>(to) / 36.f, DORIAN, 0, a);
+            for (int i = 1; i < n; ++i)
+                displaced += std::fabs(a[i] - a[0]) * 36.f > 12.f;
+            const int up = ChordBuilder::up(to, DORIAN, 0);
+            if (std::max({ a[1], a[2], a[3] }) * 36.f > 33.f) continue;   // would fold at the top
+            REQUIRE(cb.apply(static_cast<float>(up) / 36.f, DORIAN, 0, b) == n);
+            for (int i = 0; i < n; ++i) {
+                CAPTURE(from); CAPTURE(to); CAPTURE(i);
+                CHECK(std::fabs(b[i] - a[i]) * 36.f < 3.f);
+            }
+        }
+    REQUIRE(displaced > 0);                        // the lay did displace slots
+}
+
+TEST_CASE("chord: the slot that turns from fifth to ninth starts in its own octave") {
+    // The octave belonged to the fifth. The ninth is laid where it is spelled,
+    // above the root, whatever the lay had done to the fifth before.
+    int moved_fifths = 0;
+    for (int from = 0; from <= 20; ++from)
+        for (int to = 0; to <= 20; ++to) {
+            if (!ChordBuilder::allowed(from, DORIAN, 0) || !ChordBuilder::allowed(to, DORIAN, 0))
+                continue;
+            ChordBuilder cb; cb.init();
+            cb.set_color(0.75f);
+            float out[ChordBuilder::kMaxNotes];
+            cb.build(static_cast<float>(from) / 36.f, DORIAN, 0, out);
+            cb.build(static_cast<float>(to) / 36.f, DORIAN, 0, out);
+            moved_fifths += out[1] > out[0];       // nominal: below the root
+            cb.set_color(1.f);
+            cb.apply(static_cast<float>(to) / 36.f, DORIAN, 0, out);
+            const int ninth = ChordBuilder::stack_tone(to, 4, DORIAN, 0);
+            CAPTURE(from); CAPTURE(to);
+            CHECK(std::lround(out[1] * 36.f) == ninth);
+        }
+    REQUIRE(moved_fifths > 0);
+}
+
+TEST_CASE("chord: a sliding root does not flicker between two spellings") {
+    ChordBuilder cb; cb.init();
+    cb.set_color(0.5f);
+    float out[ChordBuilder::kMaxNotes];
+    cb.build(12.f / 36.f, DORIAN, 0, out);
+    int flips = 0;
+    float third = (out[2] - out[0]) * 36.f;
+    for (int i = 0; i < 200; ++i) {                // around the 14 | 15 midpoint
+        const float root = 14.5f + 0.1f * std::sin(static_cast<float>(i) * 0.7f);
+        cb.apply(root / 36.f, DORIAN, 0, out);
+        const float now = (out[2] - out[0]) * 36.f;
+        flips += std::fabs(now - third) > 0.5f;
+        third = now;
+    }
+    CHECK(flips <= 1);
+    cb.apply(15.f / 36.f, DORIAN, 0, out);         // on the note it is that note's chord
+    CHECK((out[2] - out[0]) * 36.f == doctest::Approx(4.f));
 }

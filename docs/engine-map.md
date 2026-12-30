@@ -953,6 +953,23 @@ STEP chords at RATE 0.35, RANGE 0.9; B follows at PULL −1, RATE 0.08 then
 the 10–90 % is ~167–201 ms. Binding, releasing, and scale/root/mode changes
 still take the 20-call linear slew.
 
+**A STEP fire ends that slew, since 2026-12-30.** A STEP voice keeps the pitch
+of its strike, so a slew armed on the fire's own tick (a bind, a release, a
+ROOT or SCALE turn just before) was frozen into the note: 35 % of a follower's
+strikes off the semitone grid at PULL 0.5, now 0. FLOW keeps the slew
+(`Quantizer::end_slew`, `Part::_control_tick`).
+
+**A chord is spelled on the note its root is heading for, and its upper voices
+glide there on the root's own curve** (`Part::_control_tick`,
+`Quantizer::slew_step`). `ChordBuilder::apply` respells a held chord whenever
+the root reaches another scale note, so that every tone belongs to that note.
+It knows no glide: fed with a root on its way, a third or fifth jumps each time
+the root passes a scale note (118 of 135 long bends had such a step in the
+first version of the fix). In the case "a chord under PULL glides, and lands in
+the scale" of `tests/test_in_scale.cpp`, no voice now moves more than 0.03
+semitones per control tick during a long glide. The leader publishes the chord
+it is heading for, too, not the classes it passes on the way.
+
 ---
 
 ## 8. The groove cell: length, rank, and when it exists

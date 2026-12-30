@@ -684,6 +684,17 @@ private:
     // phase-aligned with SynthEngine's own control tick).
     void _control_tick();
     float _tuning_tick();                    // the tuning aid's part of it
+    // The chord of a strike: spelled on `to`, the note the pitch is heading for,
+    // and struck beside `now`, where the pitch is. The two differ only while the
+    // change slew runs.
+    int _build_chord(float now, float to, float* chord);
+    // A chord tone, off its place by as much as the root is off its own.
+    float _beside(float tone, float now, float to) const {
+        return clampf(tone + (now - to), _pitch_floor_norm(), 1.f);
+    }
+    float _detuned(float pitch) const {      // DRIFT's detune, on the engine's pitch only
+        return clampf(pitch + _detune_cents * (1.f / 3600.f), _pitch_floor_norm(), 1.f);
+    }
 
     // The four cold blocks lifted out of process() above. Each one keeps its
     // GUARD at the call site in process() and its BODY out of line in
@@ -859,7 +870,10 @@ private:
 
     Quantizer _quant;
     float     _pitch_q = 0.f;
+    float     _pitch_to = 0.f;   // where _pitch_q lands once the change slew is through
     ChordBuilder _chord;
+    float     _sounding[ChordBuilder::kMaxNotes] = {};   // the chord surface as last pushed
+    int       _sounding_n = 0;
     uint16_t _chord_pc = 0;      // PULL: what chord_pc_mask() hands out
     uint16_t _grav_mask  = 0;    // PULL: the leader's pitch classes
     float    _grav_prob  = 0.f;  // PULL: per-note bind probability

@@ -86,6 +86,8 @@ public:
         _slew_ctr = 0;
         _slew_cur = _slew_len;
         _slew_smooth = false;
+        _slew_t = 0.f;
+        _slew_step = 1.f;
         _have_note = false;
         _have_out = false;
         // PULL's gravity mask is runtime-derived, same footing as _have_out
@@ -154,15 +156,35 @@ public:
             _slew_cur    = _slew_len;
             _slew_ctr    = _slew_len;
             _slew_smooth = false;
+            _slew_t      = 0.f;
         }
     }
     bool long_glide_active() const { return _slew_smooth && _slew_ctr > 0; }
+
+    // The slew softens a change under a note that is already sounding. A note
+    // struck in STEP keeps the pitch of its strike, so a slew still running
+    // there would be frozen into it: the previous note plus a part of the way
+    // to the new one (measured 2026-12-30 at PULL 0.5: 35 % of the strikes off
+    // the grid, by 20 cents in the median). Part ends the slew on every STEP
+    // fire; the next process() call answers with the note itself.
+    void end_slew() { _slew_ctr = 0; _slew_smooth = false; }
+    // Where the running slew is headed; the last output when none is running.
+    float landed() const {
+        return _slew_ctr > 0 && _have_note ? static_cast<float>(_last_note) / SPAN_SEMIS
+                                           : _last_out;
+    }
+    // How much of the way still ahead the last process() call covered: 1 when
+    // it landed or no slew is running. Whoever takes this share of its own
+    // remaining way on every call draws the same curve to a target of its own.
+    // Part does that with the upper voices of a held chord.
+    float slew_step() const { return _slew_step; }
 
     QuantMode mode() const { return _mode; }
     uint16_t scale_mask() const { return _scale; }   // last active scale (survives FREE)
     int      root_semis() const { return _root; }
 
     float process(float norm, int floor_semis = 0) {
+        _slew_step = 1.f;
         if (!_quantizing()) {                  // FREE, and no note bound
             _last_out = norm;
             _have_out = true;
@@ -188,7 +210,14 @@ public:
             --_slew_ctr;
             float t = 1.f - static_cast<float>(_slew_ctr) / static_cast<float>(_slew_cur);
             if (_slew_smooth) t = t * t * (3.f - 2.f * t);   // smoothstep
-            out = lerpf(_slew_from, out, t);
+            // The last call hands out the note itself: a lerp at t = 1 can miss
+            // it by a rounding error, and a chord tone exactly on the edge of
+            // the span then folds by an octave for one tick.
+            if (_slew_ctr > 0) {
+                out = lerpf(_slew_from, out, t);
+                _slew_step = (t - _slew_t) / (1.f - _slew_t);
+            }
+            _slew_t = t;
         }
         _last_out = out;
         _have_out = true;
@@ -204,6 +233,7 @@ private:
         _have_note = false;                       // re-pick without hysteresis
         _slew_cur = _slew_len;
         _slew_smooth = false;
+        _slew_t = 0.f;
         if (_have_out && _quantizing()) {
             _slew_from = _last_out;               // soften the jump (~40 ms)
             _slew_ctr = _slew_len;
@@ -260,6 +290,8 @@ private:
     int       _slew_len  = 1920;   // the 40 ms change slew, in calls
     int       _slew_cur  = 1920;   // length of the slew now running
     bool      _slew_smooth = false;// running slew is a long PULL glide (S-curve)
+    float     _slew_t    = 0.f;    // how far the running slew has come, 0..1
+    float     _slew_step = 1.f;    // see slew_step()
     uint16_t  _grav_mask = 0;
     bool      _grav_on   = false;
 };
