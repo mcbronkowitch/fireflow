@@ -300,3 +300,71 @@ TEST_CASE("gravity: end_long_glide cuts a long glide down to the change slew") {
     }
     CHECK(last_move == 20);                       // arrived after 20 calls, not 990
 }
+
+TEST_CASE("quantizer: end_slew lands on the target, landed() names it early") {
+    Quantizer q; q.init(48000.f, 96);              // 20 calls of slew
+    q.set_mode(QuantMode::Chrom);
+    q.process(12.f / 36.f);
+    CHECK(q.landed() == doctest::Approx(12.f / 36.f));
+    q.set_mode(QuantMode::Scale);
+    q.set_scale(1u << 5);                          // one pitch class: 17
+    const float mid = q.process(15.f / 36.f);
+    CHECK(mid * 36.f < 13.f);                      // still near the old note
+    CHECK(q.landed() == 17.f / 36.f);
+    q.end_slew();
+    CHECK(q.process(15.f / 36.f) == 17.f / 36.f);
+    CHECK(q.process(15.f / 36.f) == 17.f / 36.f);  // and it stays there
+}
+
+TEST_CASE("quantizer: slew_step draws the running curve to any other target") {
+    // Part moves the upper voices of a chord with it (Part::_control_tick).
+    for (int glide : { 0, 300 }) {                 // the 40 ms slew, a long PULL glide
+        CAPTURE(glide);
+        Quantizer q; q.init(48000.f, 96);
+        q.set_mode(QuantMode::Chrom);
+        q.set_gravity(1u << 0, true);
+        q.process(12.f / 36.f);
+        CHECK(q.slew_step() == 1.f);
+        for (int i = 0; i < 40; ++i) q.process(12.f / 36.f);
+        CHECK(q.slew_step() == 1.f);
+        q.set_gravity(1u << 5, true, glide);       // 12 -> 17
+        float voice = 100.f;                       // to 50, on the same curve
+        int calls = 0;
+        do {
+            const float root = q.process(15.f / 36.f) * 36.f;
+            voice += (50.f - voice) * q.slew_step();
+            CHECK(voice == doctest::Approx(100.f - 10.f * (root - 12.f)).epsilon(0.001));
+            ++calls;
+        } while (q.slew_step() < 1.f && calls < 1000);
+        CHECK(calls == (glide ? glide : 20));
+        CHECK(voice == 50.f);
+    }
+    // A note of its own cuts a long glide short: the share starts over with it.
+    Quantizer q; q.init(48000.f, 96);
+    q.set_mode(QuantMode::Chrom);
+    q.set_gravity(1u << 0, true);
+    for (int i = 0; i < 40; ++i) q.process(12.f / 36.f);
+    q.set_gravity(1u << 5, true, 300);
+    for (int i = 0; i < 200; ++i) q.process(15.f / 36.f);
+    q.end_long_glide();
+    q.process(15.f / 36.f);
+    CHECK(q.slew_step() == doctest::Approx(0.05f));    // 1 of 20 calls
+}
+
+TEST_CASE("quantizer: a slew lands on the note itself, to the bit") {
+    // A chord tone exactly on the edge of the span folds by an octave as soon
+    // as the root misses its note by a rounding error, on the landing call too.
+    for (int from = -12; from <= 36; ++from)
+        for (int to = -12; to <= 36; ++to) {
+            Quantizer q; q.init(48000.f, 96);
+            q.set_mode(QuantMode::Chrom);
+            const int floor = Quantizer::NOTE_FLOOR_SEMIS;
+            q.process(static_cast<float>(from) / 36.f, floor);
+            q.set_mode(QuantMode::Scale);
+            q.set_scale(0x0FFF);                   // every note, so only the slew acts
+            float out = 0.f;
+            for (int i = 0; i < 20; ++i) out = q.process(static_cast<float>(to) / 36.f, floor);
+            CAPTURE(from); CAPTURE(to);
+            CHECK(out == static_cast<float>(to) / 36.f);
+        }
+}

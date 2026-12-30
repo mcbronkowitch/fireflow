@@ -472,6 +472,18 @@ mistake "compiles and passes its gates" for "tuned."
   40 ms slew. Confirmed the same day on Rev A hardware (play image build
   `3447249`): "viel besser". Do not shorten the cap or straighten the curve
   without a pass.
+- **HEARD 2026-12-30: chords stay in the scale.** Bastian reported
+  chord progressions out of tune with VARY up. Four things changed, and none is
+  a tuned value: a chord on a low root is struck with its own tones, a STEP
+  strike lands on its note instead of inside the 40 ms slew, a held FLOW chord
+  takes the third, fifth and seventh of the note its root moves to instead of
+  carrying the old intervals along, and the upper voices of a chord bend to
+  those tones on the root's own curve. The root's glide above is unchanged. A
+  follower at COLOR 0 can still get other notes than before, because a leader
+  with COLOR up now publishes the right chord. Confirmed the same day on Rev A
+  hardware, asked whether the chords sound right: "Klingt gut". Not asked about
+  on its own: a chord under a long PULL glide no longer moves in parallel, since
+  each voice has its own way to go.
 
 ## MOD depth split (2026-08-23) — HEARD, one item still open
 

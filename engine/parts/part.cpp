@@ -124,8 +124,9 @@ void Part::init(float sample_rate, uint32_t seed_base,
     // count as seen makes _control_tick latch only on the NEXT rebuild.
     _seen_builds = _mod.pitch_phrase_builds();
     _song_offset = song_offset_for_root(_quant.root_semis());
-    _pitch_q = _quant.process(pitch_pre_quant(), _pitch_floor_semis());
+    _pitch_q = _pitch_to = _quant.process(pitch_pre_quant(), _pitch_floor_semis());
     _chord.init();
+    _sounding_n = 0;
 }
 
 // The modulation term alone: what the lanes add to the knob, before the base
@@ -273,11 +274,23 @@ void Part::set_step(bool on, int steps) {
     if (!skip) _engine->set_flow(flow);
 }
 
+int Part::_build_chord(float now, float to, float* chord) {
+    const int n = _chord.build(to, _chord_mask(), _quant.root_semis(), chord,
+                               _pitch_floor_semis());
+    chord[0] = now;
+    for (int i = 1; i < n; ++i) chord[i] = _beside(chord[i], now, to);
+    for (int i = 0; i < n; ++i) _sounding[i] = chord[i];
+    _sounding_n = n;
+    return n;
+}
+
 void Part::trigger_manual() {
     _gate_ctr = _gate_len;
     float chord[ChordBuilder::kMaxNotes];
-    const int n = _chord.build(target_value(LANE_PITCH), _chord_mask(),
-                               _quant.root_semis(), chord, _pitch_floor_semis());
+    // In STEP the voice keeps the pitch of its strike, so a strike by hand
+    // lands on the note too, as a fire does in _control_tick.
+    if (_step_on) _quant.end_slew();
+    const int n = _build_chord(_step_on ? _pitch_to : _pitch_q, _pitch_to, chord);
     // A manual strike is an anchor by definition, not a groove note -- it
     // gets accent 0 (full strength) regardless of whatever accent the
     // sequencer's last STEP fire left in the engine. Same precedent as CHOKE:
@@ -417,6 +430,12 @@ void Part::_control_tick() {
         if (glide > max_calls) glide = max_calls;
         if (_ticks_since_fire == 0) glide = 0;
         _quant.set_gravity(_grav_mask, _grav_bound, glide);
+        // A STEP note is struck on its own pitch, never inside a change slew:
+        // binding or freeing it above, a ROOT or a SCALE turn just before it
+        // all arm one, and the voice keeps the pitch of its strike. FLOW keeps
+        // the slew, there the voices follow it to its end.
+        // _ticks_since_fire is 0 on the fire's own tick only.
+        if (_step_on && _ticks_since_fire == 0) _quant.end_slew();
     }
     const float pitch_quantized = _quant.process(pitch_raw, _pitch_floor_semis());
 
@@ -439,11 +458,11 @@ void Part::_control_tick() {
     // either, but only in FLOW: STEP puts the clock on scale steps so the bend
     // is in the key, and FLOW leaves it continuous, which is the gesture FLOW
     // exists for.
-    _pitch_q = (_engine_id == ENGINE_SAMPLER ||
-                (_engine_id == ENGINE_BBD && !_step_on)) ? pitch_raw
-                                                         : pitch_quantized;
-    _tg[LANE_PITCH] = clampf(_pitch_q + _detune_cents * (1.f / 3600.f),
-                             _pitch_floor_norm(), 1.f);
+    const bool unquantized = _engine_id == ENGINE_SAMPLER ||
+                             (_engine_id == ENGINE_BBD && !_step_on);
+    _pitch_q  = unquantized ? pitch_raw : pitch_quantized;
+    _pitch_to = unquantized ? pitch_raw : _quant.landed();
+    _tg[LANE_PITCH] = _detuned(_pitch_q);
 
     // MOTION's base reaches a sampler deck scaled, not discarded. Same layer,
     // same reasoning as _flatten_for_sampler and the disabled PITCH lane: the
@@ -560,7 +579,12 @@ void Part::_control_tick() {
     // calls, and skipping it on a sampler part would freeze that state and
     // make the first synth tick after an engine switch depend on how long the
     // part had been a sampler. Same reasoning as the quantizer call above.
-    int nch = _chord.apply(_tg[LANE_PITCH], _chord_mask(),
+    //
+    // The chord is spelled on the note the root is heading for, not on the
+    // point it has reached: spelled on the way, a third or fifth would jump
+    // whenever the root passes a scale note.
+    const float to = _detuned(_pitch_to);
+    int nch = _chord.apply(to, _chord_mask(),
                            _quant.root_semis(), chord, _pitch_floor_semis());
     // PULL, leader side. Taken here rather than after the flatten because the
     // flatten is a sampler-only collapse and a sampler publishes nothing
@@ -568,6 +592,16 @@ void Part::_control_tick() {
     // A ZAP deck publishes none either: most of its notes are not heard as
     // notes, so it has no harmony to offer the other deck.
     _chord_pc = (_note_deck() && _engine_id != ENGINE_ZAP) ? pc_mask12(chord, nch) : 0;
+    // While the root glides (PULL, a ROOT or SCALE turn), every upper voice
+    // glides too, on the same curve, from where it is to its own new tone.
+    const float step = _quant.slew_step();
+    if (step < 1.f && !unquantized)
+        for (int i = 1; i < nch; ++i)
+            chord[i] = i < _sounding_n ? lerpf(_sounding[i], chord[i], step)
+                                       : _beside(chord[i], _tg[LANE_PITCH], to);
+    chord[0] = _tg[LANE_PITCH];
+    for (int i = 0; i < nch; ++i) _sounding[i] = chord[i];
+    _sounding_n = nch;
     nch = _flatten_for_sampler(chord, nch);
     if (_tuning) {                           // the tuning aid: the root alone
         chord[0] = _tg[LANE_PITCH];
@@ -740,8 +774,7 @@ void Part::_fire_trigger() {
     float chord[ChordBuilder::kMaxNotes];
     // build() unconditionally, for the same state reason as apply() in
     // _control_tick.
-    int nch = _chord.build(_tg[LANE_PITCH], _chord_mask(),
-                           _quant.root_semis(), chord, _pitch_floor_semis());
+    int nch = _build_chord(_tg[LANE_PITCH], _detuned(_pitch_to), chord);
     nch = _flatten_for_sampler(chord, nch);
     // Before the strike, like set_material_character inside the engine: the
     // note being triggered must be struck with ITS OWN accent, not with the

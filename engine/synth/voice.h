@@ -102,6 +102,9 @@ public:
     void set_hold(bool /*on*/) {}
     void set_excitation(float /*x*/) {}
     void set_material_character(float /*c*/) {}
+#ifdef SPKY_TESTING
+    float hz_for_test() const { return _freq; }
+#endif
 
 private:
     void _apply_freq();                   // osc A/B freq from pitch+detune+drift

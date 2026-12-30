@@ -157,6 +157,16 @@ public:
     // compiled only for the tests target so `render` and the firmware never
     // see it.
     float accent_for_test() const { return _accent; }
+    // What a voice really plays (tests/test_in_scale.cpp): its pitch, the
+    // strike it belongs to and whether it follows the chord surface. A member
+    // template, so that the explicit instantiations ask only VoiceT for it.
+    template <class U = V>
+    float voice_hz_for_test(int v) const {
+        return static_cast<const U&>(_voices[v]).hz_for_test();
+    }
+    uint32_t voice_order_for_test(int v) const { return _order[v]; }
+    bool voice_sustains_for_test(int v) const { return _sustaining[v]; }
+    int  voice_slot_for_test(int v) const { return _chord_slot[v]; }   // 0 = the root
 #endif
 
 private:
