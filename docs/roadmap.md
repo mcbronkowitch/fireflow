@@ -1228,6 +1228,12 @@ edge.
   explicitly deferred to the upcoming reduction/macro round (per the
   standing hardware-reducibility constraint; now the regrouping round —
   envelope spec 2026-08-08).
+- **2026-12-30, every chord tone is in the scale.** Chords on a low root were
+  struck with foreign tones, a held FLOW chord carried its old intervals along,
+  and a STEP strike could freeze a pitch from the middle of a change slew (PULL,
+  ROOT, SCALE). All fixed; `docs/engine-map.md` (PULL section) has the mechanism,
+  `tests/test_in_scale.cpp` reads the voices' real pitch. Released in 2.24.3,
+  runs on Rev A; Bastian: "Klingt gut".
 
 ### COLOR as a MOTION target ✅ (extends M4.10)
 

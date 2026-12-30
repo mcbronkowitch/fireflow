@@ -8,19 +8,24 @@
   Everything below the comment is public.
 -->
 
-## FireFlow 2.24.2
+## FireFlow 2.24.3
 
-**An external clock lands on the beat.** Every pulse at CLOCK is now a whole
-beat, and the steps start on it. Before, two things could leave FireFlow in
-tempo but beside the beat until the next RESET:
+**Chords stay in the scale.** With COLOR adding notes and VARY moving the
+melody, some chord notes landed outside the scale and progressions sounded out
+of tune. On Synth, Wave and Feed decks every note of a chord now belongs to the
+scale and to the note the chord stands on:
 
-- turning PACE, or loading a patch with another PACE, while it ran;
-- turning STPS while a deck was still being pulled onto the clock.
+- in STEP, when the melody goes low (TUNE to the left);
+- in FLOW with SMOOTH up, where a chord kept its old shape while its root moved
+  on to the next note;
+- in STEP with PULL up, or while you turn ROOT or SCALE, where a note could be
+  struck halfway between two pitches. This one also hit single notes.
 
-After such a turn the deck now slides back onto the clock within a few pulses.
-With PACE below x1 several pulses make one beat, as before. Which pulse is the
-one is still up to RESET, and with COUPLE in its free half the decks follow no
-clock at all.
+**PULL bends a chord note by note.** When the other deck changes its chord under
+a held FLOW chord, each note now glides to its own new pitch.
+
+With different ROOTs on the two decks, PULL still brings in notes from outside a
+deck's own scale. That is what it is for.
 
 This is a development alpha. Saved patches may break between releases.
 
